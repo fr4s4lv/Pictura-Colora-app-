@@ -53,6 +53,8 @@ const Map<String, String> kPaintPlates = {
   'reni_michele': 'Guido Reni, «San Michele Arcangelo», 1635, Santa Maria della Concezione dei Cappuccini, Roma.',
   'cezanne_mele': 'Paul Cézanne, «Natura morta con mele e pere», 1891-92 ca., Metropolitan Museum of Art, New York.',
   'chardin_gatto': 'Jean-Siméon Chardin, «Natura morta con gatto e pesci», 1728, Museo Thyssen-Bornemisza, Madrid.',
+  'harris_prismatico': 'Moses Harris, cerchio «prismatico» da «The Natural System of Colours», 1766, Library of Congress, Washington.',
+  'harris_composto': 'Moses Harris, cerchio «composto» da «The Natural System of Colours», 1766, Library of Congress, Washington.',
   'goethe_cerchio': 'Johann Wolfgang von Goethe, cerchio dei colori, 1809, Freies Deutsches Hochstift, Francoforte.',
   'chevreul_aloni': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
   'chevreul_aloni2': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',

@@ -871,10 +871,10 @@ final List<Lesson> kPittura = [
     minutes: 20,
     brush: 'tempera',
     paper: 'ivory',
-    plate: 'goethe_cerchio',
+    plate: 'harris_prismatico',
     intro: 'I pittori ragionano con tre primari, giallo, rosso e blu, perché con i pigmenti si mescola per sottrazione: '
         'ogni colore aggiunto toglie luce. Il cerchio ordina i colori in modo che i vicini si accordino e gli opposti si esaltino.',
-    goals: ['Costruire un cerchio a 12 colori con tre primari.', 'Conoscere i cerchi storici di Goethe e Munsell.'],
+    goals: ['Costruire un cerchio a 12 colori con tre primari.', 'Conoscere i cerchi storici di Harris, Goethe e Munsell.'],
     materials: 'Giallo limone o di cadmio chiaro, rosso (magenta o cremisi) e blu (ftalo o oltremare); un pennello tondo.',
     tips: [
       'Con i primari «puri» di stampa (giallo, magenta, ciano) si ottengono secondari più brillanti che con rosso e blu tradizionali.',
@@ -888,6 +888,11 @@ final List<Lesson> kPittura = [
       LessonStep('I secondari', 'Arancio, viola e verde: ciascuno nasce da due primari vicini.', (c, k) => _cerchio(c, primari: true, secondari: true)),
       LessonStep('I terziari', 'Tra un primario e un secondario: giallo-arancio, rosso-arancio, rosso-viola, blu-viola, blu-verde, giallo-verde.',
           (c, k) => _cerchio(c, primari: true, secondari: true, terziari: true)),
+      LessonStep.tavola('Il cerchio di Harris', 'Moses Harris, incisore e naturalista inglese, pubblicò nel 1766 il primo cerchio dei '
+          'colori stampato a colori. Al centro i tre primari, rosso, giallo e blu, sovrapposti in triangoli: dove si incrociano nasce '
+          'il nero. Intorno diciotto spicchi, ciascuno diviso in venti gradi dal colore pieno al quasi bianco: è già un cerchio di '
+          'tinte e di valori insieme.', 'harris_prismatico',
+          tip: 'Harris lo chiamò «prismatico» perché pensava di riprodurre con i pigmenti i colori del prisma di Newton.'),
       LessonStep.tavola('Il cerchio di Goethe', 'Goethe nel 1809 dipinse ad acquerello questo cerchio a sei colori: per lui ogni colore '
           'aveva anche un effetto sull\'animo.', 'goethe_cerchio'),
       LessonStep.tavola('Il cerchio di Munsell', 'Munsell, all\'inizio del Novecento, divise il cerchio in cinque tinte principali '
@@ -995,6 +1000,9 @@ final List<Lesson> kPittura = [
     steps: [
       LessonStep('Dalla tinta al grigio', 'In ogni riga si parte da un colore e si aggiunge poco per volta il complementare. '
           'Al centro nascono grigi e bruni caldi o freddi.', _demoComplementari),
+      LessonStep.tavola('Il cerchio composto', 'Nella seconda tavola Harris mette al centro i tre secondari, arancio, verde e viola, '
+          'e tutto intorno i colori che nascono mescolandoli: oliva, ardesia, bruno. Sono i colori «spenti» della natura, '
+          'cortecce, pietre, foglie secche: si ottengono avvicinando colori opposti, senza bisogno del nero.', 'harris_composto'),
       LessonStep.tavola('Rosso e blu-verde', 'La tavola di Munsell taglia la sfera lungo una coppia di complementari: a destra il '
           'rosso, a sinistra il blu-verde, al centro i grigi. Ogni casella ha il suo valore e il suo croma.', 'munsell_rosso'),
       LessonStep.tavola('Bilanciare', 'Nella sezione orizzontale a valore medio i dieci raggi hanno lunghezze diverse: '
