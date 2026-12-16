@@ -15,6 +15,8 @@ import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'adjust_panel.dart';
 import 'export_sheet.dart';
+import 'guide_panel.dart';
+import '../engine/guides.dart';
 import 'select_bar.dart';
 import 'text_sign.dart';
 import 'timelapse_screen.dart';
@@ -412,6 +414,15 @@ class _EditorScreenState extends State<EditorScreen> {
                       }),
                   ]),
                   const SizedBox(height: 18),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      ctrl.toggleGuide();
+                    },
+                    icon: const Icon(Icons.grid_4x4_rounded),
+                    label: const Text('Guide e prospettiva…'),
+                  ),
+                  const SizedBox(height: 18),
                   Text('Simmetria', style: Studio.title),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -495,6 +506,13 @@ class _EditorScreenState extends State<EditorScreen> {
           _shapeMenu(),
           _symmetryMenu(),
         ],
+        if (!compact)
+          StudioIconButton(
+            icon: Icons.grid_4x4_rounded,
+            tooltip: 'Guide e prospettiva',
+            active: ctrl.guideOpen || ctrl.guide.tipo != TipoGuida.nessuna,
+            onPressed: ctrl.toggleGuide,
+          ),
         StudioIconButton(
           icon: Icons.layers_rounded,
           tooltip: 'Livelli',
@@ -629,6 +647,16 @@ class _EditorScreenState extends State<EditorScreen> {
           bottom: ctrl.tool == EditorTool.spiro ? 84 : 14,
           child: _fading(ZoomBar(ctrl: ctrl)),
         ),
+        if (ctrl.guideOpen)
+          Positioned(
+            right: dockOpen ? 280 : 80,
+            top: 72,
+            child: _fading(StudioPanel(
+              radius: 20,
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 10),
+              child: GuidePanel(ctrl: ctrl, onClose: ctrl.toggleGuide),
+            )),
+          ),
         if (ctrl.regolazioni != null)
           Positioned(
             right: dockOpen ? 280 : 80,
@@ -693,7 +721,14 @@ class _EditorScreenState extends State<EditorScreen> {
           left: 8,
           right: 8,
           bottom: 8,
-          child: ctrl.regolazioni != null
+          child: ctrl.guideOpen && ctrl.regolazioni == null
+              ? Center(
+                  child: StudioPanel(
+                      radius: 20,
+                      padding: const EdgeInsets.fromLTRB(14, 8, 8, 10),
+                      child: SizedBox(
+                          height: 330, child: SingleChildScrollView(child: GuidePanel(ctrl: ctrl, onClose: ctrl.toggleGuide)))))
+              : ctrl.regolazioni != null
               ? Center(
                   child: StudioPanel(radius: 20, padding: const EdgeInsets.fromLTRB(14, 10, 10, 8), child: AdjustPanel(ctrl: ctrl)))
               : _fading(bottom),

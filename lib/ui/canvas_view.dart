@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/stroke.dart';
+import '../engine/guides.dart';
 import '../engine/symmetry.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
@@ -291,6 +292,7 @@ class CanvasPainter extends CustomPainter {
       }
       canvas.restore();
     }
+    c.guide.disegna(canvas, r, c.scale, const Color(0xFF2E6FE0));
     if (c.symmetryActive) {
       final axis = Paint()
         ..strokeWidth = 1.5 / c.scale
@@ -338,6 +340,7 @@ class CanvasPainter extends CustomPainter {
     c.applyView(canvas);
     _paintSelection(canvas);
     _paintFillDrag(canvas);
+    _paintPunti(canvas);
     canvas.restore();
     if (c.tool == EditorTool.spiro && c.spiroGuideVisible) _paintSpiro(canvas);
     _paintCursor(canvas);
@@ -359,6 +362,23 @@ class CanvasPainter extends CustomPainter {
     for (final m in p.computeMetrics()) {
       for (var d = 0.0; d < m.length; d += 12 * w) {
         canvas.drawPath(m.extractPath(d, math.min(d + 7 * w, m.length)), dash);
+      }
+    }
+  }
+
+  void _paintPunti(Canvas canvas) {
+    if (c.guideOpen && c.guide.tipo.prospettiva) {
+      for (final p in c.guide.punti) {
+        final rr = (c.modificaPunti ? 14 : 9) / c.scale;
+        canvas.drawCircle(p, rr, Paint()..color = const Color(0xFFFFFFFF));
+        canvas.drawCircle(
+            p,
+            rr,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3 / c.scale
+              ..color = const Color(0xFF2E6FE0));
+        canvas.drawCircle(p, 3 / c.scale, Paint()..color = const Color(0xFF2E6FE0));
       }
     }
   }

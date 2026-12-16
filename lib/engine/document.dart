@@ -9,6 +9,7 @@ import 'fill.dart';
 import 'paper.dart';
 import 'stroke.dart';
 import 'textures.dart';
+import 'guides.dart';
 import 'timelapse.dart';
 import 'util.dart';
 
@@ -65,6 +66,9 @@ class _Snap {
 class CanvasDocument {
   /// Registrazione del disegno per «Rivedi il disegno».
   final Timelapse timelapse = Timelapse();
+
+  /// Guide sul foglio (griglia, prospettiva).
+  Guide guide = Guide();
 
   /// Tema della sfida del giorno (per i disegni nati da una sfida).
   String challenge = '';

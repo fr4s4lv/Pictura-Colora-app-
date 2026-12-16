@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'challenges.dart';
 import 'document.dart';
+import 'guides.dart';
 import 'paper.dart';
 import 'textures.dart';
 import 'util.dart';
@@ -19,6 +20,9 @@ class ArtworkMeta {
   bool hasLines;
   String linePlacement;
   bool linesVisible;
+
+  /// Guide sul foglio (griglia, prospettiva).
+  Map<String, dynamic>? guide;
   DateTime modified;
 
   /// Giorno di creazione (per il diario).
@@ -43,6 +47,7 @@ class ArtworkMeta {
     required this.hasLines,
     required this.linePlacement,
     required this.linesVisible,
+    this.guide,
     required this.modified,
     DateTime? created,
     this.challenge = '',
@@ -60,6 +65,7 @@ class ArtworkMeta {
         'hasLines': hasLines,
         'linePlacement': linePlacement,
         'linesVisible': linesVisible,
+        if (guide != null) 'guide': guide,
         'modified': modified.toIso8601String(),
         'created': created.toIso8601String(),
         if (challenge.isNotEmpty) 'challenge': challenge,
@@ -77,6 +83,7 @@ class ArtworkMeta {
         hasLines: (j['hasLines'] as bool?) ?? false,
         linePlacement: (j['linePlacement'] as String?) ?? 'above',
         linesVisible: (j['linesVisible'] as bool?) ?? true,
+        guide: (j['guide'] as Map?)?.cast<String, dynamic>(),
         modified: DateTime.tryParse((j['modified'] as String?) ?? '') ?? DateTime.now(),
         created: DateTime.tryParse((j['created'] as String?) ?? '') ??
             DateTime.tryParse((j['modified'] as String?) ?? ''),
@@ -257,6 +264,7 @@ class ArtworkStore extends ChangeNotifier {
       hasLines: l != null,
       linePlacement: d.linePlacement.name,
       linesVisible: d.linesVisible,
+      guide: d.guide.tipo == TipoGuida.nessuna ? null : d.guide.toJson(),
       modified: DateTime.now(),
       folder: prev?.folder ?? '',
       created: prev?.created ?? DateTime.now(),
@@ -310,6 +318,7 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: m.linePlacement == 'below' ? LinePlacement.below : LinePlacement.above,
     );
     d.linesVisible = m.linesVisible;
+    d.guide = Guide.fromJson(m.guide);
     d.challenge = m.challenge;
     await d.timelapse.load(File('${dir.path}/timelapse.bin'));
     await d.rebuildPaper(tex);

@@ -561,6 +561,28 @@ void main() {
     await t.pump();
     await _shot(t, '63_regolazioni_applicate');
 
+    // Guide: prospettiva a due punti e un tratto agganciato
+    await t.tap(find.byTooltip('Guide e prospettiva'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Prospettiva a 2 punti'));
+    await t.pump();
+    await t.tap(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').contains(' · ')).first);
+    await t.pump();
+    {
+      final g = await t.startGesture(const Offset(600, 600));
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(Offset(600 + i * 25.0, 600 - i * 6.0 + (i.isEven ? 8 : -8)));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+    }
+    await _shot(t, '64_guide_prospettiva');
+    await t.tap(find.text('Nessuna'));
+    await t.tap(find.byTooltip('Guide e prospettiva'));
+    await t.pump();
+
     // Selezione e trasforma: la stella sollevata, spostata e ruotata
     await t.tap(find.byTooltip('Selezione e trasforma'));
     await t.pumpAndSettle();

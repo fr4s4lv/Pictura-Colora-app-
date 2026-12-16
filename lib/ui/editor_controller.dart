@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../app_services.dart';
 import '../engine/adjust.dart';
 import '../engine/brushes.dart';
+import '../engine/guides.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/settings.dart';
@@ -300,6 +301,49 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Guide e prospettiva
+
+  Guide get guide => doc.guide;
+  bool guideOpen = false;
+  bool modificaPunti = false;
+  Offset? _guideStart;
+  Offset? _guideDir;
+  int? _puntoTrascinato;
+
+  void setModificaPunti(bool v) {
+    modificaPunti = v;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void toggleGuide() {
+    guideOpen = !guideOpen;
+    if (!guideOpen) modificaPunti = false;
+    notifyListeners();
+  }
+
+  void setGuida(TipoGuida t) {
+    guide.imposta(t, Size(doc.width.toDouble(), doc.height.toDouble()));
+    doc.dirty = true;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void aggiornaGuida(void Function(Guide g) f) {
+    f(guide);
+    doc.dirty = true;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Punto di fuga sotto il dito (per spostarlo).
+  int? _puntoVicino(Offset d) {
+    for (var i = 0; i < guide.punti.length; i++) {
+      if ((guide.punti[i] - d).distance * scale < 28) return i;
+    }
+    return null;
+  }
+
   // --- Regolazioni del colore del livello attivo
 
   /// Anteprima dal vivo (null = nessuna regolazione in corso).
@@ -506,6 +550,10 @@ class EditorController extends ChangeNotifier {
 
   void beginInput(Offset screen, double p, {bool invertedPen = false}) {
     final d = toDoc(screen);
+    if (modificaPunti && guide.tipo.prospettiva) {
+      _puntoTrascinato = _puntoVicino(d);
+      if (_puntoTrascinato != null) return;
+    }
     switch (tool) {
       case EditorTool.brush:
         _beginStroke(d, p, invertedPen: invertedPen);
@@ -544,6 +592,8 @@ class EditorController extends ChangeNotifier {
     }
     s.add(StrokePoint(d.dx, d.dy, p));
     _shapeStart = !invertedPen && shape.dragged ? d : null;
+    _guideStart = !invertedPen && !shape.dragged && guide.tipo != TipoGuida.nessuna && guide.aggancio ? d : null;
+    _guideDir = null;
     _shapeP = shape.dragged ? (p < 1 ? math.max(p, 0.6) : 1) : p;
     if (guided) {
       s.clipPending = true;
@@ -563,6 +613,12 @@ class EditorController extends ChangeNotifier {
 
   void moveInput(Offset screen, double p) {
     final d = toDoc(screen);
+    if (_puntoTrascinato != null) {
+      guide.punti[_puntoTrascinato!] = d;
+      doc.dirty = true;
+      repaint.ping();
+      return;
+    }
     switch (tool) {
       case EditorTool.brush:
         _moveStroke(d, p);
@@ -595,6 +651,30 @@ class EditorController extends ChangeNotifier {
       _shapeMove(d);
       return;
     }
+    final gs = _guideStart;
+    if (gs != null) {
+      // dopo un breve tratto si sceglie la guida più vicina e il tratto la segue diritto
+      if (_guideDir == null && (d - gs).distance * scale > 14) _guideDir = guide.migliore(gs, d - gs);
+      final dir = _guideDir;
+      if (dir != null) {
+        final t = (d - gs).dx * dir.dx + (d - gs).dy * dir.dy;
+        final end = gs + dir * t;
+        final n = _freshLike(s);
+        s.clipFuture?.then((r) {
+          n.clip = r;
+          n.clipPending = false;
+        });
+        final steps = math.max(1, ((end - gs).distance / 3).ceil());
+        for (var i = 0; i <= steps; i++) {
+          final q = Offset.lerp(gs, end, i / steps)!;
+          n.add(StrokePoint(q.dx, q.dy, p < 1 ? math.max(p, 0.5) : 1));
+        }
+        s.disposeCache();
+        current = n;
+        repaint.ping();
+        return;
+      }
+    }
     final last = s.points.last;
     final k = app.settings.smoothing.clamp(0.0, 0.9);
     final nx = last.x + (d.dx - last.x) * (1 - k);
@@ -614,6 +694,12 @@ class EditorController extends ChangeNotifier {
 
   void endInput(Offset screen, {required bool tap}) {
     final d = toDoc(screen);
+    if (_puntoTrascinato != null) {
+      _puntoTrascinato = null;
+      _scheduleSave();
+      notifyListeners();
+      return;
+    }
     switch (tool) {
       case EditorTool.brush:
         _endStroke(d, tap: tap);
