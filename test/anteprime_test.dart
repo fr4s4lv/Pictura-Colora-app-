@@ -469,6 +469,11 @@ void main() {
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home-chiaro'), app: app)));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await _shot(t, '31_chiaro_galleria');
+    await t.tap(find.byTooltip('Cartella dei disegni'));
+    await t.pumpAndSettle();
+    await _shot(t, '70_cartella_disegni');
+    await t.tap(find.text('Chiudi').last);
+    await t.pumpAndSettle();
     await t.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await _shot(t, '37_chiaro_opere');
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('c-${doc.id}'), app: app, doc: doc)));
@@ -744,6 +749,14 @@ void main() {
       o += 8; // lunghezze delle sezioni livelli
       final nLivelli = ((psd[o] << 8) | psd[o + 1]).toSigned(16).abs();
       final psdImg = im.decodePsd(psd);
+      // conversione come nel convertitore: lettura dei pixel senza scheda grafica, poi JPEG
+      final px = await leggiPixel(await encodePng(originale!));
+      final jp = im.decodeJpg(await codificaPixel(px, const OpzioniUscita(FormatoImmagine.jpg), w: px.w ~/ 2, h: px.h ~/ 2))!;
+      var somma = 0.0;
+      for (final q in jp) {
+        somma += q.luminanceNormalized;
+      }
+      debugPrint('JPEG dal convertitore: ${jp.width}×${jp.height}, luminosità media ${(somma / (jp.width * jp.height)).toStringAsFixed(2)}');
       info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB · '
           'PSD ${psd.length ~/ 1024} kB ${psdImg?.width}×${psdImg?.height} livelli $nLivelli · ORA ${ora.length ~/ 1024} kB';
     });
