@@ -585,6 +585,33 @@ void main() {
       await t.pump();
     }
     await _shot(t, '64_guide_prospettiva');
+    // Timbri
+    await t.tap(find.byTooltip('Righello e forme'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Timbri').last);
+    await t.pumpAndSettle();
+    await _shot(t, '65_timbri');
+    await t.tap(find.byTooltip('Fiore'));
+    await t.pumpAndSettle();
+    for (final (a, b) in [(const Offset(420, 200), const Offset(480, 200)), (const Offset(950, 250), const Offset(950, 330)),
+        (const Offset(450, 780), const Offset(520, 830))]) {
+      final g = await t.startGesture(a);
+      for (var i = 1; i <= 6; i++) {
+        await g.moveTo(Offset.lerp(a, b, i / 6)!);
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await t.pump();
+    }
+    await t.tapAt(const Offset(700, 820));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    await _shot(t, '66_timbri_stampati');
+    await t.tap(find.byTooltip('Righello e forme'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mano libera').last);
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('Guide e prospettiva'));
     await t.pumpAndSettle();
     await t.tap(find.text('Nessuna'));

@@ -16,6 +16,7 @@ import 'editor_controller.dart';
 import 'adjust_panel.dart';
 import 'export_sheet.dart';
 import 'guide_panel.dart';
+import 'stamp_picker.dart';
 import '../engine/guides.dart';
 import 'select_bar.dart';
 import 'text_sign.dart';
@@ -302,7 +303,18 @@ class _EditorScreenState extends State<EditorScreen> {
     ShapeKind.poligono: Icons.hexagon_outlined,
     ShapeKind.stella: Icons.star_outline_rounded,
     ShapeKind.curva: Icons.timeline_rounded,
+    ShapeKind.timbro: Icons.approval_rounded,
   };
+
+  Future<void> _sceltaForma(ShapeKind k) async {
+    if (k == ShapeKind.timbro) {
+      final id = await scegliTimbro(context, ctrl.color, ctrl.timbroId);
+      if (id != null) ctrl.setTimbro(id);
+      return;
+    }
+    ctrl.setShape(k);
+    if (ctrl.tool != EditorTool.brush) ctrl.selectTool(EditorTool.brush);
+  }
 
   Widget _shapeMenu() {
     final on = ctrl.shape != ShapeKind.libera;
@@ -310,13 +322,10 @@ class _EditorScreenState extends State<EditorScreen> {
       tooltip: 'Righello e forme',
       position: PopupMenuPosition.under,
       icon: Icon(on ? _shapeIcons[ctrl.shape] : Icons.architecture_rounded, color: on ? Studio.accent : Studio.text),
-      onSelected: (k) {
-        ctrl.setShape(k);
-        if (ctrl.tool != EditorTool.brush) ctrl.selectTool(EditorTool.brush);
-      },
+      onSelected: _sceltaForma,
       itemBuilder: (_) => [
         for (final k in ShapeKind.values) ...[
-          if (k == ShapeKind.linea || k == ShapeKind.curva) const PopupMenuDivider(),
+          if (k == ShapeKind.linea || k == ShapeKind.curva || k == ShapeKind.timbro) const PopupMenuDivider(),
           PopupMenuItem(
             value: k,
             height: 40,
@@ -409,8 +418,8 @@ class _EditorScreenState extends State<EditorScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final k in ShapeKind.values)
                       chip(k.label, _shapeIcons[k]!, ctrl.shape == k, () {
-                        ctrl.setShape(k);
-                        if (ctrl.tool != EditorTool.brush) ctrl.selectTool(EditorTool.brush);
+                        if (k == ShapeKind.timbro) Navigator.pop(ctx);
+                        _sceltaForma(k);
                       }),
                   ]),
                   const SizedBox(height: 18),

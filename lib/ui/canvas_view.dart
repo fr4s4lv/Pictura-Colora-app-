@@ -276,6 +276,19 @@ class CanvasPainter extends CustomPainter {
         op.paint(canvas, tex);
       }
       c.floating?.paint(canvas, tex);
+      final tb = c.anteprimaTimbro;
+      if (tb != null) {
+        if (c.symmetryActive) {
+          for (final t in c.symTransforms) {
+            canvas.save();
+            canvas.transform(t);
+            tb.paint(canvas, tex);
+            canvas.restore();
+          }
+        } else {
+          tb.paint(canvas, tex);
+        }
+      }
       final cur = c.current;
       if (cur != null) {
         if (c.symmetryActive && c.tool == EditorTool.brush) {

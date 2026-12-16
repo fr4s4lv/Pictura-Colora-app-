@@ -18,6 +18,7 @@ import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import '../engine/selection.dart';
 import '../engine/shapes.dart';
+import '../engine/stamps.dart';
 import '../engine/symmetry.dart';
 import '../engine/timelapse.dart';
 import '../engine/textures.dart';
@@ -556,6 +557,11 @@ class EditorController extends ChangeNotifier {
     }
     switch (tool) {
       case EditorTool.brush:
+        if (shape == ShapeKind.timbro && !invertedPen && !brush.eraser) {
+          _timbroStart = d;
+          _timbroMove(d);
+          break;
+        }
         _beginStroke(d, p, invertedPen: invertedPen);
         break;
       case EditorTool.fill:
@@ -621,6 +627,10 @@ class EditorController extends ChangeNotifier {
     }
     switch (tool) {
       case EditorTool.brush:
+        if (_timbroStart != null) {
+          _timbroMove(d);
+          break;
+        }
         _moveStroke(d, p);
         break;
       case EditorTool.fill:
@@ -702,6 +712,15 @@ class EditorController extends ChangeNotifier {
     }
     switch (tool) {
       case EditorTool.brush:
+        if (_timbroStart != null) {
+          _timbroMove(d);
+          final op = anteprimaTimbro;
+          anteprimaTimbro = null;
+          _timbroStart = null;
+          if (op != null) doc.commit(_sym(op), app.textures, _afterCommit);
+          repaint.ping();
+          break;
+        }
         _endStroke(d, tap: tap);
         break;
       case EditorTool.fill:
@@ -774,6 +793,8 @@ class EditorController extends ChangeNotifier {
 
   void cancelInput() {
     current = null;
+    _timbroStart = null;
+    anteprimaTimbro = null;
     fillDragStart = null;
     fillDragEnd = null;
     selPath = null;
@@ -1067,6 +1088,29 @@ class EditorController extends ChangeNotifier {
 
   /// Vincolo (Maiusc): angoli a 15°, cerchi e quadrati perfetti.
   bool Function() vincolo = () => HardwareKeyboard.instance.isShiftPressed;
+
+  // --- Timbri
+  String timbroId = 'stella';
+  Offset? _timbroStart;
+  StampOp? anteprimaTimbro;
+
+  void setTimbro(String id) {
+    timbroId = id;
+    shape = ShapeKind.timbro;
+    if (tool != EditorTool.brush) selectTool(EditorTool.brush);
+    notifyListeners();
+  }
+
+  double get _raggioTimbro => math.max(8.0, size * 3);
+
+  void _timbroMove(Offset d) {
+    final a = _timbroStart!;
+    final v = d - a;
+    final drag = v.distance * scale > 10;
+    anteprimaTimbro = StampOp(timbroId, a, drag ? v.distance : _raggioTimbro, drag ? math.atan2(v.dy, v.dx) + math.pi / 2 : 0,
+        color, opacityOf(brush));
+    repaint.ping();
+  }
 
   void setShape(ShapeKind k) {
     shape = k;

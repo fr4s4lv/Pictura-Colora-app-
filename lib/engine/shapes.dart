@@ -13,13 +13,14 @@ enum ShapeKind {
   triangolo('Triangolo'),
   poligono('Esagono'),
   stella('Stella'),
-  curva('Curvilineo (curva morbida)');
+  curva('Curvilineo (curva morbida)'),
+  timbro('Timbri');
 
   final String label;
   const ShapeKind(this.label);
 
   /// Forme che si disegnano trascinando da un punto all'altro.
-  bool get dragged => this != libera && this != curva;
+  bool get dragged => this != libera && this != curva && this != timbro;
 }
 
 /// Angolo agganciato a multipli di [step] gradi.
@@ -70,6 +71,7 @@ List<Offset> shapePoints(ShapeKind k, Offset a, Offset b, {bool vincola = false}
   switch (k) {
     case ShapeKind.libera:
     case ShapeKind.curva:
+    case ShapeKind.timbro:
       return [a, b];
     case ShapeKind.linea:
       return _segment(a, vincola ? _snapAngle(a, b, 15) : b);
