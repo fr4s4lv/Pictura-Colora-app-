@@ -714,10 +714,10 @@ void main() {
       final tif2 = await apriImmagine(tif);
       final psd = await esportaPsd(provaDoc);
       final ora = await esportaOra(provaDoc);
-      final psdInfo = im.PsdDecoder().startDecode(psd);
+      final nLivelli = (psd[42] << 8) | psd[43];
       final psdImg = im.decodePsd(psd);
       info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB · '
-          'PSD ${psd.length ~/ 1024} kB ${psdImg?.width}×${psdImg?.height} livelli ${(psdInfo as im.PsdImage?)?.layers.length} · ORA ${ora.length ~/ 1024} kB';
+          'PSD ${psd.length ~/ 1024} kB ${psdImg?.width}×${psdImg?.height} livelli $nLivelli · ORA ${ora.length ~/ 1024} kB';
     });
     debugPrint('Formati: $info');
     await t.pumpWidget(_wrap(Container(
@@ -737,6 +737,32 @@ void main() {
     await _shot(t, '55_svg_vettoriale');
     await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('forme2'), app: app, doc: spiroDoc)));
     await t.pump();
+
+    // Animazione: fotogrammi con carta velina
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Animazione (fotogrammi)'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Comincia'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Nuovo fotogramma vuoto'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+    {
+      final g = await t.startGesture(const Offset(560, 300));
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(Offset(560 + i * 20.0, 300 + i * 12.0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+    }
+    await _shot(t, '68_animazione');
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Torna al disegno con i livelli'));
+    await t.pumpAndSettle();
 
     // Rivedi il disegno
     await t.runAsync(() async {

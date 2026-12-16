@@ -23,6 +23,10 @@ class ArtworkMeta {
 
   /// Guide sul foglio (griglia, prospettiva).
   Map<String, dynamic>? guide;
+
+  /// Animazione (i livelli sono fotogrammi) e fotogrammi al secondo.
+  bool animazione;
+  int fps;
   DateTime modified;
 
   /// Giorno di creazione (per il diario).
@@ -48,6 +52,8 @@ class ArtworkMeta {
     required this.linePlacement,
     required this.linesVisible,
     this.guide,
+    this.animazione = false,
+    this.fps = 8,
     required this.modified,
     DateTime? created,
     this.challenge = '',
@@ -66,6 +72,8 @@ class ArtworkMeta {
         'linePlacement': linePlacement,
         'linesVisible': linesVisible,
         if (guide != null) 'guide': guide,
+        if (animazione) 'animazione': true,
+        if (animazione) 'fps': fps,
         'modified': modified.toIso8601String(),
         'created': created.toIso8601String(),
         if (challenge.isNotEmpty) 'challenge': challenge,
@@ -84,6 +92,8 @@ class ArtworkMeta {
         linePlacement: (j['linePlacement'] as String?) ?? 'above',
         linesVisible: (j['linesVisible'] as bool?) ?? true,
         guide: (j['guide'] as Map?)?.cast<String, dynamic>(),
+        animazione: (j['animazione'] as bool?) ?? false,
+        fps: (j['fps'] as num?)?.toInt() ?? 8,
         modified: DateTime.tryParse((j['modified'] as String?) ?? '') ?? DateTime.now(),
         created: DateTime.tryParse((j['created'] as String?) ?? '') ??
             DateTime.tryParse((j['modified'] as String?) ?? ''),
@@ -265,6 +275,8 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: d.linePlacement.name,
       linesVisible: d.linesVisible,
       guide: d.guide.tipo == TipoGuida.nessuna ? null : d.guide.toJson(),
+      animazione: d.animazione,
+      fps: d.fps,
       modified: DateTime.now(),
       folder: prev?.folder ?? '',
       created: prev?.created ?? DateTime.now(),
@@ -319,6 +331,8 @@ class ArtworkStore extends ChangeNotifier {
     );
     d.linesVisible = m.linesVisible;
     d.guide = Guide.fromJson(m.guide);
+    d.animazione = m.animazione;
+    d.fps = m.fps;
     d.challenge = m.challenge;
     await d.timelapse.load(File('${dir.path}/timelapse.bin'));
     await d.rebuildPaper(tex);

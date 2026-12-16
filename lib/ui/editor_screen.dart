@@ -23,6 +23,7 @@ import '../engine/guides.dart';
 import 'select_bar.dart';
 import 'text_sign.dart';
 import 'timelapse_screen.dart';
+import 'timeline_bar.dart';
 import 'zoom_bar.dart';
 import 'layers_panel.dart';
 import 'reference.dart';
@@ -165,6 +166,19 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'anim':
+        if (!ctrl.doc.animazione) {
+          final ok = await confirm(
+              context,
+              'Animazione',
+              'Ogni livello diventa un fotogramma: se ne vede uno alla volta, con i vicini in trasparenza '
+                  '(«carta velina»). Si possono aggiungere fino a 36 fotogrammi e riprodurli o esportarli come GIF. '
+                  'Si può tornare ai livelli in ogni momento.',
+              ok: 'Comincia');
+          if (!ok) return;
+        }
+        ctrl.attivaAnimazione(!ctrl.doc.animazione);
+        break;
       case 'keys':
         await mostraScorciatoie(context, _scorciatoie.where((s) => s.tasti.isNotEmpty).toList());
         break;
@@ -268,6 +282,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _item('save', Icons.save_alt_rounded, 'Esporta (immagine, SVG, PDF…)'),
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
+          _item('anim', Icons.animation_rounded, ctrl.doc.animazione ? 'Torna al disegno con i livelli' : 'Animazione (fotogrammi)'),
           const PopupMenuDivider(),
           _item('adjust', Icons.tune_rounded, 'Regola i colori del livello…'),
           if (!compact) _item('keys', Icons.keyboard_rounded, 'Scorciatoie da tastiera'),
@@ -599,6 +614,7 @@ class _EditorScreenState extends State<EditorScreen> {
             active: ctrl.guideOpen || ctrl.guide.tipo != TipoGuida.nessuna,
             onPressed: ctrl.toggleGuide,
           ),
+        if (!ctrl.doc.animazione)
         StudioIconButton(
           icon: Icons.layers_rounded,
           tooltip: 'Livelli',
@@ -662,7 +678,7 @@ class _EditorScreenState extends State<EditorScreen> {
       cons.maxHeight >= 960 ? 84 : 150,
       60,
       dockOpen ? 268 : 72,
-      ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 110 : 0,
+      ctrl.doc.animazione ? 140 : (ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 110 : 0),
     );
     final tallEnough = cons.maxHeight >= 960;
     final dock = ToolDock(
@@ -707,7 +723,14 @@ class _EditorScreenState extends State<EditorScreen> {
                 : ColorButton(color: ctrl.color, size: 54, onTap: () => setState(() => colorDockOpen = true)),
           )),
         ),
-        if (ctrl.tool == EditorTool.spiro)
+        if (ctrl.doc.animazione && ctrl.tool != EditorTool.spiro)
+          Positioned(
+            left: 100,
+            right: 400,
+            bottom: 14,
+            child: Center(child: TimelineBar(ctrl: ctrl)),
+          )
+        else if (ctrl.tool == EditorTool.spiro)
           Positioned(
             left: 12,
             right: 12,
@@ -767,10 +790,11 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _compactLayout(BoxConstraints cons) {
-    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 230 : 150);
+    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, (ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 230 : 150) + (ctrl.doc.animazione ? 120 : 0));
     final bottom = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (ctrl.doc.animazione) ...[TimelineBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],
         if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)]
         else if (ctrl.tool == EditorTool.select) ...[SelectBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)]
         else if (ctrl.lesson != null) ...[LessonBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],

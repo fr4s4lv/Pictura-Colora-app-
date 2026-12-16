@@ -31,7 +31,7 @@ class _LayersPanelState extends State<LayersPanel> {
         final d = c.doc;
         final a = d.active;
         final layer = d.layers[a];
-        final full = d.layers.length >= CanvasDocument.maxLayers;
+        final full = d.layers.length >= d.limiteLivelli;
         return SizedBox(
           width: 280,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -39,7 +39,7 @@ class _LayersPanelState extends State<LayersPanel> {
               Icon(Icons.layers_rounded, size: 18, color: Studio.accent),
               const SizedBox(width: 8),
               Expanded(child: Text('Livelli', style: Studio.titolo(17))),
-              Text('${d.layers.length}/${CanvasDocument.maxLayers}', style: Studio.label),
+              Text('${d.layers.length}/${d.limiteLivelli}', style: Studio.label),
               if (widget.onClose != null)
                 IconButton(
                   tooltip: 'Chiudi',

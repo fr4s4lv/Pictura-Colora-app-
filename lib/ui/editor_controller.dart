@@ -302,6 +302,59 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Animazione
+
+  bool animPlaying = false;
+  int animIndex = 0;
+  Timer? _animTimer;
+
+  void attivaAnimazione(bool on) {
+    stopAnim();
+    commitSelection();
+    doc.animazione = on;
+    doc.dirty = true;
+    if (on && layersOpen) layersOpen = false;
+    _scheduleSave();
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void playAnim() {
+    if (doc.layers.length < 2) return;
+    animPlaying = true;
+    animIndex = doc.active;
+    _animTimer?.cancel();
+    _animTimer = Timer.periodic(Duration(milliseconds: (1000 / doc.fps).round()), (_) {
+      animIndex = (animIndex + 1) % doc.layers.length;
+      repaint.ping();
+    });
+    notifyListeners();
+  }
+
+  void stopAnim() {
+    _animTimer?.cancel();
+    _animTimer = null;
+    if (animPlaying) {
+      animPlaying = false;
+      repaint.ping();
+      notifyListeners();
+    }
+  }
+
+  void setFps(int v) {
+    doc.fps = v.clamp(1, 30);
+    doc.dirty = true;
+    if (animPlaying) playAnim();
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setCipolla(int v) {
+    doc.cipolla = v.clamp(0, 3);
+    repaint.ping();
+    notifyListeners();
+  }
+
   // --- Guide e prospettiva
 
   Guide get guide => doc.guide;
@@ -1503,6 +1556,7 @@ class EditorController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _animTimer?.cancel();
     _disposed = true;
     floating?.dispose();
     floating = null;

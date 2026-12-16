@@ -90,6 +90,14 @@ class CanvasDocument {
 
   static const int maxLayers = 10;
 
+  /// Animazione: ogni livello è un fotogramma; si vede uno alla volta, con la «carta velina».
+  bool animazione = false;
+  int fps = 8;
+  int cipolla = 1; // fotogrammi vicini mostrati in trasparenza (0 = nessuno)
+  static const int maxFotogrammi = 36;
+
+  int get limiteLivelli => animazione ? maxFotogrammi : maxLayers;
+
   /// Immagine di ciascun livello all'ultimo salvataggio (per non riscrivere quelli invariati).
   final Map<String, ui.Image> savedImages = {};
 
@@ -273,22 +281,23 @@ class CanvasDocument {
   String _newLayerId() => 'l${DateTime.now().microsecondsSinceEpoch}';
 
   String _nextName() {
+    final base = animazione ? 'Fotogramma' : 'Livello';
     var n = layers.length + 1;
-    while (layers.any((l) => l.name == 'Livello $n')) {
+    while (layers.any((l) => l.name == '$base $n')) {
       n++;
     }
-    return 'Livello $n';
+    return '$base $n';
   }
 
   Future<void> addLayer() => _layerOp(() async {
-        if (layers.length >= maxLayers) return;
+        if (layers.length >= limiteLivelli) return;
         final img = await renderImage(width, height, (_) {});
         layers.insert(active + 1, PaintLayer(id: _newLayerId(), name: _nextName(), image: img));
         active++;
       });
 
   Future<void> duplicateLayer(int i) => _layerOp(() {
-        if (layers.length >= maxLayers) return;
+        if (layers.length >= limiteLivelli) return;
         final src = layers[i];
         layers.insert(
             i + 1,
@@ -377,7 +386,7 @@ class CanvasDocument {
   // -------------------------------------------------------------------------
   // Composizione, esportazione, riempimenti
 
-  void drawComposite(Canvas c, {required bool withPaper, bool whiteBase = false}) {
+  void drawComposite(Canvas c, {required bool withPaper, bool whiteBase = false, int? fotogramma}) {
     if (whiteBase) {
       c.drawRect(rect, Paint()..color = const Color(0xFFFFFFFF));
     } else if (withPaper && paperImage != null && paper != PaperType.transparent) {
@@ -387,15 +396,20 @@ class CanvasDocument {
     if (l != null && linePlacement == LinePlacement.below) {
       c.drawImage(l, Offset.zero, Paint());
     }
-    for (final layer in layers) {
-      if (layer.visible) c.drawImage(layer.image, Offset.zero, layer.drawPaint);
+    if (animazione) {
+      final i = (fotogramma ?? active).clamp(0, layers.length - 1);
+      c.drawImage(layers[i].image, Offset.zero, Paint());
+    } else {
+      for (final layer in layers) {
+        if (layer.visible) c.drawImage(layer.image, Offset.zero, layer.drawPaint);
+      }
     }
     if (l != null && linePlacement == LinePlacement.above) {
       c.drawImage(l, Offset.zero, Paint()..blendMode = BlendMode.multiply);
     }
   }
 
-  Future<ui.Image> compositeImage({bool withPaper = true, int? maxSide}) async {
+  Future<ui.Image> compositeImage({bool withPaper = true, int? maxSide, int? fotogramma}) async {
     await idle();
     var w = width, h = height;
     double s = 1;
@@ -406,7 +420,7 @@ class CanvasDocument {
     }
     return renderImage(w, h, (c) {
       c.scale(s);
-      drawComposite(c, withPaper: withPaper);
+      drawComposite(c, withPaper: withPaper, fotogramma: fotogramma);
     });
   }
 

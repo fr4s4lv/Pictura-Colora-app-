@@ -263,12 +263,33 @@ class CanvasPainter extends CustomPainter {
     }
     for (var i = 0; i < doc.layers.length; i++) {
       final layer = doc.layers[i];
-      if (i != doc.active) {
+      if (doc.animazione) {
+        if (c.animPlaying) {
+          if (i == c.animIndex % doc.layers.length) canvas.drawImage(layer.image, Offset.zero, ip);
+          continue;
+        }
+        if (i != doc.active) {
+          // carta velina: i fotogrammi vicini in trasparenza, rossi prima e verdi dopo
+          final dist = i - doc.active;
+          if (dist.abs() <= doc.cipolla) {
+            final a = 0.38 / dist.abs();
+            final tinta = dist < 0 ? const Color(0xFFD1495B) : const Color(0xFF2A9D8F);
+            canvas.saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, a));
+            canvas.drawImage(layer.image, Offset.zero, ip);
+            canvas.drawRect(r, Paint()
+              ..color = tinta
+              ..blendMode = BlendMode.srcATop);
+            canvas.restore();
+          }
+          continue;
+        }
+      } else if (i != doc.active) {
         if (layer.visible) canvas.drawImage(layer.image, Offset.zero, layer.drawPaint..filterQuality = fq);
         continue;
       }
       // livello attivo: con i tratti in corso, fuso come gli altri
-      canvas.saveLayer(r, layer.visible ? layer.drawPaint : (Paint()..color = const Color(0x00000000)));
+      canvas.saveLayer(
+          r, doc.animazione ? Paint() : (layer.visible ? layer.drawPaint : (Paint()..color = const Color(0x00000000))));
       final reg = c.regolazioni;
       canvas.drawImage(layer.image, Offset.zero, reg == null ? ip : (Paint()
         ..filterQuality = fq
