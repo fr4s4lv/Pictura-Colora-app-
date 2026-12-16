@@ -78,7 +78,7 @@ Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o) async {
             '<image width="$w" height="$h" xlink:href="data:image/png;base64,${base64Encode(png)}"/>\n</svg>\n'));
       case FormatoImmagine.svgVettoriale:
         // si lavora al massimo a 1600 px di lato: abbastanza per contorni fedeli, in tempi ragionevoli
-        final lim = 1600;
+        const lim = 1200;
         ui.Image v = src;
         var tv = false;
         if (math.max(w, h) > lim) {

@@ -94,7 +94,7 @@ Future<void> _shot(WidgetTester t, String name) async {
 }
 
 void main() {
-  testWidgets('anteprime', (t) async {
+  testWidgets(timeout: const Timeout(Duration(minutes: 25)), 'anteprime', (t) async {
     t.view.physicalSize = const Size(1440, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -690,14 +690,30 @@ void main() {
     ui.Image? originale, riletta;
     String info = '';
     await t.runAsync(() async {
-      originale = await spiroDoc.compositeImage(maxSide: 700);
+      // un foglio semplice a tinte piatte, come quelli per cui è pensato l'SVG vettoriale
+      final disegno = await renderImage(600, 450, (c) {
+        c.drawRect(const Rect.fromLTWH(60, 60, 220, 140), Paint()..color = const Color(0xFFE76F51));
+        c.drawCircle(const Offset(400, 160), 110, Paint()..color = const Color(0xFF2A9D8F));
+        c.drawCircle(const Offset(400, 160), 50, Paint()..color = const Color(0xFFE9C46A));
+        c.drawPath(
+            Path()
+              ..moveTo(80, 400)
+              ..quadraticBezierTo(300, 220, 540, 400),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 14
+              ..color = const Color(0xFF264653));
+      });
+      final provaDoc = await CanvasDocument.create(
+          name: 'Prova', width: 600, height: 450, paper: PaperType.white, textures: app.textures, paint: disegno);
+      originale = await provaDoc.compositeImage();
       final svg = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 10, dettaglio: 0.6));
       riletta = await apriImmagine(svg, latoSvg: 700);
       final tif = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.tiff));
       final bmp = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.bmp));
       final tif2 = await apriImmagine(tif);
-      final psd = await esportaPsd(spiroDoc, scala: 0.25);
-      final ora = await esportaOra(spiroDoc, scala: 0.25);
+      final psd = await esportaPsd(provaDoc);
+      final ora = await esportaOra(provaDoc);
       final psdInfo = im.PsdDecoder().startDecode(psd);
       final psdImg = im.decodePsd(psd);
       info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB · '

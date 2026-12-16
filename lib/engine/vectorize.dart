@@ -91,7 +91,7 @@ String vectorizeToSvg(VectorizeJob j) {
     lab[i] = bi;
   }
   // --- 3. pulizia: filtro di maggioranza 3×3 (toglie i pixel isolati)
-  final passes = j.detail > 0.8 ? 0 : (j.detail > 0.4 ? 1 : 2);
+  final passes = j.detail > 0.85 ? 1 : (j.detail > 0.4 ? 2 : 3);
   for (var p = 0; p < passes; p++) {
     final out = Int16List.fromList(lab);
     final cnt = <int, int>{};
@@ -134,7 +134,15 @@ String vectorizeToSvg(VectorizeJob j) {
     final col = cen[c];
     final hex = '#${[col[0], col[1], col[2]].map((v) => v.round().clamp(0, 255).toRadixString(16).padLeft(2, '0')).join()}';
     final d = StringBuffer();
+    final minArea = 2 + (1 - j.detail) * 30;
     for (final l in loops) {
+      // le briciole di pochi pixel (grana, rumore) non diventano forme
+      var area = 0.0;
+      for (var i = 0; i < l.length; i++) {
+        final a = l[i], b = l[(i + 1) % l.length];
+        area += a.x * b.y - b.x * a.y;
+      }
+      if (area.abs() / 2 < minArea) continue;
       final s = _simplify(l, tol);
       if (s.length < 3) continue;
       d.write(_smoothPath(s));
