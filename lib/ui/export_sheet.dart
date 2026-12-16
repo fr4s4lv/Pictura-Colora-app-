@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -174,6 +176,11 @@ class OpzioniUscitaPanel extends StatelessWidget {
   final ValueChanged<bool>? onCarta;
   final List<int> scale;
   final bool livelli;
+  final ProfiloVettoriale profilo;
+  final ValueChanged<ProfiloVettoriale>? onProfilo;
+
+  /// Mostra il confronto tra originale e ricalco (solo per l'SVG vettoriale).
+  final VoidCallback? onAnteprima;
   const OpzioniUscitaPanel({
     super.key,
     required this.formato,
@@ -190,6 +197,9 @@ class OpzioniUscitaPanel extends StatelessWidget {
     this.onCarta,
     this.scale = const [100, 75, 50, 25],
     this.livelli = false,
+    this.profilo = ProfiloVettoriale.illustrazione,
+    this.onProfilo,
+    this.onAnteprima,
   });
 
   @override
@@ -223,10 +233,24 @@ class OpzioniUscitaPanel extends StatelessWidget {
         ]),
       ],
       if (formato == FormatoImmagine.svgVettoriale) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        Text('TIPO DI IMMAGINE', style: Studio.label),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final p in ProfiloVettoriale.values)
+            ChoiceChip(
+              label: Text(p.label),
+              selected: profilo == p,
+              showCheckmark: false,
+              onSelected: onProfilo == null ? null : (_) => onProfilo!(p),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text(profilo.hint, style: TextStyle(color: Studio.textDim, fontSize: 12)),
+        const SizedBox(height: 6),
         Row(children: [
           Text('Colori', style: Studio.body),
-          Expanded(child: Slider(value: colori.toDouble(), min: 2, max: 32, divisions: 30, onChanged: (v) => onColori(v.round()))),
+          Expanded(child: Slider(value: colori.toDouble().clamp(2, 64), min: 2, max: 64, divisions: 62, onChanged: (v) => onColori(v.round()))),
           SizedBox(width: 44, child: Text('$colori', textAlign: TextAlign.right, style: Studio.body)),
         ]),
         Row(children: [
@@ -236,6 +260,14 @@ class OpzioniUscitaPanel extends StatelessWidget {
         ]),
         Text('Pochi colori e poco dettaglio danno file leggeri e forme pulite; tanti colori si avvicinano all\'originale.',
             style: TextStyle(color: Studio.textDim, fontSize: 12)),
+        if (onAnteprima != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onAnteprima,
+            icon: const Icon(Icons.compare_rounded),
+            label: const Text('Anteprima: originale e ricalco affiancati'),
+          ),
+        ],
       ],
       if (formato != FormatoImmagine.pdf && formato != FormatoImmagine.pdfA3 && formato != FormatoImmagine.ico) ...[
         const SizedBox(height: 12),
@@ -269,11 +301,99 @@ class OpzioniUscitaPanel extends StatelessWidget {
   }
 }
 
+String pesoFile(int b) => b < 1024
+    ? '$b byte'
+    : b < 1024 * 1024
+        ? '${(b / 1024).toStringAsFixed(0)} kB'
+        : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
+
+/// Confronto tra l'originale e il ricalco vettoriale, con zoom collegato e peso del file.
+Future<void> mostraAnteprimaVettoriale(BuildContext context, Pixel src, OpzioniUscita o) async {
+  final ui.Image originale, ricalco;
+  final int peso;
+  final sw = Stopwatch()..start();
+  try {
+    final r = await withBusy(context, () async {
+      final svg = await codificaPixel(src, o);
+      final lato = math.min(2048, math.max(src.w, src.h));
+      return (await immagineDaPixel(src), await apriImmagine(svg, latoSvg: lato), svg.length);
+    }(), message: 'Ricalco delle forme…');
+    originale = r.$1;
+    ricalco = r.$2;
+    peso = r.$3;
+  } catch (e) {
+    if (context.mounted) showMessage(context, 'Anteprima non riuscita: $e');
+    return;
+  }
+  sw.stop();
+  if (!context.mounted) {
+    originale.dispose();
+    ricalco.dispose();
+    return;
+  }
+  final zoom = TransformationController();
+  Widget riquadro(String titolo, ui.Image img) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(titolo, style: Studio.label),
+          ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: ColoredBox(
+                color: Colors.white,
+                child: InteractiveViewer(
+                  transformationController: zoom,
+                  maxScale: 16,
+                  child: Center(child: RawImage(image: img, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      );
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final largo = MediaQuery.sizeOf(ctx).width > 700;
+      return Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text('Anteprima del ricalco', style: Studio.titolo(20))),
+              IconButton(tooltip: 'Chiudi', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+            ]),
+            Text(
+              '${o.profilo.label} · ${o.colori} colori · dettaglio ${(o.dettaglio * 100).round()} % · '
+              'file SVG di ${pesoFile(peso)} · ricalcato in ${(sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s. '
+              'Allargare con due dita o la rotella: le due immagini si ingrandiscono insieme.',
+              style: Studio.body.copyWith(color: Studio.textDim, fontSize: 12.5),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: largo
+                  ? Row(children: [riquadro('ORIGINALE', originale), const SizedBox(width: 12), riquadro('RICALCO SVG', ricalco)])
+                  : Column(children: [riquadro('ORIGINALE', originale), const SizedBox(height: 10), riquadro('RICALCO SVG', ricalco)]),
+            ),
+          ]),
+        ),
+      );
+    },
+  );
+  zoom.dispose();
+  originale.dispose();
+  ricalco.dispose();
+}
+
 /// Finestra «Salva»: formato, opzioni e destinazione.
 Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? origin}) async {
   var formato = FormatoImmagine.png;
-  var qualita = 90, colori = 12, scala = 100;
-  var dettaglio = 0.6;
+  var profilo = ProfiloVettoriale.illustrazione;
+  var qualita = 90, colori = profilo.colori, scala = 100;
+  var dettaglio = profilo.dettaglio;
   var carta = true;
   final action = await showDialog<String>(
     context: context,
@@ -299,6 +419,24 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
                 onScala: (v) => setS(() => scala = v),
                 onCarta: (v) => setS(() => carta = v),
                 livelli: true,
+                profilo: profilo,
+                onProfilo: (p) => setS(() {
+                  profilo = p;
+                  colori = p.colori;
+                  dettaglio = p.dettaglio;
+                }),
+                onAnteprima: () async {
+                  final img = await doc.compositeImage(withPaper: carta);
+                  final Pixel px;
+                  try {
+                    px = await pixelDa(img);
+                  } finally {
+                    img.dispose();
+                  }
+                  if (!ctx.mounted) return;
+                  await mostraAnteprimaVettoriale(
+                      ctx, px, OpzioniUscita(formato, colori: colori, dettaglio: dettaglio, profilo: profilo));
+                },
               ),
               const SizedBox(height: 14),
               if (formato.perFoto && (_photosSupported || Platform.isWindows))
@@ -344,7 +482,9 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
     final img = await doc.compositeImage(withPaper: carta);
     try {
       return await codificaImmagine(
-          img, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name),
+          img,
+          OpzioniUscita(formato,
+              qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name, profilo: profilo),
           w: (img.width * scala / 100).round(), h: (img.height * scala / 100).round());
     } finally {
       img.dispose();

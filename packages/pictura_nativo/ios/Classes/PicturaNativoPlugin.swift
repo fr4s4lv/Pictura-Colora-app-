@@ -1,26 +1,15 @@
-#if os(iOS)
 import Flutter
 import UIKit
 import UniformTypeIdentifiers
-#else
-import FlutterMacOS
-import AppKit
-#endif
 import Foundation
 import ImageIO
 
-public class PicturaNativoPlugin: NSObject, FlutterPlugin {
+public class PicturaNativoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   private var accessi: [URL] = []
-  #if os(iOS)
   private var risultatoScelta: FlutterResult?
-  #endif
 
   public static func register(with registrar: FlutterPluginRegistrar) {
-    #if os(iOS)
     let channel = FlutterMethodChannel(name: "pictura_nativo", binaryMessenger: registrar.messenger())
-    #else
-    let channel = FlutterMethodChannel(name: "pictura_nativo", binaryMessenger: registrar.messenger)
-    #endif
     let instance = PicturaNativoPlugin()
     registrar.addMethodCallDelegate(instance, channel: channel)
   }
@@ -34,9 +23,6 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
     case "apriSegnalibro":
       apriSegnalibro(args["segnalibro"] as? String ?? "", result)
     case "mostraNelFinder":
-      #if os(macOS)
-      NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-      #endif
       result(nil)
     case "scaricaCartella":
       DispatchQueue.global(qos: .utility).async {
@@ -67,11 +53,7 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
   // MARK: - Segnalibri
 
   private func creaSegnalibro(_ url: URL) throws -> Data {
-    #if os(macOS)
-    return try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
-    #else
-    return try url.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil)
-    #endif
+    return try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
   }
 
   private func risposta(_ url: URL, _ segnalibro: Data?) -> [String: Any] {
@@ -87,11 +69,7 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
     }
     var scaduto = false
     do {
-      #if os(macOS)
-      let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &scaduto)
-      #else
       let url = try URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &scaduto)
-      #endif
       if url.startAccessingSecurityScopedResource() { accessi.append(url) }
       let nuovo = scaduto ? (try? creaSegnalibro(url)) : nil
       result(risposta(url, nuovo))
@@ -111,38 +89,15 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  #if os(macOS)
-  private func scegliCartella(_ result: @escaping FlutterResult) {
-    let p = NSOpenPanel()
-    p.canChooseDirectories = true
-    p.canChooseFiles = false
-    p.canCreateDirectories = true
-    p.allowsMultipleSelection = false
-    p.prompt = "Usa questa cartella"
-    p.message = "Scegliere la cartella dei disegni, per esempio in iCloud Drive, OneDrive, Google Drive, Dropbox o MEGA"
-    p.begin { resp in
-      if resp == .OK {
-        result(self.concludiScelta(p.url))
-      } else {
-        result(nil)
-      }
-    }
-  }
-  #else
   private func scegliCartella(_ result: @escaping FlutterResult) {
     guard let vc = PicturaNativoPlugin.controllerInCima() else {
       result(nil)
       return
     }
-    let picker: UIDocumentPickerViewController
-    if #available(iOS 14.0, *) {
-      picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder])
-    } else {
-      picker = UIDocumentPickerViewController(documentTypes: ["public.folder"], in: .open)
-    }
+    risultatoScelta = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder])
     picker.delegate = self
     picker.allowsMultipleSelection = false
-    risultatoScelta = result
     vc.present(picker, animated: true)
   }
 
@@ -153,7 +108,6 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
     while let p = vc?.presentedViewController { vc = p }
     return vc
   }
-  #endif
 
   // MARK: - Scaricamento dei file non ancora presenti
 
@@ -210,8 +164,8 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
   }
 }
 
-#if os(iOS)
-extension PicturaNativoPlugin: UIDocumentPickerDelegate {
+// MARK: - Scelta della cartella (come in Musicalia)
+extension PicturaNativoPlugin {
   public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     risultatoScelta?(concludiScelta(urls.first))
     risultatoScelta = nil
@@ -222,4 +176,3 @@ extension PicturaNativoPlugin: UIDocumentPickerDelegate {
     risultatoScelta = nil
   }
 }
-#endif

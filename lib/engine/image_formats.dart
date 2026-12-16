@@ -13,6 +13,8 @@ import 'package:pictura_nativo/pictura_nativo.dart';
 import 'util.dart';
 import 'vectorize.dart';
 
+export 'vectorize.dart' show ProfiloVettoriale;
+
 /// Formati di uscita per l'esportazione e il convertitore.
 enum FormatoImmagine {
   png('PNG', 'png', 'image/png', 'Senza perdita di qualità, con la trasparenza.'),
@@ -53,8 +55,14 @@ class OpzioniUscita {
   final double dettaglio; // SVG vettoriale 0-1
   final ui.Color? sfondo; // per i formati senza trasparenza (JPEG, BMP, PDF)
   final String titolo;
+  final ProfiloVettoriale profilo; // SVG vettoriale
   const OpzioniUscita(this.formato,
-      {this.qualita = 90, this.colori = 12, this.dettaglio = 0.6, this.sfondo = const ui.Color(0xFFFFFFFF), this.titolo = 'Pictura'});
+      {this.qualita = 90,
+      this.colori = 16,
+      this.dettaglio = 0.6,
+      this.sfondo = const ui.Color(0xFFFFFFFF),
+      this.titolo = 'Pictura',
+      this.profilo = ProfiloVettoriale.illustrazione});
 }
 
 /// Pixel RGBA non premoltiplicati, pronti per i codificatori: tutto il lavoro
@@ -100,14 +108,15 @@ Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o, {int? w, int? 
 /// Codifica dei pixel nel formato richiesto (in un isolate a parte).
 Future<Uint8List> codificaPixel(Pixel p, OpzioniUscita o, {int? w, int? h}) =>
     compute(_codificaCpu, _Lavoro(p, o.formato.name, o.qualita, o.colori, o.dettaglio,
-        o.sfondo?.toARGB32() ?? 0xFFFFFFFF, o.titolo, w ?? p.w, h ?? p.h));
+        o.sfondo?.toARGB32() ?? 0xFFFFFFFF, o.titolo, w ?? p.w, h ?? p.h, o.profilo.index));
 
 class _Lavoro {
   final Pixel p;
   final String fmt, titolo;
-  final int qualita, colori, sfondo, w, h;
+  final int qualita, colori, sfondo, w, h, profilo;
   final double dettaglio;
-  _Lavoro(this.p, this.fmt, this.qualita, this.colori, this.dettaglio, this.sfondo, this.titolo, this.w, this.h);
+  _Lavoro(this.p, this.fmt, this.qualita, this.colori, this.dettaglio, this.sfondo, this.titolo, this.w, this.h,
+      this.profilo);
 }
 
 im.Image _daPixel(Pixel p) =>
@@ -171,19 +180,14 @@ Future<Uint8List> _codificaCpu(_Lavoro j) async {
           'xmlns:xlink="http://www.w3.org/1999/xlink" width="$w" height="$h" viewBox="0 0 $w $h">\n'
           '<image width="$w" height="$h" xlink:href="data:image/png;base64,${base64Encode(png)}"/>\n</svg>\n'));
     case FormatoImmagine.svgVettoriale:
-      // si ricalca al massimo a 1200 px di lato: contorni fedeli in tempi ragionevoli
-      const lim = 1200;
       final w = img.width, h = img.height;
-      var v = img;
-      if (math.max(w, h) > lim) {
-        final s = lim / math.max(w, h);
-        v = _misura(img, (w * s).round(), (h * s).round());
-      }
+      final profilo = ProfiloVettoriale.values[j.profilo];
+      final lato = latoDiLavoro(profilo, j.dettaglio, w, h);
+      final s = lato / math.max(w, h);
+      final v = s == 1 ? img : _misura(img, (w * s).round(), (h * s).round());
       final rgba = v.convert(numChannels: 4).getBytes(order: im.ChannelOrder.rgba);
-      var svg = vectorizeToSvg(VectorizeJob(rgba, v.width, v.height, colors: j.colori, detail: j.dettaglio));
-      if (!identical(v, img)) {
-        svg = svg.replaceFirst(RegExp(r'width="\d+" height="\d+"'), 'width="$w" height="$h"');
-      }
+      final svg = vectorizeToSvg(VectorizeJob(rgba, v.width, v.height,
+          colors: j.colori, detail: j.dettaglio, profilo: profilo, outW: w, outH: h));
       return Uint8List.fromList(utf8.encode(svg));
     case FormatoImmagine.pdf:
     case FormatoImmagine.pdfA3:

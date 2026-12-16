@@ -40,8 +40,9 @@ class ConverterScreen extends StatefulWidget {
 class _ConverterScreenState extends State<ConverterScreen> {
   final voci = <_Voce>[];
   var formato = FormatoImmagine.png;
-  var qualita = 90, colori = 12, scala = 100;
-  var dettaglio = 0.6;
+  var profilo = ProfiloVettoriale.illustrazione;
+  var qualita = 90, colori = ProfiloVettoriale.illustrazione.colori, scala = 100;
+  var dettaglio = ProfiloVettoriale.illustrazione.dettaglio;
   bool lavoro = false;
   int fatti = 0;
 
@@ -100,6 +101,27 @@ class _ConverterScreenState extends State<ConverterScreen> {
     return ((v.w * s).round(), (v.h * s).round());
   }
 
+  OpzioniUscita _opzioni(String titolo) =>
+      OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: titolo, profilo: profilo);
+
+  void _azzera() {
+    for (final v in voci) {
+      v.uscita = null;
+    }
+  }
+
+  Future<void> _anteprima(_Voce v) async {
+    final Pixel px;
+    try {
+      px = await withBusy(context, leggiPixel(v.bytes, latoSvg: math.max(v.w, v.h)), message: 'Apertura…');
+    } catch (e) {
+      if (mounted) showMessage(context, 'Immagine non leggibile: $e');
+      return;
+    }
+    if (!mounted) return;
+    await mostraAnteprimaVettoriale(context, px, _opzioni(v.nome));
+  }
+
   Future<void> _converti() async {
     setState(() {
       lavoro = true;
@@ -120,7 +142,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
         final px = await leggiPixel(v.bytes, latoSvg: math.max(w, h));
         if (px.vuota) throw const ImmagineVuota();
         v.uscita = await codificaPixel(
-            px, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: v.nome),
+            px, _opzioni(v.nome),
             w: w, h: h);
       } catch (e) {
         v.errore = e is ImmagineVuota ? 'l\'immagine letta è vuota, il file non è stato creato' : '$e';
@@ -260,6 +282,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
                       ),
                     ]),
                   ),
+                  if (formato == FormatoImmagine.svgVettoriale && !lavoro)
+                    StudioIconButton(
+                      icon: Icons.compare_rounded,
+                      tooltip: 'Anteprima del ricalco',
+                      onPressed: () => _anteprima(v),
+                    ),
                   SizedBox(
                     width: 28,
                     child: v.inCorso
@@ -302,8 +330,22 @@ class _ConverterScreenState extends State<ConverterScreen> {
               }
             }),
             onQualita: (v) => setState(() => qualita = v),
-            onColori: (v) => setState(() => colori = v),
-            onDettaglio: (v) => setState(() => dettaglio = v),
+            onColori: (v) => setState(() {
+              colori = v;
+              _azzera();
+            }),
+            onDettaglio: (v) => setState(() {
+              dettaglio = v;
+              _azzera();
+            }),
+            profilo: profilo,
+            onProfilo: (p) => setState(() {
+              profilo = p;
+              colori = p.colori;
+              dettaglio = p.dettaglio;
+              _azzera();
+            }),
+            onAnteprima: voci.isEmpty || lavoro ? null : () => _anteprima(voci.first),
             onScala: (v) => setState(() {
               scala = v;
               for (final x in voci) {

@@ -46,6 +46,7 @@ jobs:
           setbool "$PL" UIFileSharingEnabled true
           setbool "$PL" LSSupportsOpeningDocumentsInPlace true
           sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Pictura/' macos/Runner/Configs/AppInfo.xcconfig
+          python3 tipi_documento.py ios/Runner/Info.plist macos/Runner/Info.plist
 
       - name: Pacchetti e icone
         run: |

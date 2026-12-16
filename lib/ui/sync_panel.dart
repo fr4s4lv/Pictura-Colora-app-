@@ -141,7 +141,11 @@ Future<void> _scegli(BuildContext context, AppServices app) async {
     if (context.mounted) showMessage(context, 'Non è stato possibile scegliere la cartella: $e');
     return;
   }
-  if (scelta == null || !context.mounted) return;
+  if (!context.mounted) return;
+  if (scelta == null) {
+    showMessage(context, 'Nessuna cartella scelta.');
+    return;
+  }
   var t = Trasferimento.nessuno;
   final n = app.store.items.length;
   if (n > 0) {

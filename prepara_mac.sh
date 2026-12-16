@@ -37,6 +37,7 @@ setbool "$PL" LSSupportsOpeningDocumentsInPlace true
 
 echo "▶ Nome dell'app su macOS…"
 sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Pictura/' macos/Runner/Configs/AppInfo.xcconfig || true
+python3 tipi_documento.py ios/Runner/Info.plist macos/Runner/Info.plist || true
 
 echo "▶ Scarico i pacchetti…"
 flutter pub get
