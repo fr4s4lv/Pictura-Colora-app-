@@ -12,6 +12,7 @@ dependencies:
   file_picker: ^8.1.7
   gal: ^2.3.0
   image: ^4.2.0
+  archive: ^3.6.1
   flutter_svg: ^2.0.10
   pdf: ^3.11.1
   printing: ^5.13.4

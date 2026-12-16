@@ -25,17 +25,24 @@ enum FormatoImmagine {
   pdfA3('PDF (A3)', 'pdf', 'application/pdf', 'Pagina A3 pronta da stampare.'),
   svg('SVG (immagine)', 'svg', 'image/svg+xml', 'SVG che contiene l\'immagine così com\'è: si apre ovunque, ma non è vettoriale.'),
   svgVettoriale('SVG vettoriale', 'svg', 'image/svg+xml',
-      'Ricalca le zone di colore in forme vettoriali: si ingrandisce senza sgranare. Ideale per disegni a tinte piatte e linee.');
+      'Ricalca le zone di colore in forme vettoriali: si ingrandisce senza sgranare. Ideale per disegni a tinte piatte e linee.'),
+  psd('Photoshop (PSD)', 'psd', 'image/vnd.adobe.photoshop',
+      'Con tutti i livelli (anche carta e linee), opacità e fusioni: si apre con Photoshop, Procreate, Krita, GIMP, Affinity.'),
+  ora('OpenRaster (ORA)', 'ora', 'image/openraster', 'Con tutti i livelli: formato aperto di Krita, GIMP e MyPaint.');
 
   final String label, ext, mime, hint;
   const FormatoImmagine(this.label, this.ext, this.mime, this.hint);
 
-  bool get raster => this != pdf && this != pdfA3 && this != svg && this != svgVettoriale;
+  bool get raster => this != pdf && this != pdfA3 && this != svg && this != svgVettoriale && !conLivelli;
+
+  /// Formati che conservano i livelli (solo per i disegni, non per il convertitore).
+  bool get conLivelli => this == psd || this == ora;
 
   /// Formati che la libreria Foto accetta.
   bool get perFoto => this == png || this == jpg || this == gif || this == tiff || this == bmp;
 
-  bool get conTrasparenza => this == png || this == tiff || this == gif || this == ico || this == tga || this.name.startsWith('svg');
+  bool get conTrasparenza =>
+      this == png || this == tiff || this == gif || this == ico || this == tga || name.startsWith('svg') || conLivelli;
 }
 
 class OpzioniUscita {

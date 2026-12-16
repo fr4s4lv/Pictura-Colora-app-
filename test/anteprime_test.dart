@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:colora/app_services.dart';
 import 'package:colora/engine/coloring_pages.dart';
 import 'package:colora/engine/image_formats.dart';
+import 'package:colora/engine/layered_export.dart';
+import 'package:image/image.dart' as im;
 import 'package:colora/engine/document.dart';
 import 'package:colora/engine/lessons.dart';
 import 'package:colora/engine/paper.dart';
@@ -694,7 +696,12 @@ void main() {
       final tif = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.tiff));
       final bmp = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.bmp));
       final tif2 = await apriImmagine(tif);
-      info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB';
+      final psd = await esportaPsd(spiroDoc, scala: 0.25);
+      final ora = await esportaOra(spiroDoc, scala: 0.25);
+      final psdInfo = im.PsdDecoder().startDecode(psd);
+      final psdImg = im.decodePsd(psd);
+      info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB · '
+          'PSD ${psd.length ~/ 1024} kB ${psdImg?.width}×${psdImg?.height} livelli ${(psdInfo as im.PsdImage?)?.layers.length} · ORA ${ora.length ~/ 1024} kB';
     });
     debugPrint('Formati: $info');
     await t.pumpWidget(_wrap(Container(

@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../engine/document.dart';
 import '../engine/image_formats.dart';
+import '../engine/layered_export.dart';
 import '../engine/util.dart';
 import 'dialogs.dart';
 import 'theme.dart';
@@ -177,6 +178,7 @@ class OpzioniUscitaPanel extends StatelessWidget {
   final ValueChanged<double> onDettaglio;
   final ValueChanged<bool>? onCarta;
   final List<int> scale;
+  final bool livelli;
   const OpzioniUscitaPanel({
     super.key,
     required this.formato,
@@ -192,6 +194,7 @@ class OpzioniUscitaPanel extends StatelessWidget {
     this.carta,
     this.onCarta,
     this.scale = const [100, 75, 50, 25],
+    this.livelli = false,
   });
 
   @override
@@ -214,6 +217,7 @@ class OpzioniUscitaPanel extends StatelessWidget {
         FormatoImmagine.gif, FormatoImmagine.tga, FormatoImmagine.ico]),
       gruppo('Vettoriali', const [FormatoImmagine.svgVettoriale, FormatoImmagine.svg]),
       gruppo('Da stampare', const [FormatoImmagine.pdf, FormatoImmagine.pdfA3]),
+      if (livelli) gruppo('Con i livelli', const [FormatoImmagine.psd, FormatoImmagine.ora]),
       Text(formato.hint, style: TextStyle(color: Studio.textDim, fontSize: 13)),
       if (formato == FormatoImmagine.jpg) ...[
         const SizedBox(height: 10),
@@ -299,6 +303,7 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
                 onDettaglio: (v) => setS(() => dettaglio = v),
                 onScala: (v) => setS(() => scala = v),
                 onCarta: (v) => setS(() => carta = v),
+                livelli: true,
               ),
               const SizedBox(height: 14),
               if (formato.perFoto && (_photosSupported || Platform.isWindows))
@@ -339,6 +344,8 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
   );
   if (action == null || !context.mounted) return;
   Future<Uint8List> prepara() async {
+    if (formato == FormatoImmagine.psd) return esportaPsd(doc, carta: carta, scala: scala / 100);
+    if (formato == FormatoImmagine.ora) return esportaOra(doc, carta: carta, scala: scala / 100);
     var img = await doc.compositeImage(withPaper: carta);
     if (scala != 100) {
       final r = await ridimensiona(img, (img.width * scala / 100).round(), (img.height * scala / 100).round());
@@ -356,7 +363,9 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
   final Uint8List bytes;
   try {
     bytes = await withBusy(context, prepara(),
-        message: formato == FormatoImmagine.svgVettoriale ? 'Ricalco delle forme…' : 'Preparazione del file…');
+        message: formato == FormatoImmagine.svgVettoriale
+            ? 'Ricalco delle forme…'
+            : (formato.conLivelli ? 'Preparazione dei livelli…' : 'Preparazione del file…'));
   } catch (e) {
     if (context.mounted) showMessage(context, 'Non è stato possibile preparare il file: $e');
     return;
