@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_services.dart';
 import '../engine/brushes.dart';
@@ -16,6 +17,7 @@ import 'editor_controller.dart';
 import 'adjust_panel.dart';
 import 'export_sheet.dart';
 import 'guide_panel.dart';
+import 'shortcuts.dart';
 import 'stamp_picker.dart';
 import '../engine/guides.dart';
 import 'select_bar.dart';
@@ -163,6 +165,9 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'keys':
+        await mostraScorciatoie(context, _scorciatoie.where((s) => s.tasti.isNotEmpty).toList());
+        break;
       case 'adjust':
         ctrl.iniziaRegolazioni();
         break;
@@ -265,6 +270,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
           const PopupMenuDivider(),
           _item('adjust', Icons.tune_rounded, 'Regola i colori del livello…'),
+          if (!compact) _item('keys', Icons.keyboard_rounded, 'Scorciatoie da tastiera'),
           _item('text', Icons.text_fields_rounded, 'Aggiungi un testo…'),
           _item('sign', Icons.draw_rounded, 'Aggiungi la firma'),
           _item('newSign', Icons.edit_note_rounded, 'Cambia la firma…'),
@@ -305,6 +311,77 @@ class _EditorScreenState extends State<EditorScreen> {
     ShapeKind.curva: Icons.timeline_rounded,
     ShapeKind.timbro: Icons.approval_rounded,
   };
+
+  void _categoria(BrushCategory c) {
+    setState(() {
+      showFillOptions = false;
+      openCategory = null;
+    });
+    ctrl.selectBrush(ctrl.lastOfCategory[c] ?? brushesOf(c).first);
+  }
+
+  void _esc() {
+    if (ctrl.regolazioni != null) {
+      ctrl.annullaRegolazioni();
+    } else if (ctrl.floating != null) {
+      ctrl.cancelSelection();
+    } else if (openCategory != null || showFillOptions) {
+      setState(() {
+        openCategory = null;
+        showFillOptions = false;
+      });
+    } else if (ctrl.layersOpen) {
+      ctrl.toggleLayers();
+    } else if (ctrl.guideOpen) {
+      ctrl.toggleGuide();
+    }
+  }
+
+  List<Scorciatoia> get _scorciatoie {
+    final m = modTasto;
+    return [
+      Scorciatoia('$m+Z', 'Annulla', [mod(LogicalKeyboardKey.keyZ)], ctrl.undo),
+      Scorciatoia('$m+Maiusc+Z / $m+Y', 'Ripeti',
+          [mod(LogicalKeyboardKey.keyZ, shift: true), mod(LogicalKeyboardKey.keyY)], ctrl.redo),
+      Scorciatoia('$m+S', 'Salva', [mod(LogicalKeyboardKey.keyS)], () => withBusy(context, ctrl.save(), message: 'Salvataggio…')),
+      Scorciatoia('$m+E', 'Esporta (immagine, SVG, PDF…)', [mod(LogicalKeyboardKey.keyE)],
+          () => showSaveSheet(context, ctrl.doc)),
+      Scorciatoia('B', 'Matite', [const SingleActivator(LogicalKeyboardKey.keyB)], () => _categoria(BrushCategory.pencils)),
+      Scorciatoia('P', 'Penne', [const SingleActivator(LogicalKeyboardKey.keyP)], () => _categoria(BrushCategory.pens)),
+      Scorciatoia('M', 'Pennarelli', [const SingleActivator(LogicalKeyboardKey.keyM)], () => _categoria(BrushCategory.markers)),
+      Scorciatoia('N', 'Pennelli', [const SingleActivator(LogicalKeyboardKey.keyN)], () => _categoria(BrushCategory.brushes)),
+      Scorciatoia('E', 'Gomma', [const SingleActivator(LogicalKeyboardKey.keyE)], () => _categoria(BrushCategory.erasers)),
+      Scorciatoia('G', 'Secchiello', [const SingleActivator(LogicalKeyboardKey.keyG)], () => ctrl.selectTool(EditorTool.fill)),
+      Scorciatoia('I', 'Contagocce', [const SingleActivator(LogicalKeyboardKey.keyI)], () => ctrl.selectTool(EditorTool.picker)),
+      Scorciatoia('S', 'Selezione e trasforma', [const SingleActivator(LogicalKeyboardKey.keyS)],
+          () => ctrl.selectTool(EditorTool.select)),
+      Scorciatoia('[ / ]', 'Pennello più piccolo / più grande',
+          [const SingleActivator(LogicalKeyboardKey.bracketLeft), const SingleActivator(LogicalKeyboardKey.bracketRight)], () {}),
+      Scorciatoia('L', 'Livelli', [const SingleActivator(LogicalKeyboardKey.keyL)], ctrl.toggleLayers),
+      Scorciatoia('+ / −', 'Ingrandisci / riduci', [
+        const SingleActivator(LogicalKeyboardKey.equal),
+        const SingleActivator(LogicalKeyboardKey.add),
+        const SingleActivator(LogicalKeyboardKey.numpadAdd),
+      ], () => ctrl.zoomStep(1)),
+      Scorciatoia('$m+0', 'Adatta alla finestra e raddrizza', [mod(LogicalKeyboardKey.digit0)], ctrl.fit),
+      Scorciatoia('$m+1', 'Zoom al 100 %', [mod(LogicalKeyboardKey.digit1)], ctrl.zoom100),
+      Scorciatoia('R / Maiusc+R', 'Ruota il foglio di 15° a destra / a sinistra', [const SingleActivator(LogicalKeyboardKey.keyR)],
+          () => ctrl.ruotaVista(math.pi / 12)),
+      Scorciatoia('F', 'Vista specchiata', [const SingleActivator(LogicalKeyboardKey.keyF)], ctrl.specchiaVista),
+      Scorciatoia('Invio', 'Conferma la selezione', [const SingleActivator(LogicalKeyboardKey.enter)], ctrl.commitSelection),
+      Scorciatoia('Canc', 'Elimina la parte selezionata',
+          [const SingleActivator(LogicalKeyboardKey.delete), const SingleActivator(LogicalKeyboardKey.backspace)], ctrl.deleteSelection),
+      Scorciatoia('Esc', 'Annulla la selezione o chiude i pannelli', [const SingleActivator(LogicalKeyboardKey.escape)], _esc),
+      Scorciatoia('?', 'Questo elenco', [const SingleActivator(LogicalKeyboardKey.slash, shift: true)],
+          () => mostraScorciatoie(context, _scorciatoie.where((s) => s.tasti.isNotEmpty).toList())),
+      // varianti senza voce propria nell'elenco
+      Scorciatoia('', '', [const SingleActivator(LogicalKeyboardKey.bracketLeft)], () => ctrl.size = math.max(0.5, ctrl.size / 1.2)),
+      Scorciatoia('', '', [const SingleActivator(LogicalKeyboardKey.bracketRight)], () => ctrl.size = math.min(400, ctrl.size * 1.2)),
+      Scorciatoia('', '', [const SingleActivator(LogicalKeyboardKey.minus), const SingleActivator(LogicalKeyboardKey.numpadSubtract)],
+          () => ctrl.zoomStep(-1)),
+      Scorciatoia('', '', [const SingleActivator(LogicalKeyboardKey.keyR, shift: true)], () => ctrl.ruotaVista(-math.pi / 12)),
+    ];
+  }
 
   Future<void> _sceltaForma(ShapeKind k) async {
     if (k == ShapeKind.timbro) {
@@ -760,12 +837,15 @@ class _EditorScreenState extends State<EditorScreen> {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _close();
           },
-          child: Scaffold(
-            backgroundColor: Studio.bgDeep,
-            body: SafeArea(
-              child: LayoutBuilder(builder: (context, cons) {
-                return cons.maxWidth >= 700 ? _wideLayout(cons) : _compactLayout(cons);
-              }),
+          child: ScorciatoieEditor(
+            scorciatoie: _scorciatoie,
+            child: Scaffold(
+              backgroundColor: Studio.bgDeep,
+              body: SafeArea(
+                child: LayoutBuilder(builder: (context, cons) {
+                  return cons.maxWidth >= 700 ? _wideLayout(cons) : _compactLayout(cons);
+                }),
+              ),
             ),
           ),
         );

@@ -608,6 +608,21 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await t.pump();
     await _shot(t, '66_timbri_stampati');
+    // Scorciatoie: «?» apre l'elenco, Ctrl+Z annulla l'ultimo timbro
+    await t.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await t.sendKeyEvent(LogicalKeyboardKey.slash);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await t.pumpAndSettle();
+    await _shot(t, '67_scorciatoie');
+    if (find.text('Scorciatoie da tastiera').evaluate().isNotEmpty) {
+      await t.tap(find.text('Chiudi').last);
+      await t.pumpAndSettle();
+    }
     await t.tap(find.byTooltip('Righello e forme'));
     await t.pumpAndSettle();
     await t.tap(find.text('Mano libera').last);

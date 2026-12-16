@@ -96,7 +96,8 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
     if (e.kind == PointerDeviceKind.mouse) {
-      if ((e.buttons & (kSecondaryMouseButton | kMiddleMouseButton)) != 0) {
+      if ((e.buttons & (kSecondaryMouseButton | kMiddleMouseButton)) != 0 ||
+          HardwareKeyboard.instance.logicalKeysPressed.contains(LogicalKeyboardKey.space)) {
         _panPointer = e.pointer;
         _panLast = e.localPosition;
         return;

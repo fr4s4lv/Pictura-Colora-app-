@@ -1101,7 +1101,7 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  double get _raggioTimbro => math.max(8.0, size * 3);
+  double get _raggioTimbro => math.max(size * 3, math.min(doc.width, doc.height) * 0.04);
 
   void _timbroMove(Offset d) {
     final a = _timbroStart!;
