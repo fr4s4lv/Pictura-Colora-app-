@@ -281,7 +281,7 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
         backgroundColor: Studio.panelSolid,
-        title: const Text('Salva il disegno'),
+        title: const Text('Esporta il disegno'),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(

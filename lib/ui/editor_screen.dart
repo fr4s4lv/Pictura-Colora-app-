@@ -252,7 +252,7 @@ class _EditorScreenState extends State<EditorScreen> {
         onSelected: (v) => _menu(v, bctx),
         itemBuilder: (_) => [
           if (compact) _item('fit', Icons.fit_screen_rounded, 'Adatta alla finestra'),
-          _item('save', Icons.save_alt_rounded, 'Salva come immagine o PDF…'),
+          _item('save', Icons.save_alt_rounded, 'Esporta (immagine, SVG, PDF…)'),
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
           const PopupMenuDivider(),

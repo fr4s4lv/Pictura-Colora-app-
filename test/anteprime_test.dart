@@ -539,7 +539,9 @@ void main() {
     await t.tap(find.text('Fatto'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();
-    await t.tap(find.byTooltip('Salva'));
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Esporta (immagine, SVG, PDF…)'));
     await t.pumpAndSettle();
     if (find.text('SVG vettoriale').evaluate().isNotEmpty) {
       await t.tap(find.text('SVG vettoriale'));
