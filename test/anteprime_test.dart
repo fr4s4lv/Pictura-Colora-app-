@@ -530,10 +530,12 @@ void main() {
     await t.tap(find.text('Lineare'));
     await t.pump();
     await _shot(t, '59_sfumatura_opzioni');
+    await t.tap(find.byTooltip('Secchiello'));
+    await t.pumpAndSettle();
     {
-      final g = await t.startGesture(const Offset(300, 120));
+      final g = await t.startGesture(const Offset(620, 110));
       for (var i = 1; i <= 10; i++) {
-        await g.moveTo(Offset(300 + i * 60.0, 120 + i * 20.0));
+        await g.moveTo(Offset(620 + i * 40.0, 110 + i * 70.0));
         await t.pump(const Duration(milliseconds: 16));
       }
       await _shot(t, '60_sfumatura_traccia');
