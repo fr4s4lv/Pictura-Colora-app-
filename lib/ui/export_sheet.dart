@@ -119,11 +119,12 @@ Future<bool> saveToFile(Uint8List bytes, String fileName, ExportFormat f) async 
     allowedExtensions: [f.ext],
     bytes: mobile ? bytes : null,
   );
-  if (path == null) return null;
-  if (mobile) return '';
-  final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
-  await File(finalPath).writeAsBytes(bytes, flush: true);
-  return finalPath;
+  if (path == null) return false;
+  if (!mobile) {
+    final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
+    await File(finalPath).writeAsBytes(bytes, flush: true);
+  }
+  return true;
 }
 
 Future<void> shareArtwork(Uint8List bytes, String fileName, ExportFormat f, Rect? origin) async {
@@ -133,7 +134,6 @@ Future<void> shareArtwork(Uint8List bytes, String fileName, ExportFormat f, Rect
   await Share.shareXFiles([XFile(file.path, mimeType: f.mime)], sharePositionOrigin: origin);
 }
 
-/// Salva su file un formato qualsiasi del convertitore. Restituisce false se annullato.
 /// Fa scegliere dove salvare e scrive il file; restituisce il percorso (vuoto su iPhone e iPad).
 Future<String?> salvaFile(Uint8List bytes, String fileName, FormatoImmagine f) async {
   final mobile = Platform.isIOS || Platform.isAndroid;
@@ -144,12 +144,11 @@ Future<String?> salvaFile(Uint8List bytes, String fileName, FormatoImmagine f) a
     allowedExtensions: [f.ext],
     bytes: mobile ? bytes : null,
   );
-  if (path == null) return false;
-  if (!mobile) {
-    final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
-    await File(finalPath).writeAsBytes(bytes, flush: true);
-  }
-  return true;
+  if (path == null) return null;
+  if (mobile) return '';
+  final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
+  await File(finalPath).writeAsBytes(bytes, flush: true);
+  return finalPath;
 }
 
 Future<void> condividiFile(List<(Uint8List, String, FormatoImmagine)> files, Rect? origin) async {
