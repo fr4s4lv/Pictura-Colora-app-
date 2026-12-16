@@ -268,7 +268,10 @@ class CanvasPainter extends CustomPainter {
       }
       // livello attivo: con i tratti in corso, fuso come gli altri
       canvas.saveLayer(r, layer.visible ? layer.drawPaint : (Paint()..color = const Color(0x00000000)));
-      canvas.drawImage(layer.image, Offset.zero, ip);
+      final reg = c.regolazioni;
+      canvas.drawImage(layer.image, Offset.zero, reg == null ? ip : (Paint()
+        ..filterQuality = fq
+        ..colorFilter = reg.filtro));
       for (final op in List<PaintOp>.of(doc.pending)) {
         op.paint(canvas, tex);
       }

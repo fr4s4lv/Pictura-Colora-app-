@@ -547,6 +547,20 @@ void main() {
       await _shot(t, '61_sfumatura_fatta');
     }
 
+    // Regolazioni del colore
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Regola i colori del livello…'));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(Slider).at(3), const Offset(80, 0));
+    await t.tap(find.text('Seppia'));
+    await t.pump();
+    await _shot(t, '62_regolazioni');
+    await t.tap(find.text('Applica'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await t.pump();
+    await _shot(t, '63_regolazioni_applicate');
+
     // Selezione e trasforma: la stella sollevata, spostata e ruotata
     await t.tap(find.byTooltip('Selezione e trasforma'));
     await t.pumpAndSettle();

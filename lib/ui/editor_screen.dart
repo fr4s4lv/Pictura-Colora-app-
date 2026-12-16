@@ -13,6 +13,7 @@ import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
+import 'adjust_panel.dart';
 import 'export_sheet.dart';
 import 'select_bar.dart';
 import 'text_sign.dart';
@@ -159,6 +160,9 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'adjust':
+        ctrl.iniziaRegolazioni();
+        break;
       case 'text':
         final spec = await showTestoDialog(context, ctrl.color);
         if (spec == null || !mounted) return;
@@ -257,6 +261,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
           const PopupMenuDivider(),
+          _item('adjust', Icons.tune_rounded, 'Regola i colori del livello…'),
           _item('text', Icons.text_fields_rounded, 'Aggiungi un testo…'),
           _item('sign', Icons.draw_rounded, 'Aggiungi la firma'),
           _item('newSign', Icons.edit_note_rounded, 'Cambia la firma…'),
@@ -624,6 +629,12 @@ class _EditorScreenState extends State<EditorScreen> {
           bottom: ctrl.tool == EditorTool.spiro ? 84 : 14,
           child: _fading(ZoomBar(ctrl: ctrl)),
         ),
+        if (ctrl.regolazioni != null)
+          Positioned(
+            right: dockOpen ? 280 : 80,
+            top: 72,
+            child: StudioPanel(radius: 20, padding: const EdgeInsets.fromLTRB(14, 10, 10, 8), child: AdjustPanel(ctrl: ctrl)),
+          ),
         if (ctrl.layersOpen)
           Positioned(
             right: dockOpen ? 280 : 80,
@@ -678,7 +689,15 @@ class _EditorScreenState extends State<EditorScreen> {
     return Stack(
       children: [
         Positioned.fill(child: CanvasView(ctrl: ctrl)),
-        Positioned(left: 8, right: 8, bottom: 8, child: _fading(bottom)),
+        Positioned(
+          left: 8,
+          right: 8,
+          bottom: 8,
+          child: ctrl.regolazioni != null
+              ? Center(
+                  child: StudioPanel(radius: 20, padding: const EdgeInsets.fromLTRB(14, 10, 10, 8), child: AdjustPanel(ctrl: ctrl)))
+              : _fading(bottom),
+        ),
         _refPanel(cons, compact: true, defaultLeft: cons.maxWidth - 200, defaultTop: 64),
         Positioned(right: 8, top: 64, child: _fading(ZoomBar(ctrl: ctrl, compact: true))),
         Positioned(left: 8, right: 8, top: 8, child: _fading(_topBar(compact: true))),

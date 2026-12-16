@@ -104,6 +104,10 @@ class _LayersPanelState extends State<LayersPanel> {
                   a < d.layers.length - 1 ? () => c.layerAction((d) => d.moveLayer(a, 1)) : null),
               _act(Icons.arrow_downward_rounded, 'Sposta giù', a > 0 ? () => c.layerAction((d) => d.moveLayer(a, -1)) : null),
               _act(Icons.merge_rounded, 'Unisci con quello sotto', a > 0 ? () => c.layerAction((d) => d.mergeDown(a)) : null),
+              _act(Icons.tune_rounded, 'Regola i colori', () {
+                onClose();
+                c.iniziaRegolazioni();
+              }),
               _act(Icons.drive_file_rename_outline_rounded, 'Rinomina', () async {
                 final n = (await askText(context, title: 'Rinomina livello', initial: layer.name))?.trim();
                 if (n != null && n.isNotEmpty) c.layerAction((d) => d.renameLayer(a, n));

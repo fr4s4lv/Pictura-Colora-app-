@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_services.dart';
+import '../engine/adjust.dart';
 import '../engine/brushes.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
@@ -290,7 +291,46 @@ class EditorController extends ChangeNotifier {
   }
 
   void setFillStyle(FillStyle s) {
+    if (s == FillStyle.gradient && fillStyle != FillStyle.gradient && app.settings.fillTexture == 'crayon') {
+      // una sfumatura nasce liscia: la grana si può sempre aggiungere
+      app.settings.fillTexture = 'none';
+      saveSettings();
+    }
     fillStyle = s;
+    notifyListeners();
+  }
+
+  // --- Regolazioni del colore del livello attivo
+
+  /// Anteprima dal vivo (null = nessuna regolazione in corso).
+  Regolazioni? regolazioni;
+
+  void iniziaRegolazioni() {
+    commitSelection();
+    regolazioni = Regolazioni();
+    notifyListeners();
+  }
+
+  void aggiornaRegolazioni() => repaint.ping();
+
+  Future<void> applicaRegolazioni() async {
+    final r = regolazioni;
+    regolazioni = null;
+    if (r == null || r.neutra) {
+      repaint.ping();
+      notifyListeners();
+      return;
+    }
+    await doc.idle();
+    final img = doc.layers[doc.active].image.clone();
+    doc.commit(AdjustOp(img, r.matrice), app.textures, _afterCommit);
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void annullaRegolazioni() {
+    regolazioni = null;
+    repaint.ping();
     notifyListeners();
   }
 
