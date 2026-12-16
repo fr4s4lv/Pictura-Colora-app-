@@ -500,6 +500,22 @@ void main() {
     await forma('Ellisse', const Offset(720, 680), const Offset(960, 780));
     await _shot(t, '40_forme');
 
+    // Vista ruotata e specchiata, con un tratto disegnato da ruotato
+    await t.tap(find.byTooltip('Ruota il foglio di 15° a destra'));
+    await t.tap(find.byTooltip('Ruota il foglio di 15° a destra'));
+    await t.pump();
+    await t.tap(find.byTooltip('Ingrandisci'));
+    await t.pump();
+    await forma('Mano libera', const Offset(600, 450), const Offset(860, 450));
+    await _shot(t, '56_vista_ruotata');
+    await t.tap(find.byTooltip('Vista specchiata (per controllare le proporzioni)'));
+    await t.pump();
+    await _shot(t, '57_vista_specchiata');
+    await t.tap(find.byTooltip('Torna alla vista normale'));
+    await t.tap(find.byTooltip('Adatta alla finestra (e raddrizza)'));
+    await t.pump();
+    await _shot(t, '58_vista_raddrizzata');
+
     // Selezione e trasforma: la stella sollevata, spostata e ruotata
     await t.tap(find.byTooltip('Selezione e trasforma'));
     await t.pumpAndSettle();

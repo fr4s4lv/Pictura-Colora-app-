@@ -300,6 +300,13 @@ Future<void> showSettingsDialog(BuildContext context, AppSettings st) {
                   ),
                 SwitchListTile(
                   dense: true,
+                  value: st.rotateWithFingers,
+                  title: const Text('Ruotare il foglio girando due dita'),
+                  subtitle: const Text('Si aggancia da solo agli angoli retti; «Raddrizza» lo rimette dritto.'),
+                  onChanged: (v) => upd(() => st.rotateWithFingers = v),
+                ),
+                SwitchListTile(
+                  dense: true,
                   value: st.twoFingerUndo,
                   title: const Text('Tocco con due dita = annulla'),
                   onChanged: (v) => upd(() => st.twoFingerUndo = v),

@@ -17,6 +17,7 @@ import 'export_sheet.dart';
 import 'select_bar.dart';
 import 'text_sign.dart';
 import 'timelapse_screen.dart';
+import 'zoom_bar.dart';
 import 'layers_panel.dart';
 import 'reference.dart';
 import 'theme.dart';
@@ -497,7 +498,6 @@ class _EditorScreenState extends State<EditorScreen> {
         ),
         StudioIconButton(icon: Icons.undo_rounded, tooltip: 'Annulla', onPressed: ctrl.doc.canUndo ? ctrl.undo : null),
         StudioIconButton(icon: Icons.redo_rounded, tooltip: 'Ripeti', onPressed: ctrl.doc.canRedo ? ctrl.redo : null),
-        if (!compact) StudioIconButton(icon: Icons.fit_screen_rounded, tooltip: 'Adatta alla finestra', onPressed: ctrl.fit),
         _moreMenu(compact: compact),
       ]),
     );
@@ -608,17 +608,22 @@ class _EditorScreenState extends State<EditorScreen> {
         else if (ctrl.tool == EditorTool.select)
           Positioned(
             left: 100,
-            right: dockOpen ? 280 : 80,
+            right: 400,
             bottom: 14,
             child: _fading(Center(child: SelectBar(ctrl: ctrl))),
           )
         else if (ctrl.lesson != null)
           Positioned(
             left: 100,
-            right: dockOpen ? 280 : 80,
+            right: 400,
             bottom: 14,
             child: _fading(Center(child: LessonBar(ctrl: ctrl))),
           ),
+        Positioned(
+          right: 12,
+          bottom: ctrl.tool == EditorTool.spiro ? 84 : 14,
+          child: _fading(ZoomBar(ctrl: ctrl)),
+        ),
         if (ctrl.layersOpen)
           Positioned(
             right: dockOpen ? 280 : 80,
@@ -675,6 +680,7 @@ class _EditorScreenState extends State<EditorScreen> {
         Positioned.fill(child: CanvasView(ctrl: ctrl)),
         Positioned(left: 8, right: 8, bottom: 8, child: _fading(bottom)),
         _refPanel(cons, compact: true, defaultLeft: cons.maxWidth - 200, defaultTop: 64),
+        Positioned(right: 8, top: 64, child: _fading(ZoomBar(ctrl: ctrl, compact: true))),
         Positioned(left: 8, right: 8, top: 8, child: _fading(_topBar(compact: true))),
         Positioned.fill(child: _popovers(compact: true, leftInset: 0, bottomInset: bottomInset)),
       ],

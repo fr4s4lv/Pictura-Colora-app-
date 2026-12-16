@@ -332,18 +332,109 @@ class EditorController extends ChangeNotifier {
   }
 
   void fit() {
+    rotation = 0;
     _fitValues();
     repaint.ping();
   }
 
-  Offset toDoc(Offset p) => (p - offset) / scale;
+  /// Rotazione della vista (radianti) e vista specchiata: cambiano solo come si guarda il foglio.
+  double rotation = 0;
+  bool mirrored = false;
+
+  Offset get _c => Offset(doc.width / 2, doc.height / 2);
+
+  /// Dal foglio al riferimento ruotato/specchiato (ancora in unità del foglio).
+  Offset _giraDoc(Offset d) {
+    var v = d - _c;
+    if (mirrored) v = Offset(-v.dx, v.dy);
+    final co = math.cos(rotation), si = math.sin(rotation);
+    return _c + Offset(v.dx * co - v.dy * si, v.dx * si + v.dy * co);
+  }
+
+  Offset toDoc(Offset p) {
+    var v = (p - offset) / scale - _c;
+    final co = math.cos(-rotation), si = math.sin(-rotation);
+    v = Offset(v.dx * co - v.dy * si, v.dx * si + v.dy * co);
+    if (mirrored) v = Offset(-v.dx, v.dy);
+    return _c + v;
+  }
+
+  Offset fromDoc(Offset d) => offset + _giraDoc(d) * scale;
+
+  /// Applica alla tela la trasformazione della vista (spostamento, zoom, rotazione, specchio).
+  void applyView(Canvas canvas) {
+    canvas.translate(offset.dx, offset.dy);
+    canvas.scale(scale);
+    if (rotation != 0 || mirrored) {
+      canvas.translate(_c.dx, _c.dy);
+      canvas.rotate(rotation);
+      if (mirrored) canvas.scale(-1, 1);
+      canvas.translate(-_c.dx, -_c.dy);
+    }
+  }
+
+  /// Rimette [d] (punto del foglio) sotto il punto [screen] dello schermo.
+  void _ancora(Offset d, Offset screen) {
+    offset = screen - _giraDoc(d) * scale;
+  }
 
   void zoomAt(Offset focal, double factor) {
     final ns = (scale * factor).clamp(0.02, 24.0);
     final d = toDoc(focal);
     scale = ns;
-    offset = focal - d * ns;
+    _ancora(d, focal);
     repaint.ping();
+  }
+
+  Offset get _centroVista => Offset(viewSize.width / 2, viewSize.height / 2);
+
+  void zoomStep(int dir) => zoomAt(_centroVista, dir > 0 ? 1.25 : 0.8);
+
+  void zoom100() {
+    final d = toDoc(_centroVista);
+    scale = 1;
+    _ancora(d, _centroVista);
+    repaint.ping();
+  }
+
+  /// Ruota la vista attorno al centro dello schermo.
+  void ruotaVista(double delta, {Offset? attorno}) {
+    final p = attorno ?? _centroVista;
+    final d = toDoc(p);
+    rotation = _norm(rotation + delta);
+    _ancora(d, p);
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void raddrizza() => ruotaVista(-rotation);
+
+  void specchiaVista() {
+    final p = _centroVista;
+    final d = toDoc(p);
+    mirrored = !mirrored;
+    _ancora(d, p);
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Pizzico con due dita: zoom, spostamento e (oltre una soglia) rotazione.
+  void pinch(Offset docFocal, Offset focal, double newScale, double newRotation) {
+    scale = newScale.clamp(0.02, 24.0);
+    rotation = _norm(newRotation);
+    _ancora(docFocal, focal);
+    repaint.ping();
+  }
+
+  static double _norm(double a) {
+    var r = a % (2 * math.pi);
+    if (r > math.pi) r -= 2 * math.pi;
+    if (r <= -math.pi) r += 2 * math.pi;
+    // agganciata agli angoli retti quando ci si avvicina
+    for (final k in [-math.pi, -math.pi / 2, 0.0, math.pi / 2, math.pi]) {
+      if ((r - k).abs() < 0.045) return k == -math.pi ? math.pi : k;
+    }
+    return r;
   }
 
   void panBy(Offset d) {

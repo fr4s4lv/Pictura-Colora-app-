@@ -34,7 +34,6 @@ class _CanvasViewState extends State<CanvasView> {
   double _pinchDist0 = 1;
   Offset _pinchFocal0 = Offset.zero;
   double _scale0 = 1;
-  Offset _offset0 = Offset.zero;
   DateTime _pinchTime = DateTime.now();
   bool _pinchMoved = false;
 
@@ -55,6 +54,10 @@ class _CanvasViewState extends State<CanvasView> {
     c.beginInput(e.localPosition, c.pressureOf(e), invertedPen: e.kind == PointerDeviceKind.invertedStylus);
   }
 
+  double _rot0 = 0, _ang0 = 0;
+  Offset _docFocal0 = Offset.zero;
+  bool _ruotando = false;
+
   void _beginPinch() {
     final pts = _touches.values.take(2).toList();
     final a = pts[0], b = pts[1];
@@ -62,7 +65,10 @@ class _CanvasViewState extends State<CanvasView> {
     _pinchDist0 = math.max(1.0, (a - b).distance);
     _pinchFocal0 = (a + b) / 2;
     _scale0 = c.scale;
-    _offset0 = c.offset;
+    _rot0 = c.rotation;
+    _ang0 = math.atan2(b.dy - a.dy, b.dx - a.dx);
+    _docFocal0 = c.toDoc(_pinchFocal0);
+    _ruotando = false;
     _pinchTime = DateTime.now();
     _pinchMoved = false;
   }
@@ -74,8 +80,12 @@ class _CanvasViewState extends State<CanvasView> {
     final focal = (a + b) / 2;
     if ((focal - _pinchFocal0).distance > 12 || (dist / _pinchDist0 - 1).abs() > 0.06) _pinchMoved = true;
     final ns = (_scale0 * dist / _pinchDist0).clamp(0.02, 24.0);
-    final docFocal = (_pinchFocal0 - _offset0) / _scale0;
-    c.setView(ns, focal - docFocal * ns);
+    var da = math.atan2(b.dy - a.dy, b.dx - a.dx) - _ang0;
+    if (da > math.pi) da -= 2 * math.pi;
+    if (da < -math.pi) da += 2 * math.pi;
+    // la rotazione parte solo con un giro deciso: così lo zoom non storce il foglio
+    if (!_ruotando && da.abs() > 0.2 && c.app.settings.rotateWithFingers) _ruotando = true;
+    c.pinch(_docFocal0, focal, ns, _ruotando ? _rot0 + da : _rot0);
   }
 
   void _down(PointerDownEvent e) {
@@ -233,8 +243,7 @@ class CanvasPainter extends CustomPainter {
             colors: Studio.fondoTavolo,
           ).createShader(Offset.zero & size));
     canvas.save();
-    canvas.translate(c.offset.dx, c.offset.dy);
-    canvas.scale(c.scale);
+    c.applyView(canvas);
     final r = doc.rect;
     canvas.drawRect(
       r.shift(Offset(0, 3 / c.scale)),
@@ -323,8 +332,7 @@ class CanvasPainter extends CustomPainter {
     canvas.restore();
 
     canvas.save();
-    canvas.translate(c.offset.dx, c.offset.dy);
-    canvas.scale(c.scale);
+    c.applyView(canvas);
     _paintSelection(canvas);
     canvas.restore();
     if (c.tool == EditorTool.spiro && c.spiroGuideVisible) _paintSpiro(canvas);
@@ -405,8 +413,7 @@ class CanvasPainter extends CustomPainter {
     final pitch = rig.pitch;
     final side = rig.side;
     canvas.save();
-    canvas.translate(c.offset.dx, c.offset.dy);
-    canvas.scale(c.scale);
+    c.applyView(canvas);
 
     // ---------------- pezzo fisso (anello, barra, ruota fissa)
     const plastic = Color(0xFF4F7BD9);
