@@ -567,7 +567,13 @@ void main() {
     await t.tap(find.text('Prospettiva a 2 punti'));
     await t.pump();
     await t.tap(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').contains(' · ')).first);
-    await t.pump();
+    await t.pumpAndSettle();
+    if (find.text('Valori originali').evaluate().isNotEmpty) {
+      await t.tap(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').contains(' · ')).first);
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.byTooltip('Guide e prospettiva'));
+    await t.pumpAndSettle();
     {
       final g = await t.startGesture(const Offset(600, 600));
       for (var i = 1; i <= 12; i++) {
@@ -579,6 +585,8 @@ void main() {
       await t.pump();
     }
     await _shot(t, '64_guide_prospettiva');
+    await t.tap(find.byTooltip('Guide e prospettiva'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Nessuna'));
     await t.tap(find.byTooltip('Guide e prospettiva'));
     await t.pump();

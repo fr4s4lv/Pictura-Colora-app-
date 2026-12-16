@@ -15,7 +15,9 @@ class GuidePanel extends StatelessWidget {
     final g = ctrl.guide;
     return SizedBox(
       width: 330,
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(Icons.grid_4x4_rounded, size: 20, color: Studio.accent),
           const SizedBox(width: 8),
@@ -84,6 +86,7 @@ class GuidePanel extends StatelessWidget {
         ],
         Text('Le guide non vengono salvate nell\'immagine esportata.', style: TextStyle(color: Studio.textDim, fontSize: 11.5)),
       ]),
+      ),
     );
   }
 }

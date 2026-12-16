@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/stroke.dart';
-import '../engine/guides.dart';
 import '../engine/symmetry.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
