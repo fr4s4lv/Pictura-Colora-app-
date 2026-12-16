@@ -7,6 +7,8 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import 'theme.dart';
 
+final bool _inTest = Platform.environment.containsKey('FLUTTER_TEST');
+
 /// File trascinato dentro l'app.
 class FileRilasciato {
   final String nome;
@@ -79,7 +81,8 @@ class _ZonaRilascioState extends State<ZonaRilascio> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.abilitata) return widget.child;
+    // nei test automatici il trascinamento del sistema non c'è
+    if (!widget.abilitata || _inTest) return widget.child;
     return DropRegion(
       formats: [Formats.fileUri, ..._formatiFile],
       hitTestBehavior: HitTestBehavior.translucent,
