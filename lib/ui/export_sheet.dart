@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../engine/document.dart';
+import '../engine/image_formats.dart';
 import '../engine/util.dart';
 import 'dialogs.dart';
 import 'theme.dart';
@@ -84,10 +85,6 @@ Future<Uint8List> encodeArtwork(CanvasDocument doc, ExportFormat f) async {
   }
 }
 
-String _fileName(CanvasDocument doc, ExportFormat f) {
-  final safe = doc.name.replaceAll(RegExp(r'[^A-Za-z0-9À-ÿ _\-]'), '').trim();
-  return '${safe.isEmpty ? 'Disegno' : safe}.${f.ext}';
-}
 
 /// Salva nella libreria Foto (iPhone, iPad, Mac) o nella cartella Immagini (Windows).
 Future<String> saveToGallery(Uint8List bytes, String fileName) async {
@@ -140,9 +137,145 @@ Future<void> shareArtwork(Uint8List bytes, String fileName, ExportFormat f, Rect
   await Share.shareXFiles([XFile(file.path, mimeType: f.mime)], sharePositionOrigin: origin);
 }
 
-/// Finestra «Salva»: formato e destinazione.
+/// Salva su file un formato qualsiasi del convertitore. Restituisce false se annullato.
+Future<bool> salvaFile(Uint8List bytes, String fileName, FormatoImmagine f) async {
+  final mobile = Platform.isIOS || Platform.isAndroid;
+  final path = await FilePicker.platform.saveFile(
+    dialogTitle: 'Salva l\'immagine',
+    fileName: fileName,
+    type: FileType.custom,
+    allowedExtensions: [f.ext],
+    bytes: mobile ? bytes : null,
+  );
+  if (path == null) return false;
+  if (!mobile) {
+    final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
+    await File(finalPath).writeAsBytes(bytes, flush: true);
+  }
+  return true;
+}
+
+Future<void> condividiFile(List<(Uint8List, String, FormatoImmagine)> files, Rect? origin) async {
+  final dir = await getTemporaryDirectory();
+  final x = <XFile>[];
+  for (final (bytes, name, f) in files) {
+    final file = File('${dir.path}/$name');
+    await file.writeAsBytes(bytes, flush: true);
+    x.add(XFile(file.path, mimeType: f.mime));
+  }
+  await Share.shareXFiles(x, sharePositionOrigin: origin);
+}
+
+/// Pannello delle opzioni di uscita, condiviso da «Salva» e dal convertitore.
+class OpzioniUscitaPanel extends StatelessWidget {
+  final FormatoImmagine formato;
+  final int qualita, colori, scala;
+  final double dettaglio;
+  final bool? carta; // null = opzione non mostrata
+  final ValueChanged<FormatoImmagine> onFormato;
+  final ValueChanged<int> onQualita, onColori, onScala;
+  final ValueChanged<double> onDettaglio;
+  final ValueChanged<bool>? onCarta;
+  final List<int> scale;
+  const OpzioniUscitaPanel({
+    super.key,
+    required this.formato,
+    required this.qualita,
+    required this.colori,
+    required this.dettaglio,
+    required this.scala,
+    required this.onFormato,
+    required this.onQualita,
+    required this.onColori,
+    required this.onDettaglio,
+    required this.onScala,
+    this.carta,
+    this.onCarta,
+    this.scale = const [100, 75, 50, 25],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget gruppo(String t, List<FormatoImmagine> fs) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t, style: TextStyle(color: Studio.textDim, fontSize: 12)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final f in fs)
+                ChoiceChip(label: Text(f.label), selected: formato == f, showCheckmark: false, onSelected: (_) => onFormato(f)),
+            ]),
+          ]),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('FORMATO', style: Studio.label),
+      const SizedBox(height: 6),
+      gruppo('Immagini', const [FormatoImmagine.png, FormatoImmagine.jpg, FormatoImmagine.tiff, FormatoImmagine.bmp,
+        FormatoImmagine.gif, FormatoImmagine.tga, FormatoImmagine.ico]),
+      gruppo('Vettoriali', const [FormatoImmagine.svgVettoriale, FormatoImmagine.svg]),
+      gruppo('Da stampare', const [FormatoImmagine.pdf, FormatoImmagine.pdfA3]),
+      Text(formato.hint, style: TextStyle(color: Studio.textDim, fontSize: 13)),
+      if (formato == FormatoImmagine.jpg) ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Text('Qualità', style: Studio.body),
+          Expanded(child: Slider(value: qualita.toDouble(), min: 30, max: 100, divisions: 14, onChanged: (v) => onQualita(v.round()))),
+          SizedBox(width: 44, child: Text('$qualita', textAlign: TextAlign.right, style: Studio.body)),
+        ]),
+      ],
+      if (formato == FormatoImmagine.svgVettoriale) ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Text('Colori', style: Studio.body),
+          Expanded(child: Slider(value: colori.toDouble(), min: 2, max: 32, divisions: 30, onChanged: (v) => onColori(v.round()))),
+          SizedBox(width: 44, child: Text('$colori', textAlign: TextAlign.right, style: Studio.body)),
+        ]),
+        Row(children: [
+          Text('Dettaglio', style: Studio.body),
+          Expanded(child: Slider(value: dettaglio, onChanged: onDettaglio)),
+          SizedBox(width: 44, child: Text('${(dettaglio * 100).round()} %', textAlign: TextAlign.right, style: Studio.body)),
+        ]),
+        Text('Pochi colori e poco dettaglio danno file leggeri e forme pulite; tanti colori si avvicinano all\'originale.',
+            style: TextStyle(color: Studio.textDim, fontSize: 12)),
+      ],
+      if (formato != FormatoImmagine.pdf && formato != FormatoImmagine.pdfA3 && formato != FormatoImmagine.ico) ...[
+        const SizedBox(height: 12),
+        Text('DIMENSIONE', style: Studio.label),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final sc in scale)
+            ChoiceChip(
+              label: Text(sc > 100 ? '$sc px' : '$sc %'),
+              selected: scala == sc,
+              showCheckmark: false,
+              onSelected: (_) => onScala(sc),
+            ),
+        ]),
+      ],
+      if (carta != null) ...[
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: carta!,
+          onChanged: onCarta,
+          title: const Text('Con la carta'),
+          subtitle: Text(
+            formato.conTrasparenza ? 'Spento: solo linee e colori su fondo trasparente.' : 'Spento: fondo bianco al posto della carta.',
+            style: TextStyle(color: Studio.textDim, fontSize: 12),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// Finestra «Salva»: formato, opzioni e destinazione.
 Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? origin}) async {
-  var format = ExportFormat.png;
+  var formato = FormatoImmagine.png;
+  var qualita = 90, colori = 12, scala = 100;
+  var dettaglio = 0.6;
+  var carta = true;
   final action = await showDialog<String>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -150,55 +283,86 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
         backgroundColor: Studio.panelSolid,
         title: const Text('Salva il disegno'),
         content: SizedBox(
-          width: 380,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('FORMATO', style: Studio.label),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final f in ExportFormat.values)
-                ChoiceChip(label: Text(f.label), selected: format == f, onSelected: (_) => setS(() => format = f)),
-            ]),
-            const SizedBox(height: 8),
-            Text(format.hint, style: TextStyle(color: Studio.textDim, fontSize: 13)),
-            const SizedBox(height: 18),
-            if (format != ExportFormat.pdf && format != ExportFormat.pdfA3 && (_photosSupported || Platform.isWindows))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.pop(ctx, 'photos'),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(photosLabel),
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              OpzioniUscitaPanel(
+                formato: formato,
+                qualita: qualita,
+                colori: colori,
+                dettaglio: dettaglio,
+                scala: scala,
+                carta: carta,
+                onFormato: (f) => setS(() => formato = f),
+                onQualita: (v) => setS(() => qualita = v),
+                onColori: (v) => setS(() => colori = v),
+                onDettaglio: (v) => setS(() => dettaglio = v),
+                onScala: (v) => setS(() => scala = v),
+                onCarta: (v) => setS(() => carta = v),
+              ),
+              const SizedBox(height: 14),
+              if (formato.perFoto && (_photosSupported || Platform.isWindows))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.pop(ctx, 'photos'),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(photosLabel),
+                    ),
                   ),
                 ),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'file'),
+                  icon: const Icon(Icons.save_alt_rounded),
+                  label: const Text('Salva su file…'),
+                ),
               ),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.pop(ctx, 'file'),
-                icon: const Icon(Icons.save_alt_rounded),
-                label: const Text('Salva su file…'),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'share'),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('Condividi…'),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.pop(ctx, 'share'),
-                icon: const Icon(Icons.ios_share_rounded),
-                label: const Text('Condividi…'),
-              ),
-            ),
-          ]),
+            ]),
+          ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annulla'))],
       ),
     ),
   );
   if (action == null || !context.mounted) return;
-  final bytes = await withBusy(context, encodeArtwork(doc, format), message: 'Preparazione del file…');
-  final name = _fileName(doc, format);
+  Future<Uint8List> prepara() async {
+    var img = await doc.compositeImage(withPaper: carta);
+    if (scala != 100) {
+      final r = await ridimensiona(img, (img.width * scala / 100).round(), (img.height * scala / 100).round());
+      img.dispose();
+      img = r;
+    }
+    try {
+      return await codificaImmagine(
+          img, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name));
+    } finally {
+      img.dispose();
+    }
+  }
+
+  final Uint8List bytes;
+  try {
+    bytes = await withBusy(context, prepara(),
+        message: formato == FormatoImmagine.svgVettoriale ? 'Ricalco delle forme…' : 'Preparazione del file…');
+  } catch (e) {
+    if (context.mounted) showMessage(context, 'Non è stato possibile preparare il file: $e');
+    return;
+  }
+  final safe = doc.name.replaceAll(RegExp(r'[^A-Za-z0-9À-ÿ _\-]'), '').trim();
+  final name = '${safe.isEmpty ? 'Disegno' : safe}.${formato.ext}';
   try {
     switch (action) {
       case 'photos':
@@ -206,10 +370,10 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
         if (context.mounted) showMessage(context, msg);
         break;
       case 'file':
-        if (await saveToFile(bytes, name, format) && context.mounted) showMessage(context, 'File salvato');
+        if (await salvaFile(bytes, name, formato) && context.mounted) showMessage(context, 'File salvato');
         break;
       case 'share':
-        await shareArtwork(bytes, name, format, origin);
+        await condividiFile([(bytes, name, formato)], origin);
         break;
     }
   } catch (e) {

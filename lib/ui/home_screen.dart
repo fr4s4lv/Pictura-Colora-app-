@@ -24,6 +24,7 @@ import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
 import 'import_flow.dart';
+import 'converter_screen.dart';
 import 'kaleido_screen.dart';
 import 'theme.dart';
 import 'tool_glyphs.dart';
@@ -387,6 +388,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
+      _Action('Convertitore', 'Immagini da un formato all\'altro, anche SVG', const [Color(0xFF2E4A44), Color(0xFF1C302C)],
+          _ActionArt.converter, () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConverterScreen()))),
       _Action('Caleidoscopio', 'Vetri, specchi e colori', const [Color(0xFF2A2F4A), Color(0xFF1A1D30)],
           _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
@@ -742,7 +745,7 @@ final ScenaCaleido _scenaArte = () {
   return s;
 }();
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido, converter }
 
 class _Action {
   final String title;
@@ -1101,6 +1104,39 @@ class _ActionArtPainter extends CustomPainter {
           width: 9,
           finalStyle: true,
         );
+        break;
+      case _ActionArt.converter:
+        // due fogli con le sigle dei formati e una freccia che li unisce
+        void foglio(Offset o, String sigla, Color col, double rot) {
+          canvas.save();
+          canvas.translate(o.dx, o.dy);
+          canvas.rotate(rot);
+          final r = Rect.fromCenter(center: Offset.zero, width: h * 0.42, height: h * 0.54);
+          canvas.drawRRect(RRect.fromRectAndRadius(r.shift(const Offset(2, 3)), const Radius.circular(6)),
+              Paint()
+                ..color = const Color(0x55000000)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = const Color(0xFFF8F5EE));
+          canvas.drawRRect(
+              RRect.fromRectAndRadius(Rect.fromLTWH(r.left + 6, r.top + 8, r.width - 12, r.height * 0.42), const Radius.circular(3)),
+              Paint()..color = col.withValues(alpha: 0.35));
+          final tp = TextPainter(
+            text: TextSpan(text: sigla, style: TextStyle(color: col, fontSize: h * 0.11, fontWeight: FontWeight.w800)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          tp.paint(canvas, Offset(-tp.width / 2, r.bottom - tp.height - 8));
+          canvas.restore();
+        }
+        foglio(Offset(cx - h * 0.34, h * 0.52), 'JPG', const Color(0xFFC0503A), -0.12);
+        foglio(Offset(cx + h * 0.34, h * 0.52), 'SVG', const Color(0xFF2A9D8F), 0.12);
+        final arr = Paint()
+          ..color = const Color(0xFFE9C46A)
+          ..strokeWidth = h * 0.05
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke;
+        canvas.drawLine(Offset(cx - h * 0.1, h * 0.52), Offset(cx + h * 0.1, h * 0.52), arr);
+        canvas.drawLine(Offset(cx + h * 0.1, h * 0.52), Offset(cx + h * 0.03, h * 0.45), arr);
+        canvas.drawLine(Offset(cx + h * 0.1, h * 0.52), Offset(cx + h * 0.03, h * 0.59), arr);
         break;
       case _ActionArt.kaleido:
         final r = h * 0.4;

@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import '../app_services.dart';
 import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
+import '../engine/image_formats.dart';
 import '../engine/paper.dart';
 import '../engine/util.dart';
 import 'dialogs.dart';
@@ -21,7 +22,7 @@ class ImportOptions {
   ImportOptions(this.asLines, this.clean, this.strength);
 }
 
-const _imageExt = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'heif'];
+const _imageExt = kEstensioniLeggibili;
 
 bool _isPdf(Uint8List b) => b.length > 4 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46;
 
@@ -82,7 +83,7 @@ Future<CanvasDocument?> importBytes(BuildContext context, AppServices app, Uint8
     img = await _pickPdfPage(context, app, bytes);
   } else {
     try {
-      img = await decodeImageBytes(bytes);
+      img = await apriImmagine(bytes, latoSvg: app.settings.maxSide);
     } catch (_) {
       if (context.mounted) showMessage(context, 'Formato di immagine non riconosciuto.');
       return null;
