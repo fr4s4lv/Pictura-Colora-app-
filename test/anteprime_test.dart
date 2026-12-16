@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:colora/app_services.dart';
 import 'package:colora/engine/coloring_pages.dart';
+import 'package:colora/engine/image_formats.dart';
 import 'package:colora/engine/document.dart';
 import 'package:colora/engine/lessons.dart';
 import 'package:colora/engine/paper.dart';
@@ -533,6 +534,49 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pumpAndSettle();
     await _shot(t, '44_testo');
+
+    // Finestra «Salva» con i formati
+    await t.tap(find.text('Fatto'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+    await t.tap(find.byTooltip('Salva'));
+    await t.pumpAndSettle();
+    if (find.text('SVG vettoriale').evaluate().isNotEmpty) {
+      await t.tap(find.text('SVG vettoriale'));
+      await t.pumpAndSettle();
+      await _shot(t, '54_salva_formati');
+      await t.tap(find.text('Annulla').last);
+      await t.pumpAndSettle();
+    }
+
+    // SVG vettoriale: ricalco e riapertura (andata e ritorno)
+    ui.Image? originale, riletta;
+    String info = '';
+    await t.runAsync(() async {
+      originale = await spiroDoc.compositeImage(maxSide: 700);
+      final svg = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 10, dettaglio: 0.6));
+      riletta = await apriImmagine(svg, latoSvg: 700);
+      final tif = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.tiff));
+      final bmp = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.bmp));
+      final tif2 = await apriImmagine(tif);
+      info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB';
+    });
+    debugPrint('Formati: $info');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('svgprova'),
+      color: Colors.white,
+      child: Column(children: [
+        Text(info),
+        Expanded(
+          child: Row(children: [
+            Expanded(child: RawImage(image: originale, fit: BoxFit.contain)),
+            Expanded(child: RawImage(image: riletta, fit: BoxFit.contain)),
+          ]),
+        ),
+      ]),
+    )));
+    await t.pump();
+    await _shot(t, '55_svg_vettoriale');
     await t.tap(find.text('Fatto'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();

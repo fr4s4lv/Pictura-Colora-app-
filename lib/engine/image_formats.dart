@@ -63,7 +63,7 @@ Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o) async {
     final w = src.width, h = src.height;
     switch (f) {
       case FormatoImmagine.png:
-        return encodePng(src);
+        return await encodePng(src);
       case FormatoImmagine.svg:
         final png = await encodePng(src);
         return Uint8List.fromList(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" '
@@ -100,13 +100,13 @@ Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o) async {
           margin: const pw.EdgeInsets.all(28),
           build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain)),
         ));
-        return doc.save();
+        return await doc.save();
       default:
         final senzaAlfa = f == FormatoImmagine.jpg || f == FormatoImmagine.bmp;
         final base = senzaAlfa ? await _appiattisci(src, o.sfondo ?? const ui.Color(0xFFFFFFFF)) : src;
         final px = await rawRgba(base);
         if (senzaAlfa) base.dispose();
-        return compute(_codificaRaster, _Raster(px, w, h, f.name, o.qualita));
+        return await compute(_codificaRaster, _Raster(px, w, h, f.name, o.qualita));
     }
   } finally {
     if (temp) src.dispose();
@@ -196,7 +196,7 @@ Future<ui.Image> _rasterizzaSvg(String svg, int lato) async {
     }
     final s = lato / math.max(sw, sh);
     final w = math.max(1, (sw * s).round()), h = math.max(1, (sh * s).round());
-    return renderImage(w, h, (c) {
+    return await renderImage(w, h, (c) {
       c.scale(s);
       c.drawPicture(info.picture);
     });
