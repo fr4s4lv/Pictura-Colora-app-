@@ -80,6 +80,12 @@ class AppSettings extends ChangeNotifier {
   /// Girando due dita sul foglio si ruota la vista.
   bool rotateWithFingers = true;
 
+  /// Cartella dei disegni sincronizzata (iCloud Drive, OneDrive, Google Drive, Dropbox, MEGA…):
+  /// percorso, segnalibro per riaprirla (iPhone, iPad e Mac) e nome da mostrare.
+  String? cartellaPercorso;
+  String? cartellaSegnalibro;
+  String? cartellaNome;
+
   /// Lezioni del corso segnate come completate (per id).
   Set<String> completedLessons = {};
 
@@ -118,6 +124,9 @@ class AppSettings extends ChangeNotifier {
         s.patternBrush = (j['patternBrush'] as bool?) ?? false;
         s.themeMode = (j['themeMode'] as String?) ?? 'auto';
         s.rotateWithFingers = (j['rotateWithFingers'] as bool?) ?? true;
+        s.cartellaPercorso = j['cartellaPercorso'] as String?;
+        s.cartellaSegnalibro = j['cartellaSegnalibro'] as String?;
+        s.cartellaNome = j['cartellaNome'] as String?;
         final sw = j['spiroWheels'], sr = j['spiroRings'];
         if (sw is List) s.spiroWheels = [for (final e in sw) if (e is Map) Map<String, dynamic>.from(e)];
         if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
@@ -174,6 +183,9 @@ class AppSettings extends ChangeNotifier {
         'patternBrush': patternBrush,
         'themeMode': themeMode,
         'rotateWithFingers': rotateWithFingers,
+        if (cartellaPercorso != null) 'cartellaPercorso': cartellaPercorso,
+        if (cartellaSegnalibro != null) 'cartellaSegnalibro': cartellaSegnalibro,
+        if (cartellaNome != null) 'cartellaNome': cartellaNome,
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
       }));

@@ -9,7 +9,7 @@ import 'package:image/image.dart' as im;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../engine/util.dart';
+import '../engine/image_formats.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
@@ -168,13 +168,17 @@ class TimelineBar extends StatelessWidget {
     final d = ctrl.doc;
     try {
       final bytes = await withBusy(context, () async {
-        final frames = <Uint8List>[];
+        final frames = <Pixel>[];
         final lato = scelta == 'gif' ? 720 : null;
         for (var i = 0; i < d.layers.length; i++) {
           final img = await d.compositeImage(fotogramma: i, maxSide: lato);
-          frames.add(await encodePng(img));
-          img.dispose();
+          try {
+            frames.add(await pixelDa(img));
+          } finally {
+            img.dispose();
+          }
         }
+        if (frames.every((f) => f.vuota)) throw const ImmagineVuota();
         return scelta == 'gif' ? compute(_gif, (frames, d.fps)) : compute(_zip, frames);
       }(), message: 'Preparazione dell\'animazione…');
       final safe = d.name.replaceAll(RegExp(r'[^A-Za-z0-9À-ÿ _\-]'), '').trim();
@@ -185,8 +189,9 @@ class TimelineBar extends StatelessWidget {
         final path = await FilePicker.platform.saveFile(
             dialogTitle: 'Salva l\'animazione', fileName: name, type: FileType.custom, allowedExtensions: [scelta]);
         if (path == null) return;
-        await File(path.toLowerCase().endsWith('.$scelta') ? path : '$path.$scelta').writeAsBytes(bytes, flush: true);
-        if (context.mounted) showMessage(context, 'Animazione salvata');
+        final finale = path.toLowerCase().endsWith('.$scelta') ? path : '$path.$scelta';
+        await File(finale).writeAsBytes(bytes, flush: true);
+        if (context.mounted) mostraSalvato(context, finale, 'Animazione salvata');
       } else {
         final dir = await getTemporaryDirectory();
         final f = File('${dir.path}/$name');
@@ -199,20 +204,23 @@ class TimelineBar extends StatelessWidget {
   }
 }
 
-Uint8List _gif((List<Uint8List>, int) a) {
+im.Image _img(Pixel p) => im.Image.fromBytes(
+    width: p.w, height: p.h, bytes: Uint8List.fromList(p.rgba).buffer, numChannels: 4, order: im.ChannelOrder.rgba);
+
+Uint8List _gif((List<Pixel>, int) a) {
   final (frames, fps) = a;
   final enc = im.GifEncoder(delay: (100 / fps).round().clamp(2, 100), repeat: 0, samplingFactor: 10);
   for (final f in frames) {
-    final img = im.decodePng(f);
-    if (img != null) enc.addFrame(img);
+    enc.addFrame(_img(f));
   }
   return enc.finish()!;
 }
 
-Uint8List _zip(List<Uint8List> frames) {
+Uint8List _zip(List<Pixel> frames) {
   final a = Archive();
   for (var i = 0; i < frames.length; i++) {
-    a.addFile(ArchiveFile('fotogramma_${(i + 1).toString().padLeft(3, '0')}.png', frames[i].length, frames[i]));
+    final png = im.encodePng(_img(frames[i]));
+    a.addFile(ArchiveFile('fotogramma_${(i + 1).toString().padLeft(3, '0')}.png', png.length, png));
   }
   return Uint8List.fromList(ZipEncoder().encode(a)!);
 }

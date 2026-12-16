@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -42,6 +43,9 @@ class ArtworkMeta {
   List<Map<String, dynamic>> layers;
   int activeLayer;
 
+  /// Revisione: cambia a ogni salvataggio, per riconoscere le modifiche fatte altrove.
+  String rev;
+
   ArtworkMeta({
     required this.id,
     required this.name,
@@ -60,6 +64,7 @@ class ArtworkMeta {
     this.folder = '',
     this.layers = const [],
     this.activeLayer = 0,
+    this.rev = '',
   }) : created = created ?? modified;
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +85,7 @@ class ArtworkMeta {
         if (folder.isNotEmpty) 'folder': folder,
         if (layers.isNotEmpty) 'layers': layers,
         if (layers.isNotEmpty) 'activeLayer': activeLayer,
+        if (rev.isNotEmpty) 'rev': rev,
       };
 
   static ArtworkMeta fromJson(Map<String, dynamic> j) => ArtworkMeta(
@@ -104,16 +110,91 @@ class ArtworkMeta {
             if (l is Map) Map<String, dynamic>.from(l),
         ],
         activeLayer: (j['activeLayer'] as num?)?.toInt() ?? 0,
+        rev: (j['rev'] as String?) ?? '',
       );
 }
 
+/// Il disegno non è ancora arrivato del tutto dalla cartella sincronizzata.
+class DisegnoIncompleto implements Exception {
+  const DisegnoIncompleto();
+  @override
+  String toString() =>
+      'il disegno non è ancora arrivato del tutto dalla cartella sincronizzata: riprovare tra qualche istante';
+}
+
+/// Nome breve di questo dispositivo, per le copie in conflitto.
+String nomeDispositivo() {
+  try {
+    final h = Platform.localHostname.replaceAll(RegExp(r'\.local$'), '').trim();
+    if (h.isNotEmpty && h.toLowerCase() != 'localhost') return h;
+  } catch (_) {}
+  if (Platform.isMacOS) return 'Mac';
+  if (Platform.isWindows) return 'PC';
+  if (Platform.isIOS) return 'iPad o iPhone';
+  return 'questo dispositivo';
+}
+
+String nuovaRevisione() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${math.Random().nextInt(1 << 30).toRadixString(36)}';
+
 /// Archivio delle opere: una cartella per opera con PNG e metadati.
 class ArtworkStore extends ChangeNotifier {
-  final Directory root;
+  Directory root;
   final List<ArtworkMeta> items = [];
   Future<void> _saving = Future<void>.value();
 
   ArtworkStore(this.root);
+
+  /// Un disegno aperto era stato cambiato altrove: (nome originale, nome della copia).
+  final conflitto = ValueNotifier<(String, String)?>(null);
+
+  /// Chiamato dopo ogni salvataggio (per avvisare il servizio di sincronizzazione).
+  void Function(Directory dir)? dopoSalvataggio;
+
+  /// Chiamato quando mancano file di un disegno (per chiederne lo scaricamento).
+  Future<void> Function(Directory dir)? seMancanoFile;
+
+  String? _firma;
+
+  /// Passa a un'altra cartella dei disegni.
+  Future<void> usaRadice(Directory r) async {
+    await _saving;
+    root = r;
+    items.clear();
+    folders.clear();
+    _firma = null;
+    await init();
+  }
+
+  /// «Impronta» della cartella: cambia se arrivano, spariscono o cambiano disegni.
+  Future<String> _calcolaFirma() async {
+    final parti = <String>[];
+    try {
+      await for (final e in root.list()) {
+        if (e is Directory) {
+          final f = File('${e.path}/meta.json');
+          try {
+            final st = await f.stat();
+            if (st.type != FileSystemEntityType.notFound) parti.add('${e.path}:${st.modified.millisecondsSinceEpoch}');
+          } catch (_) {}
+        } else if (e.path.endsWith('cartelle.json')) {
+          parti.add('c:${(await e.stat()).modified.millisecondsSinceEpoch}');
+        }
+      }
+    } catch (_) {
+      return '';
+    }
+    parti.sort();
+    return parti.join('|');
+  }
+
+  /// Ricarica l'elenco solo se nella cartella qualcosa è cambiato (per esempio per la sincronizzazione).
+  Future<bool> aggiornaSeCambiato() async {
+    final f = await _calcolaFirma();
+    if (f == _firma) return false;
+    await reload();
+    return true;
+  }
 
   /// Cartelle della galleria, anche vuote, nell'ordine in cui sono state create.
   final List<String> folders = [];
@@ -121,13 +202,20 @@ class ArtworkStore extends ChangeNotifier {
 
   Future<void> init() async {
     if (!await root.exists()) await root.create(recursive: true);
+    await reload();
+  }
+
+  Future<void> _caricaCartelle() async {
     try {
       if (await _foldersFile.exists()) {
         final j = jsonDecode(await _foldersFile.readAsString());
-        if (j is List) folders.addAll(j.map((e) => e.toString()));
+        if (j is List) {
+          for (final e in j) {
+            if (!folders.contains(e.toString())) folders.add(e.toString());
+          }
+        }
       }
     } catch (_) {}
-    await reload();
   }
 
   Future<void> _saveFolders() async {
@@ -136,8 +224,27 @@ class ArtworkStore extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _writeMeta(ArtworkMeta m) =>
-      File('${dirOf(m.id).path}/meta.json').writeAsString(jsonEncode(m.toJson()), flush: true);
+  /// Riscrive i metadati partendo da quelli sul disco, che possono essere più recenti
+  /// (arrivati da un altro dispositivo): si cambiano solo i campi indicati.
+  Future<void> _writeMeta(ArtworkMeta m, {String? name, String? folder}) async {
+    final f = File('${dirOf(m.id).path}/meta.json');
+    Map<String, dynamic> j;
+    try {
+      j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+    } catch (_) {
+      j = m.toJson();
+    }
+    if (name != null) j['name'] = name;
+    if (folder != null) {
+      if (folder.isEmpty) {
+        j.remove('folder');
+      } else {
+        j['folder'] = folder;
+      }
+    }
+    await f.writeAsString(jsonEncode(j), flush: true);
+    dopoSalvataggio?.call(dirOf(m.id));
+  }
 
   Future<void> createFolder(String name) async {
     if (name.isEmpty || folders.contains(name)) return;
@@ -153,7 +260,7 @@ class ArtworkStore extends ChangeNotifier {
     folders[i] = name;
     for (final m in items.where((m) => m.folder == old)) {
       m.folder = name;
-      await _writeMeta(m);
+      await _writeMeta(m, folder: name);
     }
     await _saveFolders();
     notifyListeners();
@@ -164,7 +271,7 @@ class ArtworkStore extends ChangeNotifier {
     folders.remove(name);
     for (final m in items.where((m) => m.folder == name)) {
       m.folder = '';
-      await _writeMeta(m);
+      await _writeMeta(m, folder: '');
     }
     await _saveFolders();
     notifyListeners();
@@ -176,12 +283,20 @@ class ArtworkStore extends ChangeNotifier {
       await _saveFolders();
     }
     m.folder = folder;
-    await _writeMeta(m);
+    await _writeMeta(m, folder: folder);
     notifyListeners();
   }
 
   Future<void> reload() async {
-    items.clear();
+    final nuovi = <ArtworkMeta>[];
+    await _caricaCartelle();
+    final firma = await _calcolaFirma();
+    if (!await root.exists()) {
+      items.clear();
+      _firma = firma;
+      notifyListeners();
+      return;
+    }
     await for (final e in root.list()) {
       if (e is! Directory) continue;
       final f = File('${e.path}/meta.json');
@@ -189,11 +304,16 @@ class ArtworkStore extends ChangeNotifier {
       try {
         final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
         final m = ArtworkMeta.fromJson(j);
-        items.add(m);
+        if (m.id != e.uri.pathSegments.where((x) => x.isNotEmpty).last) continue;
+        nuovi.add(m);
         if (m.folder.isNotEmpty && !folders.contains(m.folder)) folders.add(m.folder);
       } catch (_) {}
     }
-    items.sort((a, b) => b.modified.compareTo(a.modified));
+    nuovi.sort((a, b) => b.modified.compareTo(a.modified));
+    items
+      ..clear()
+      ..addAll(nuovi);
+    _firma = firma;
     await _caricaGiorni();
     notifyListeners();
   }
@@ -232,7 +352,25 @@ class ArtworkStore extends ChangeNotifier {
 
   Future<void> _save(CanvasDocument d) async {
     await d.idle();
-    final dir = dirOf(d.id);
+    var dir = dirOf(d.id);
+    Map<String, dynamic>? disco;
+    try {
+      final mf = File('${dir.path}/meta.json');
+      if (await mf.exists()) disco = jsonDecode(await mf.readAsString()) as Map<String, dynamic>;
+    } catch (_) {}
+    if (disco != null && ((disco['rev'] as String?) ?? '') != d.rev) {
+      // un altro dispositivo ha salvato lo stesso disegno dopo che è stato aperto qui:
+      // non si sovrascrive niente, le modifiche fatte qui diventano una copia
+      final originale = d.name;
+      d.id = CanvasDocument.newId();
+      d.name = '$originale (copia in conflitto, ${nomeDispositivo()})';
+      d.savedImages.clear();
+      d.linesDirty = true;
+      d.timelapse.dirty = true;
+      d.rev = '';
+      conflitto.value = (originale, d.name);
+      dir = dirOf(d.id);
+    }
     if (!await dir.exists()) await dir.create(recursive: true);
     // un file per livello; quelli non cambiati dall'ultimo salvataggio restano come sono
     final ids = <String>{};
@@ -264,7 +402,10 @@ class ArtworkStore extends ChangeNotifier {
     final thumb = await d.compositeImage(maxSide: 420);
     await thumbFile(d.id).writeAsBytes(await encodePng(thumb), flush: true);
     thumb.dispose();
-    final prev = items.where((m) => m.id == d.id).firstOrNull;
+    final prev = disco != null && disco['id'] == d.id
+        ? ArtworkMeta.fromJson(disco)
+        : items.where((m) => m.id == d.id).firstOrNull;
+    final rev = nuovaRevisione();
     final meta = ArtworkMeta(
       id: d.id,
       name: d.name,
@@ -283,17 +424,54 @@ class ArtworkStore extends ChangeNotifier {
       challenge: prev?.challenge ?? d.challenge,
       layers: [for (final l in d.layers) l.toJson()],
       activeLayer: d.active,
+      rev: rev,
     );
     await File('${dir.path}/meta.json').writeAsString(jsonEncode(meta.toJson()), flush: true);
+    d.rev = rev;
     d.dirty = false;
     await _segnaOggi();
     items.removeWhere((m) => m.id == d.id);
     items.insert(0, meta);
+    _firma = await _calcolaFirma();
+    dopoSalvataggio?.call(dir);
     notifyListeners();
   }
 
-  Future<CanvasDocument> open(ArtworkMeta m, BrushTextures tex) async {
-    final dir = dirOf(m.id);
+  /// File che servono per aprire il disegno.
+  List<File> _fileNecessari(ArtworkMeta m) {
+    final dir = dirOf(m.id).path;
+    return [
+      if (m.layers.isNotEmpty)
+        for (final j in m.layers) File('$dir/layer_${j['id']}.png')
+      else
+        File('$dir/paint.png'),
+      if (m.hasLines) File('$dir/lines.png'),
+    ];
+  }
+
+  Future<CanvasDocument> open(ArtworkMeta m0, BrushTextures tex) async {
+    final dir = dirOf(m0.id);
+    // i metadati sul disco possono essere più recenti di quelli in elenco
+    var m = m0;
+    try {
+      m = ArtworkMeta.fromJson(jsonDecode(await File('${dir.path}/meta.json').readAsString()) as Map<String, dynamic>);
+    } catch (_) {}
+    Future<bool> mancano() async {
+      for (final f in _fileNecessari(m)) {
+        if (!await f.exists()) return true;
+      }
+      return false;
+    }
+
+    if (await mancano()) {
+      // può essere ancora in arrivo dal drive: si chiede di scaricarlo e si aspetta un po'
+      final chiedi = seMancanoFile?.call(dir);
+      for (var i = 0; i < 30 && await mancano(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      await chiedi;
+      if (await mancano()) throw const DisegnoIncompleto();
+    }
     Future<ui.Image> load(File f) async =>
         await f.exists() ? await decodeImageBytes(await f.readAsBytes()) : await renderImage(m.width, m.height, (_) {});
     List<PaintLayer>? layers;
@@ -334,6 +512,7 @@ class ArtworkStore extends ChangeNotifier {
     d.animazione = m.animazione;
     d.fps = m.fps;
     d.challenge = m.challenge;
+    d.rev = m.rev;
     await d.timelapse.load(File('${dir.path}/timelapse.bin'));
     await d.rebuildPaper(tex);
     return d;
@@ -348,8 +527,7 @@ class ArtworkStore extends ChangeNotifier {
 
   Future<void> rename(ArtworkMeta m, String name) async {
     m.name = name;
-    final f = File('${dirOf(m.id).path}/meta.json');
-    await f.writeAsString(jsonEncode(m.toJson()), flush: true);
+    await _writeMeta(m, name: name);
     notifyListeners();
   }
 
@@ -366,6 +544,7 @@ class ArtworkStore extends ChangeNotifier {
     copy.name = '${m.name} (copia)';
     copy.modified = DateTime.now();
     copy.created = DateTime.now();
+    copy.rev = nuovaRevisione();
     await File('${dst.path}/meta.json').writeAsString(jsonEncode(copy.toJson()), flush: true);
     items.insert(0, copy);
     notifyListeners();

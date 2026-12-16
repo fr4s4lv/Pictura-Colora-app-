@@ -16,6 +16,7 @@ import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import '../engine/patterns.dart';
 import '../engine/store.dart';
+import '../engine/sync_folder.dart';
 import 'colors_screen.dart';
 import 'patterns_screen.dart';
 import 'course_screen.dart';
@@ -23,7 +24,9 @@ import 'diario_screen.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
+import 'drop_zone.dart';
 import 'import_flow.dart';
+import 'sync_panel.dart';
 import 'converter_screen.dart';
 import 'kaleido_screen.dart';
 import 'theme.dart';
@@ -150,6 +153,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (!mounted) return;
     await _openDoc(doc, tool: tool);
+  }
+
+  /// File trascinati nella galleria: si importa il primo come disegno da colorare.
+  Future<void> _rilasciati(List<FileRilasciato> file) async {
+    if (file.length > 1) {
+      showMessage(context, 'Si importa un file alla volta: si apre «${file.first.nome}».');
+    }
+    final f = file.first;
+    final nome = f.nome.contains('.') ? f.nome.substring(0, f.nome.lastIndexOf('.')) : f.nome;
+    await _import(() => importBytes(context, app, f.bytes, nome));
   }
 
   Future<void> _import(Future<CanvasDocument?> Function() f) async {
@@ -441,7 +454,10 @@ class _HomeScreenState extends State<HomeScreen> {
         );
     return Scaffold(
       backgroundColor: Studio.bgDeep,
-      body: Container(
+      body: ZonaRilascio(
+        messaggio: 'Rilascia qui un\'immagine o un PDF da colorare',
+        onFile: _rilasciati,
+        child: Container(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(-0.7, -1.1),
@@ -501,6 +517,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
+                          ListenableBuilder(
+                            listenable: app.cartella,
+                            builder: (context, _) => StudioIconButton(
+                              icon: iconaCartella(app.cartella),
+                              tooltip: 'Cartella dei disegni',
+                              active: app.cartella.stato == StatoCartella.collegata,
+                              onPressed: () => mostraCartellaDisegni(context, app),
+                            ),
+                          ),
                           StudioIconButton(
                             icon: Icons.tune_rounded,
                             tooltip: 'Impostazioni',
@@ -511,6 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ]),
                   ),
+                  SliverToBoxAdapter(child: AvvisoCartella(app: app)),
                   if (items.isNotEmpty)
                     SliverToBoxAdapter(
                       child: Padding(
@@ -647,6 +673,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ),
+      ),
       ),
     );
   }

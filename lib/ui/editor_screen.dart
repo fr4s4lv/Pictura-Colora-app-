@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../app_services.dart';
 import '../engine/brushes.dart';
 import '../engine/document.dart';
+import '../engine/image_formats.dart';
 import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import '../engine/shapes.dart';
@@ -13,6 +15,7 @@ import '../engine/symmetry.dart';
 import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
+import 'drop_zone.dart';
 import 'editor_controller.dart';
 import 'adjust_panel.dart';
 import 'export_sheet.dart';
@@ -76,10 +79,25 @@ class _EditorScreenState extends State<EditorScreen> {
   void initState() {
     super.initState();
     ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool, lesson: widget.lesson, reference: widget.reference);
+    widget.app.store.conflitto.addListener(_conflitto);
+  }
+
+  /// Il disegno era stato modificato su un altro dispositivo: le modifiche fatte qui sono diventate una copia.
+  void _conflitto() {
+    final c = widget.app.store.conflitto.value;
+    if (c == null || !mounted || c.$2 != widget.doc.name) return;
+    widget.app.store.conflitto.value = null;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 10),
+      content: Text('«${c.$1}» era stato modificato su un altro dispositivo. Per non perdere niente, '
+          'le modifiche fatte qui continuano in una copia: «${c.$2}».'),
+    ));
+    setState(() {});
   }
 
   @override
   void dispose() {
+    widget.app.store.conflitto.removeListener(_conflitto);
     ctrl.stopSpiroAnim();
     final doc = widget.doc;
     if (doc.dirty || doc.pending.isNotEmpty) widget.app.store.save(doc);
@@ -92,6 +110,82 @@ class _EditorScreenState extends State<EditorScreen> {
     ctrl.commitSelection();
     await withBusy(context, ctrl.save(), message: 'Salvataggio…');
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Immagine trascinata sul foglio: nuovo livello, da sistemare sul livello attivo o foto modello.
+  Future<void> _rilasciati(List<FileRilasciato> file) async {
+    final f = file.first;
+    if (f.bytes.length > 4 && f.bytes[0] == 0x25 && f.bytes[1] == 0x50 && f.bytes[2] == 0x44 && f.bytes[3] == 0x46) {
+      showMessage(context, 'I PDF si aprono dalla galleria: trascinarli lì o usare «Importa».');
+      return;
+    }
+    final ui.Image img;
+    try {
+      img = await withBusy(context, apriImmagine(f.bytes, latoSvg: math.max(widget.doc.width, widget.doc.height)),
+          message: 'Apertura dell\'immagine…');
+    } catch (_) {
+      if (mounted) showMessage(context, 'Formato di immagine non riconosciuto.');
+      return;
+    }
+    if (!mounted) return;
+    final doc = widget.doc;
+    final pieno = doc.layers.length >= doc.limiteLivelli;
+    final scelta = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('«${f.nome}»'),
+        children: [
+          SimpleDialogOption(
+            onPressed: pieno ? null : () => Navigator.pop(ctx, 'livello'),
+            child: ListTile(
+              enabled: !pieno,
+              leading: const Icon(Icons.layers_outlined),
+              title: Text(doc.animazione ? 'Nuovo fotogramma' : 'Nuovo livello'),
+              subtitle: Text(pieno ? 'Si è raggiunto il numero massimo' : 'Adattata al foglio, sopra il livello attivo'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'sposta'),
+            child: const ListTile(
+              leading: Icon(Icons.open_with_rounded),
+              title: Text('Sul livello attivo'),
+              subtitle: Text('Da spostare, ingrandire e ruotare prima di fissarla'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'modello'),
+            child: const ListTile(
+              leading: Icon(Icons.photo_rounded),
+              title: Text('Foto modello da copiare'),
+              subtitle: Text('Nel riquadro accanto al foglio, non si disegna sopra'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (scelta) {
+      case 'livello':
+        final nome = f.nome.contains('.') ? f.nome.substring(0, f.nome.lastIndexOf('.')) : f.nome;
+        await ctrl.layerAction((d) => d.addImageLayer(img, nome));
+        img.dispose();
+      case 'sposta':
+        final s = math.min(1.0, math.min(doc.width * 0.8 / img.width, doc.height * 0.8 / img.height));
+        if (s < 1) {
+          final r = await ridimensiona(img, (img.width * s).round(), (img.height * s).round());
+          img.dispose();
+          ctrl.selectTool(EditorTool.select);
+          ctrl.insertFloating(r);
+        } else {
+          ctrl.selectTool(EditorTool.select);
+          ctrl.insertFloating(img);
+        }
+      case 'modello':
+        await ctrl.ref.setImage(img);
+        setState(() {});
+      default:
+        img.dispose();
+    }
   }
 
   void _closePopovers() => setState(() {
@@ -865,10 +959,14 @@ class _EditorScreenState extends State<EditorScreen> {
             scorciatoie: _scorciatoie,
             child: Scaffold(
               backgroundColor: Studio.bgDeep,
-              body: SafeArea(
-                child: LayoutBuilder(builder: (context, cons) {
-                  return cons.maxWidth >= 700 ? _wideLayout(cons) : _compactLayout(cons);
-                }),
+              body: ZonaRilascio(
+                messaggio: 'Rilascia qui l\'immagine',
+                onFile: _rilasciati,
+                child: SafeArea(
+                  child: LayoutBuilder(builder: (context, cons) {
+                    return cons.maxWidth >= 700 ? _wideLayout(cons) : _compactLayout(cons);
+                  }),
+                ),
               ),
             ),
           ),

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/image_formats.dart';
 import 'dialogs.dart';
+import 'drop_zone.dart';
 import 'export_sheet.dart';
 import 'theme.dart';
 
@@ -19,6 +20,7 @@ class _Voce {
   final int w, h;
   Uint8List? uscita;
   String? errore;
+  bool inCorso = false;
   _Voce(this.nome, this.formato, this.bytes, this.anteprima, this.w, this.h);
 }
 
@@ -59,15 +61,24 @@ class _ConverterScreenState extends State<ConverterScreen> {
       withData: true,
     );
     if (res == null) return;
-    var errori = 0;
+    final file = <FileRilasciato>[];
     for (final f in res.files) {
       var bytes = f.bytes;
       if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
-      if (bytes == null) continue;
+      if (bytes != null) file.add(FileRilasciato(f.name, bytes));
+    }
+    await _aggiungiFile(file);
+  }
+
+  Future<void> _aggiungiFile(List<FileRilasciato> file) async {
+    if (lavoro) return;
+    var errori = 0;
+    for (final f in file) {
+      final bytes = f.bytes;
       try {
         final img = await apriImmagine(bytes);
-        final nome = f.name.contains('.') ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
-        voci.add(_Voce(nome, nomeFormato(bytes, f.name), bytes, img, img.width, img.height));
+        final nome = f.nome.contains('.') ? f.nome.substring(0, f.nome.lastIndexOf('.')) : f.nome;
+        voci.add(_Voce(nome, nomeFormato(bytes, f.nome), bytes, img, img.width, img.height));
       } catch (_) {
         errori++;
       }
@@ -93,26 +104,44 @@ class _ConverterScreenState extends State<ConverterScreen> {
     setState(() {
       lavoro = true;
       fatti = 0;
+      for (final v in voci) {
+        v.uscita = null;
+        v.errore = null;
+      }
     });
     for (final v in voci) {
+      if (!mounted) return;
+      setState(() => v.inCorso = true);
+      // si lascia il tempo di disegnare l'avanzamento prima del lavoro pesante
+      await Future<void>.delayed(const Duration(milliseconds: 30));
       try {
         final (w, h) = _misura(v);
-        var img = v.anteprima;
-        var temp = false;
-        if (w != v.w || h != v.h) {
-          img = await ridimensiona(v.anteprima, w, h);
-          temp = true;
-        }
-        v.uscita = await codificaImmagine(img, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: v.nome));
-        v.errore = null;
-        if (temp) img.dispose();
+        // gli SVG si ridisegnano direttamente alla grandezza voluta, così restano nitidi
+        final px = await leggiPixel(v.bytes, latoSvg: math.max(w, h));
+        if (px.vuota) throw const ImmagineVuota();
+        v.uscita = await codificaPixel(
+            px, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: v.nome),
+            w: w, h: h);
       } catch (e) {
-        v.errore = '$e';
+        v.errore = e is ImmagineVuota ? 'l\'immagine letta è vuota, il file non è stato creato' : '$e';
         v.uscita = null;
       }
-      if (mounted) setState(() => fatti++);
+      if (mounted) {
+        setState(() {
+          v.inCorso = false;
+          fatti++;
+        });
+      }
     }
-    if (mounted) setState(() => lavoro = false);
+    if (!mounted) return;
+    setState(() => lavoro = false);
+    final ok = voci.where((v) => v.uscita != null).length;
+    final ko = voci.length - ok;
+    showMessage(
+        context,
+        ko == 0
+            ? (ok == 1 ? 'Conversione completata: il file è pronto da salvare.' : 'Conversione completata: $ok file pronti da salvare.')
+            : 'Conversione completata: $ok pronti, $ko non riusciti (il motivo è scritto nell\'elenco).');
   }
 
   List<(Uint8List, String, FormatoImmagine)> get _pronti {
@@ -140,6 +169,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
         case 'cartella':
           final dir = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Cartella in cui salvare');
           if (dir == null) return;
+          String? primo;
           for (final (bytes, name, _) in files) {
             var path = '$dir${Platform.pathSeparator}$name';
             final dot = name.lastIndexOf('.');
@@ -147,17 +177,19 @@ class _ConverterScreenState extends State<ConverterScreen> {
               path = '$dir${Platform.pathSeparator}${name.substring(0, dot)} ($i)${name.substring(dot)}';
             }
             await File(path).writeAsBytes(bytes, flush: true);
+            primo ??= path;
           }
-          if (mounted) showMessage(context, files.length == 1 ? 'File salvato' : '${files.length} file salvati');
+          if (mounted) mostraSalvato(context, primo ?? dir, files.length == 1 ? 'File salvato' : '${files.length} file salvati');
         case 'file':
           final (bytes, name, f) = files.first;
-          if (await salvaFile(bytes, name, f) && mounted) showMessage(context, 'File salvato');
+          final path = await salvaFile(bytes, name, f);
+          if (path != null && mounted) mostraSalvato(context, path, 'File salvato');
         case 'foto':
           String msg = '';
           for (final (bytes, name, _) in files) {
             msg = await saveToGallery(bytes, name);
           }
-          if (mounted) showMessage(context, msg);
+          if (mounted) mostraSalvato(context, ultimoFileImmagini ?? '', msg);
         default:
           await condividiFile(files, origin);
       }
@@ -182,7 +214,8 @@ class _ConverterScreenState extends State<ConverterScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Si aprono PNG, JPEG, GIF, WebP, BMP, TIFF, TGA, ICO, PSD, HEIC e SVG, '
-                  'anche molti file insieme, e si salvano nel formato scelto.',
+                  'anche molti file insieme, e si salvano nel formato scelto. '
+                  'Si possono anche trascinare qui.',
                   textAlign: TextAlign.center,
                   style: Studio.body.copyWith(color: Studio.textDim),
                 ),
@@ -226,6 +259,16 @@ class _ConverterScreenState extends State<ConverterScreen> {
                             fontSize: 12, color: v.errore != null ? Colors.redAccent : (v.uscita != null ? Studio.accent : Studio.textDim)),
                       ),
                     ]),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: v.inCorso
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
+                        : v.errore != null
+                            ? const Icon(Icons.error_outline_rounded, color: Colors.redAccent)
+                            : v.uscita != null
+                                ? Icon(Icons.check_circle_rounded, color: Studio.accent)
+                                : const SizedBox.shrink(),
                   ),
                   StudioIconButton(
                     icon: Icons.close_rounded,
@@ -314,6 +357,29 @@ class _ConverterScreenState extends State<ConverterScreen> {
         ]),
       ),
     );
+    final elencoConAvanzamento = Column(children: [
+      if (lavoro || pronti > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              lavoro
+                  ? 'Conversione in corso: ${math.min(fatti + 1, voci.length)} di ${voci.length}…'
+                  : 'Convertiti $pronti di ${voci.length}: scegliere dove salvarli.',
+              style: Studio.body.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: voci.isEmpty ? 0 : (lavoro ? fatti / voci.length : 1),
+                minHeight: 6,
+              ),
+            ),
+          ]),
+        ),
+      Expanded(child: elenco),
+    ]);
     return Scaffold(
       backgroundColor: Studio.fondoPagina.last,
       appBar: AppBar(
@@ -327,16 +393,20 @@ class _ConverterScreenState extends State<ConverterScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      body: SafeArea(
+      body: ZonaRilascio(
+        messaggio: 'Rilascia qui le immagini da convertire',
+        onFile: _aggiungiFile,
+        child: SafeArea(
         child: wide
             ? Row(children: [
-                Expanded(child: elenco),
+                Expanded(child: elencoConAvanzamento),
                 SizedBox(width: 420, child: Padding(padding: const EdgeInsets.fromLTRB(0, 12, 12, 12), child: opzioni)),
               ])
             : Column(children: [
-                Expanded(flex: 4, child: elenco),
+                Expanded(flex: 4, child: elencoConAvanzamento),
                 Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: opzioni)),
               ]),
+      ),
       ),
     );
   }

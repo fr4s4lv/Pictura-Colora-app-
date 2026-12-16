@@ -87,7 +87,7 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
         await Share.shareXFiles([XFile(f.path, mimeType: 'image/gif')], sharePositionOrigin: origin);
       } else {
         final msg = await saveToGallery(bytes, name);
-        if (mounted) showMessage(context, msg);
+        if (mounted) mostraSalvato(context, ultimoFileImmagini ?? '', msg);
       }
     } catch (e) {
       if (mounted) showMessage(context, 'Non è stato possibile preparare la GIF.');

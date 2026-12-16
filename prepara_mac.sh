@@ -14,6 +14,7 @@ setstr ()  { $PB -c "Set :$2 $3" "$1" 2>/dev/null || $PB -c "Add :$2 string $3" 
 echo "▶ Permessi macOS (apertura/salvataggio file e download da internet)…"
 for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
   setbool "$f" com.apple.security.files.user-selected.read-write true
+  setbool "$f" com.apple.security.files.bookmarks.app-scope true
   setbool "$f" com.apple.security.network.client true
   setbool "$f" com.apple.security.personal-information.photos-library true
 done

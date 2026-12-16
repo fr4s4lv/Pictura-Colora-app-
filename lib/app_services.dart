@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'engine/settings.dart';
 import 'engine/patterns.dart';
 import 'engine/store.dart';
+import 'engine/sync_folder.dart';
 import 'engine/textures.dart';
 
 class AppServices {
@@ -12,7 +13,10 @@ class AppServices {
   final AppSettings settings;
   final ArtworkStore store;
 
-  AppServices._(this.textures, this.settings, this.store);
+  /// Cartella dei disegni (sul dispositivo o sincronizzata).
+  final CartellaDisegni cartella;
+
+  AppServices._(this.textures, this.settings, this.store, this.cartella);
 
   static Future<AppServices> init() async {
     final dir = await _dataDir();
@@ -20,9 +24,11 @@ class AppServices {
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
     await PatternLibrary.instance.init(dataDir: dir);
-    final store = ArtworkStore(Directory('${dir.path}/opere'));
-    await store.init();
-    return AppServices._(textures, settings, store);
+    final locale = Directory('${dir.path}/opere');
+    final store = ArtworkStore(locale);
+    final cartella = CartellaDisegni(settings, store, locale);
+    await cartella.avvia();
+    return AppServices._(textures, settings, store, cartella);
   }
 
   /// Servizi su una cartella qualsiasi (usato dai test e dalle anteprime).
@@ -31,9 +37,10 @@ class AppServices {
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
     await PatternLibrary.instance.init(dataDir: dir);
-    final store = ArtworkStore(Directory('${dir.path}/opere'));
+    final locale = Directory('${dir.path}/opere');
+    final store = ArtworkStore(locale);
     await store.init();
-    return AppServices._(textures, settings, store);
+    return AppServices._(textures, settings, store, CartellaDisegni(settings, store, locale));
   }
 
   /// Versione portatile per Windows: se accanto a colora.exe c'è il file

@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   file_picker: ^8.1.7
+  pictura_nativo:
+    path: packages/pictura_nativo
+  super_drag_and_drop: ^0.9.1
   gal: ^2.3.0
   image: ^4.2.0
   archive: ^3.6.1

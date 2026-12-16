@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 
 import 'document.dart';
+import 'image_formats.dart';
 import 'util.dart';
 
 /// Un livello pronto per l'esportazione: pixel RGBA, nome, visibilità, opacità, fusione.
@@ -41,7 +42,7 @@ Future<_Lavoro> _prepara(CanvasDocument d, {required bool carta, double scala = 
   final liv = <LivelloEsportato>[];
   Future<void> aggiungi(String nome, ui.Image img, bool vis, double op, String fus, {bool tieni = true}) async {
     final s = await _scala(img, scala);
-    liv.add(LivelloEsportato(nome, await rawRgba(s), await encodePng(s), vis, op, fus));
+    liv.add(LivelloEsportato(nome, (await pixelDa(s)).rgba, await encodePng(s), vis, op, fus));
     if (s != img) s.dispose();
   }
 
@@ -57,7 +58,7 @@ Future<_Lavoro> _prepara(CanvasDocument d, {required bool carta, double scala = 
   }
   final tutto = await d.compositeImage(withPaper: carta);
   final u = await _scala(tutto, scala);
-  final rgba = await rawRgba(u), png = await encodePng(u);
+  final rgba = (await pixelDa(u)).rgba, png = await encodePng(u);
   final w = u.width, h = u.height;
   if (u != tutto) u.dispose();
   tutto.dispose();

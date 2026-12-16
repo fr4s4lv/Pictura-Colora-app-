@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:pictura_nativo/pictura_nativo.dart';
 
 import '../app_services.dart';
 import '../engine/paper.dart';
@@ -34,6 +37,21 @@ Future<T> withBusy<T>(BuildContext context, Future<T> work, {String message = 'U
 
 void showMessage(BuildContext context, String text) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// Nome del comando che apre la cartella di un file salvato.
+String get etichettaMostraFile => Platform.isMacOS ? 'Mostra nel Finder' : 'Mostra nella cartella';
+
+/// Avvisa che il file è stato salvato e, su Mac e Windows, offre di mostrarlo nella sua cartella.
+void mostraSalvato(BuildContext context, String percorso, String testo) {
+  final desktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(testo),
+    duration: const Duration(seconds: 8),
+    action: desktop && percorso.isNotEmpty
+        ? SnackBarAction(label: etichettaMostraFile, onPressed: () => PicturaNativo.mostraNelFinder(percorso))
+        : null,
+  ));
 }
 
 Future<String?> askText(BuildContext context, {required String title, String initial = '', String label = 'Nome'}) {

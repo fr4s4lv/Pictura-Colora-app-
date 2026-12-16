@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image/image.dart' as im;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pictura_nativo/pictura_nativo.dart';
 
 import 'util.dart';
 import 'vectorize.dart';
@@ -56,96 +57,152 @@ class OpzioniUscita {
       {this.qualita = 90, this.colori = 12, this.dettaglio = 0.6, this.sfondo = const ui.Color(0xFFFFFFFF), this.titolo = 'Pictura'});
 }
 
-/// Codifica un'immagine nel formato richiesto.
-Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o) async {
-  final f = o.formato;
-  var src = img;
-  var temp = false;
-  if (f == FormatoImmagine.ico && math.max(img.width, img.height) > 256) {
-    final s = 256 / math.max(img.width, img.height);
-    src = await ridimensiona(img, (img.width * s).round(), (img.height * s).round());
-    temp = true;
-  }
-  try {
-    final w = src.width, h = src.height;
-    switch (f) {
-      case FormatoImmagine.png:
-        return await encodePng(src);
-      case FormatoImmagine.svg:
-        final png = await encodePng(src);
-        return Uint8List.fromList(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" '
-            'xmlns:xlink="http://www.w3.org/1999/xlink" width="$w" height="$h" viewBox="0 0 $w $h">\n'
-            '<image width="$w" height="$h" xlink:href="data:image/png;base64,${base64Encode(png)}"/>\n</svg>\n'));
-      case FormatoImmagine.svgVettoriale:
-        // si lavora al massimo a 1600 px di lato: abbastanza per contorni fedeli, in tempi ragionevoli
-        const lim = 1200;
-        ui.Image v = src;
-        var tv = false;
-        if (math.max(w, h) > lim) {
-          final s = lim / math.max(w, h);
-          v = await ridimensiona(src, (w * s).round(), (h * s).round());
-          tv = true;
-        }
-        final px = await rawRgba(v);
-        final job = VectorizeJob(px, v.width, v.height, colors: o.colori, detail: o.dettaglio);
-        if (tv) v.dispose();
-        var svg = await compute(vectorizeToSvg, job);
-        if (tv) {
-          // si riportano le misure a quelle originali
-          svg = svg.replaceFirst(RegExp(r'width="\d+" height="\d+"'), 'width="$w" height="$h"');
-        }
-        return Uint8List.fromList(utf8.encode(svg));
-      case FormatoImmagine.pdf:
-      case FormatoImmagine.pdfA3:
-        final flat = await _appiattisci(src, o.sfondo ?? const ui.Color(0xFFFFFFFF));
-        final png = await encodePng(flat);
-        flat.dispose();
-        final doc = pw.Document(title: o.titolo, creator: 'Pictura');
-        final page = f == FormatoImmagine.pdfA3 ? PdfPageFormat.a3 : PdfPageFormat.a4;
-        doc.addPage(pw.Page(
-          pageFormat: w > h ? page.landscape : page,
-          margin: const pw.EdgeInsets.all(28),
-          build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain)),
-        ));
-        return await doc.save();
-      default:
-        final senzaAlfa = f == FormatoImmagine.jpg || f == FormatoImmagine.bmp;
-        final base = senzaAlfa ? await _appiattisci(src, o.sfondo ?? const ui.Color(0xFFFFFFFF)) : src;
-        final px = await rawRgba(base);
-        if (senzaAlfa) base.dispose();
-        return await compute(_codificaRaster, _Raster(px, w, h, f.name, o.qualita));
+/// Pixel RGBA non premoltiplicati, pronti per i codificatori: tutto il lavoro
+/// di conversione si fa qui, senza passare dalla scheda grafica.
+class Pixel {
+  final int w, h;
+  final Uint8List rgba;
+  const Pixel(this.w, this.h, this.rgba);
+
+  /// Vero se l'immagine è del tutto trasparente (lettura non riuscita o immagine vuota).
+  bool get vuota {
+    final px = rgba;
+    for (var i = 3; i < px.length; i += 4 * 7) {
+      if (px[i] != 0) return false;
     }
-  } finally {
-    if (temp) src.dispose();
+    for (var i = 3; i < px.length; i += 4) {
+      if (px[i] != 0) return false;
+    }
+    return true;
   }
 }
 
-class _Raster {
-  final Uint8List px;
-  final int w, h, q;
-  final String fmt;
-  _Raster(this.px, this.w, this.h, this.fmt, this.q);
+class ImmagineVuota implements Exception {
+  const ImmagineVuota();
+  @override
+  String toString() => 'l\'immagine letta è vuota (nessun pixel visibile)';
 }
 
-Uint8List _codificaRaster(_Raster r) {
-  final image = im.Image.fromBytes(width: r.w, height: r.h, bytes: r.px.buffer, numChannels: 4);
-  final out = switch (r.fmt) {
-    'jpg' => im.encodeJpg(image, quality: r.q),
-    'tiff' => im.encodeTiff(image),
-    'bmp' => im.encodeBmp(image),
-    'gif' => im.encodeGif(image),
-    'ico' => im.encodeIco(image),
-    'tga' => im.encodeTga(image),
-    _ => im.encodePng(image),
-  };
-  return Uint8List.fromList(out);
+/// Legge i pixel di un'immagine già disegnata (colori non premoltiplicati).
+Future<Pixel> pixelDa(ui.Image img) async {
+  final bd = await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+  if (bd == null) throw const ImmagineVuota();
+  return Pixel(img.width, img.height, bd.buffer.asUint8List(bd.offsetInBytes, bd.lengthInBytes));
 }
 
-Future<ui.Image> _appiattisci(ui.Image img, ui.Color fondo) => renderImage(img.width, img.height, (c) {
-      c.drawRect(ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), ui.Paint()..color = fondo);
-      c.drawImage(img, ui.Offset.zero, ui.Paint());
-    });
+/// Codifica un'immagine nel formato richiesto, eventualmente ridimensionandola a [w]×[h].
+Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o, {int? w, int? h}) async {
+  final p = await pixelDa(img);
+  if (p.vuota) throw const ImmagineVuota();
+  return codificaPixel(p, o, w: w, h: h);
+}
 
+/// Codifica dei pixel nel formato richiesto (in un isolate a parte).
+Future<Uint8List> codificaPixel(Pixel p, OpzioniUscita o, {int? w, int? h}) =>
+    compute(_codificaCpu, _Lavoro(p, o.formato.name, o.qualita, o.colori, o.dettaglio,
+        o.sfondo?.toARGB32() ?? 0xFFFFFFFF, o.titolo, w ?? p.w, h ?? p.h));
+
+class _Lavoro {
+  final Pixel p;
+  final String fmt, titolo;
+  final int qualita, colori, sfondo, w, h;
+  final double dettaglio;
+  _Lavoro(this.p, this.fmt, this.qualita, this.colori, this.dettaglio, this.sfondo, this.titolo, this.w, this.h);
+}
+
+im.Image _daPixel(Pixel p) =>
+    im.Image.fromBytes(width: p.w, height: p.h, bytes: Uint8List.fromList(p.rgba).buffer, numChannels: 4, order: im.ChannelOrder.rgba);
+
+im.Image _misura(im.Image src, int w, int h) {
+  w = math.max(1, w);
+  h = math.max(1, h);
+  if (w == src.width && h == src.height) return src;
+  final riduci = w < src.width || h < src.height;
+  return im.copyResize(src, width: w, height: h, interpolation: riduci ? im.Interpolation.average : im.Interpolation.cubic);
+}
+
+/// Posa l'immagine su un fondo pieno (per i formati senza trasparenza).
+im.Image _suFondo(im.Image src, int argb) {
+  final br = (argb >> 16) & 255, bg = (argb >> 8) & 255, bb = argb & 255;
+  final out = im.Image(width: src.width, height: src.height, numChannels: 3);
+  final s = src.toUint8List(), d = out.toUint8List();
+  for (var i = 0, j = 0; i < s.length; i += 4, j += 3) {
+    final a = s[i + 3];
+    if (a == 255) {
+      d[j] = s[i];
+      d[j + 1] = s[i + 1];
+      d[j + 2] = s[i + 2];
+    } else {
+      final ia = 255 - a;
+      d[j] = (s[i] * a + br * ia + 127) ~/ 255;
+      d[j + 1] = (s[i + 1] * a + bg * ia + 127) ~/ 255;
+      d[j + 2] = (s[i + 2] * a + bb * ia + 127) ~/ 255;
+    }
+  }
+  return out;
+}
+
+Future<Uint8List> _codificaCpu(_Lavoro j) async {
+  final f = FormatoImmagine.values.byName(j.fmt);
+  var img = _misura(_daPixel(j.p), j.w, j.h);
+  switch (f) {
+    case FormatoImmagine.png:
+      return im.encodePng(img);
+    case FormatoImmagine.jpg:
+      return im.encodeJpg(_suFondo(img, j.sfondo), quality: j.qualita);
+    case FormatoImmagine.bmp:
+      return im.encodeBmp(_suFondo(img, j.sfondo));
+    case FormatoImmagine.tiff:
+      return im.encodeTiff(img);
+    case FormatoImmagine.gif:
+      return im.encodeGif(img);
+    case FormatoImmagine.tga:
+      return im.encodeTga(img);
+    case FormatoImmagine.ico:
+      if (math.max(img.width, img.height) > 256) {
+        final s = 256 / math.max(img.width, img.height);
+        img = _misura(img, (img.width * s).round(), (img.height * s).round());
+      }
+      return im.encodeIco(img);
+    case FormatoImmagine.svg:
+      final w = img.width, h = img.height;
+      final png = im.encodePng(img);
+      return Uint8List.fromList(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" '
+          'xmlns:xlink="http://www.w3.org/1999/xlink" width="$w" height="$h" viewBox="0 0 $w $h">\n'
+          '<image width="$w" height="$h" xlink:href="data:image/png;base64,${base64Encode(png)}"/>\n</svg>\n'));
+    case FormatoImmagine.svgVettoriale:
+      // si ricalca al massimo a 1200 px di lato: contorni fedeli in tempi ragionevoli
+      const lim = 1200;
+      final w = img.width, h = img.height;
+      var v = img;
+      if (math.max(w, h) > lim) {
+        final s = lim / math.max(w, h);
+        v = _misura(img, (w * s).round(), (h * s).round());
+      }
+      final rgba = v.convert(numChannels: 4).getBytes(order: im.ChannelOrder.rgba);
+      var svg = vectorizeToSvg(VectorizeJob(rgba, v.width, v.height, colors: j.colori, detail: j.dettaglio));
+      if (!identical(v, img)) {
+        svg = svg.replaceFirst(RegExp(r'width="\d+" height="\d+"'), 'width="$w" height="$h"');
+      }
+      return Uint8List.fromList(utf8.encode(svg));
+    case FormatoImmagine.pdf:
+    case FormatoImmagine.pdfA3:
+      final png = im.encodePng(_suFondo(img, j.sfondo));
+      final doc = pw.Document(title: j.titolo, creator: 'Pictura');
+      final page = f == FormatoImmagine.pdfA3 ? PdfPageFormat.a3 : PdfPageFormat.a4;
+      doc.addPage(pw.Page(
+        pageFormat: img.width > img.height ? page.landscape : page,
+        margin: const pw.EdgeInsets.all(28),
+        build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain)),
+      ));
+      return await doc.save();
+    case FormatoImmagine.psd:
+    case FormatoImmagine.ora:
+      throw UnsupportedError('I formati con i livelli si esportano solo dai disegni');
+  }
+}
+
+/// Ridimensiona sulla scheda grafica (per le anteprime).
 Future<ui.Image> ridimensiona(ui.Image img, int w, int h) => renderImage(math.max(1, w), math.max(1, h), (c) {
       c.drawImageRect(img, ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
           ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), ui.Paint()..filterQuality = ui.FilterQuality.high);
@@ -162,35 +219,78 @@ bool eSvg(Uint8List b) {
   return head.startsWith('<svg') || (head.startsWith('<?xml') && head.contains('<svg')) || head.contains('<svg');
 }
 
-/// Apre qualsiasi immagine supportata: prima con i decodificatori del sistema,
-/// poi con quelli interni (TIFF, TGA, PSD…), e gli SVG disegnandoli alla grandezza [latoSvg].
+/// Legge i pixel di qualsiasi immagine supportata, senza passare dalla scheda grafica
+/// quando possibile: prima con i decodificatori interni (PNG, JPEG, GIF, WebP, BMP, TIFF,
+/// TGA, ICO, PSD), poi con quelli del sistema (HEIC su iPhone, iPad e Mac); gli SVG
+/// si disegnano alla grandezza [latoSvg].
+Future<Pixel> leggiPixel(Uint8List bytes, {int latoSvg = 2048}) async {
+  if (eSvg(bytes)) {
+    final img = await _rasterizzaSvg(utf8.decode(bytes, allowMalformed: true), latoSvg);
+    try {
+      return await pixelDa(img);
+    } finally {
+      img.dispose();
+    }
+  }
+  final cpu = await compute(_decodificaInterna, bytes);
+  if (cpu != null) return cpu;
+  final png = await PicturaNativo.inPng(bytes);
+  if (png != null) {
+    final p = await compute(_decodificaInterna, png);
+    if (p != null) return p;
+  }
+  // ultima possibilità: il decodificatore di Flutter
+  final codec = await ui.instantiateImageCodec(bytes);
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  try {
+    final p = await pixelDa(frame.image);
+    if (p.vuota) throw const ImmagineVuota();
+    return p;
+  } finally {
+    frame.image.dispose();
+  }
+}
+
+/// Crea un'immagine da disegnare a partire dai pixel.
+Future<ui.Image> immagineDaPixel(Pixel p) async {
+  final buf = await ui.ImmutableBuffer.fromUint8List(p.rgba);
+  final desc = ui.ImageDescriptor.raw(buf, width: p.w, height: p.h, pixelFormat: ui.PixelFormat.rgba8888);
+  final codec = await desc.instantiateCodec();
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  desc.dispose();
+  buf.dispose();
+  return frame.image;
+}
+
+/// Apre qualsiasi immagine supportata. I pixel si leggono con [leggiPixel], così
+/// l'immagine è sempre in sRGB a 8 bit (le foto in Display P3 o a 16 bit
+/// davano esportazioni bianche o nere).
 Future<ui.Image> apriImmagine(Uint8List bytes, {int latoSvg = 2048}) async {
   if (eSvg(bytes)) return _rasterizzaSvg(utf8.decode(bytes, allowMalformed: true), latoSvg);
   try {
+    return await immagineDaPixel(await leggiPixel(bytes, latoSvg: latoSvg));
+  } catch (_) {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     codec.dispose();
     return frame.image;
-  } catch (_) {
-    final px = await compute(_decodificaInterna, bytes);
-    if (px == null) throw const FormatException('Formato non riconosciuto');
-    final c = ui.ImmutableBuffer.fromUint8List(px.$3);
-    final buf = await c;
-    final desc = ui.ImageDescriptor.raw(buf, width: px.$1, height: px.$2, pixelFormat: ui.PixelFormat.rgba8888);
-    final codec = await desc.instantiateCodec();
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    desc.dispose();
-    buf.dispose();
-    return frame.image;
   }
 }
 
-(int, int, Uint8List)? _decodificaInterna(Uint8List b) {
-  final d = im.decodeImage(b);
-  if (d == null) return null;
-  final rgba = d.convert(numChannels: 4, format: im.Format.uint8);
-  return (rgba.width, rgba.height, Uint8List.fromList(rgba.getBytes(order: im.ChannelOrder.rgba)));
+Pixel? _decodificaInterna(Uint8List b) {
+  try {
+    final dec = im.findDecoderForData(b);
+    if (dec == null) return null;
+    var d = dec.decode(b, frame: 0);
+    if (d == null) return null;
+    d = im.bakeOrientation(d);
+    final rgba = d.convert(numChannels: 4, format: im.Format.uint8, alpha: 255);
+    return Pixel(rgba.width, rgba.height, Uint8List.fromList(rgba.getBytes(order: im.ChannelOrder.rgba)));
+  } catch (_) {
+    return null;
+  }
 }
 
 Future<ui.Image> _rasterizzaSvg(String svg, int lato) async {

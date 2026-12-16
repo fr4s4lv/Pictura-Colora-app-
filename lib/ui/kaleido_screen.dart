@@ -401,7 +401,7 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
       await shareArtwork(bytes, '$_nomeFile.png', ExportFormat.png, rect);
     } else {
       final msg = await saveToGallery(bytes, '$_nomeFile.png');
-      if (mounted) showMessage(context, msg);
+      if (mounted) mostraSalvato(context, ultimoFileImmagini ?? '', msg);
     }
   }
 

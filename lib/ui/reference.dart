@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../engine/image_formats.dart';
 import '../engine/util.dart';
 import 'theme.dart';
 
@@ -200,7 +201,7 @@ Future<bool> pickReference(BuildContext context, ReferenceState ref) async {
   if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
   if (bytes == null) return false;
   try {
-    final img = await decodeImageBytes(bytes);
+    final img = await apriImmagine(bytes);
     await ref.setImage(img);
     return true;
   } catch (_) {

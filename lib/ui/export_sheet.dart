@@ -2,10 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
-import 'package:image/image.dart' as im;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -14,7 +12,6 @@ import 'package:share_plus/share_plus.dart';
 import '../engine/document.dart';
 import '../engine/image_formats.dart';
 import '../engine/layered_export.dart';
-import '../engine/util.dart';
 import 'dialogs.dart';
 import 'theme.dart';
 
@@ -51,13 +48,6 @@ bool get _photosSupported => Platform.isIOS || Platform.isMacOS || Platform.isAn
 
 String get photosLabel => Platform.isWindows ? 'Salva in Immagini' : 'Salva in Foto';
 
-Uint8List _jpg(List<Object> a) {
-  final rgba = a[0] as Uint8List;
-  final w = a[1] as int, h = a[2] as int;
-  final image = im.Image.fromBytes(width: w, height: h, bytes: rgba.buffer, numChannels: 4);
-  return Uint8List.fromList(im.encodeJpg(image, quality: 92));
-}
-
 Future<Uint8List> encodeArtwork(CanvasDocument doc, ExportFormat f) async {
   switch (f) {
     case ExportFormat.png:
@@ -66,10 +56,11 @@ Future<Uint8List> encodeArtwork(CanvasDocument doc, ExportFormat f) async {
       return doc.exportPng(withPaper: false);
     case ExportFormat.jpg:
       final img = await doc.compositeImage();
-      final px = await rawRgba(img);
-      final w = img.width, h = img.height;
-      img.dispose();
-      return compute(_jpg, <Object>[px, w, h]);
+      try {
+        return await codificaImmagine(img, OpzioniUscita(FormatoImmagine.jpg, qualita: 92, titolo: doc.name));
+      } finally {
+        img.dispose();
+      }
     case ExportFormat.pdf:
     case ExportFormat.pdfA3:
       final png = await doc.exportPng();
@@ -88,7 +79,11 @@ Future<Uint8List> encodeArtwork(CanvasDocument doc, ExportFormat f) async {
 
 
 /// Salva nella libreria Foto (iPhone, iPad, Mac) o nella cartella Immagini (Windows).
+/// Percorso dell'ultimo file salvato in Immagini (solo Windows), per mostrarlo nella cartella.
+String? ultimoFileImmagini;
+
 Future<String> saveToGallery(Uint8List bytes, String fileName) async {
+  ultimoFileImmagini = null;
   if (Platform.isWindows) {
     final home = Platform.environment['USERPROFILE'] ?? '';
     final dir = Directory('$home\\Pictures\\Pictura');
@@ -99,6 +94,7 @@ Future<String> saveToGallery(Uint8List bytes, String fileName) async {
       name = '${fileName.substring(0, dot)} ($i)${fileName.substring(dot)}';
     }
     await File('${dir.path}\\$name').writeAsBytes(bytes, flush: true);
+    ultimoFileImmagini = '${dir.path}\\$name';
     return 'Salvato in Immagini › Pictura';
   }
   if (!_photosSupported) throw UnsupportedError('Galleria non disponibile');
@@ -123,12 +119,11 @@ Future<bool> saveToFile(Uint8List bytes, String fileName, ExportFormat f) async 
     allowedExtensions: [f.ext],
     bytes: mobile ? bytes : null,
   );
-  if (path == null) return false;
-  if (!mobile) {
-    final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
-    await File(finalPath).writeAsBytes(bytes, flush: true);
-  }
-  return true;
+  if (path == null) return null;
+  if (mobile) return '';
+  final finalPath = path.toLowerCase().endsWith('.${f.ext}') ? path : '$path.${f.ext}';
+  await File(finalPath).writeAsBytes(bytes, flush: true);
+  return finalPath;
 }
 
 Future<void> shareArtwork(Uint8List bytes, String fileName, ExportFormat f, Rect? origin) async {
@@ -139,7 +134,8 @@ Future<void> shareArtwork(Uint8List bytes, String fileName, ExportFormat f, Rect
 }
 
 /// Salva su file un formato qualsiasi del convertitore. Restituisce false se annullato.
-Future<bool> salvaFile(Uint8List bytes, String fileName, FormatoImmagine f) async {
+/// Fa scegliere dove salvare e scrive il file; restituisce il percorso (vuoto su iPhone e iPad).
+Future<String?> salvaFile(Uint8List bytes, String fileName, FormatoImmagine f) async {
   final mobile = Platform.isIOS || Platform.isAndroid;
   final path = await FilePicker.platform.saveFile(
     dialogTitle: 'Salva l\'immagine',
@@ -346,15 +342,11 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
   Future<Uint8List> prepara() async {
     if (formato == FormatoImmagine.psd) return esportaPsd(doc, carta: carta, scala: scala / 100);
     if (formato == FormatoImmagine.ora) return esportaOra(doc, carta: carta, scala: scala / 100);
-    var img = await doc.compositeImage(withPaper: carta);
-    if (scala != 100) {
-      final r = await ridimensiona(img, (img.width * scala / 100).round(), (img.height * scala / 100).round());
-      img.dispose();
-      img = r;
-    }
+    final img = await doc.compositeImage(withPaper: carta);
     try {
       return await codificaImmagine(
-          img, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name));
+          img, OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name),
+          w: (img.width * scala / 100).round(), h: (img.height * scala / 100).round());
     } finally {
       img.dispose();
     }
@@ -376,10 +368,11 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
     switch (action) {
       case 'photos':
         final msg = await saveToGallery(bytes, name);
-        if (context.mounted) showMessage(context, msg);
+        if (context.mounted) mostraSalvato(context, ultimoFileImmagini ?? '', msg);
         break;
       case 'file':
-        if (await salvaFile(bytes, name, formato) && context.mounted) showMessage(context, 'File salvato');
+        final path = await salvaFile(bytes, name, formato);
+        if (path != null && context.mounted) mostraSalvato(context, path, 'File salvato');
         break;
       case 'share':
         await condividiFile([(bytes, name, formato)], origin);

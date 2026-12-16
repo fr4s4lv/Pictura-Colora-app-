@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 import 'dart:ui' as ui;
@@ -73,10 +74,15 @@ class CanvasDocument {
   /// Tema della sfida del giorno (per i disegni nati da una sfida).
   String challenge = '';
 
-  final String id;
+  /// Può cambiare se, salvando, si scopre che un altro dispositivo ha modificato
+  /// lo stesso disegno: allora le modifiche diventano una copia in conflitto.
+  String id;
   String name;
   final int width, height;
   PaperType paper;
+
+  /// Revisione del disegno sul disco quando è stato aperto o salvato l'ultima volta.
+  String rev = '';
 
   /// Livelli del colore, dal basso verso l'alto (trasparenti dove non si è dipinto).
   List<PaintLayer> layers;
@@ -293,6 +299,21 @@ class CanvasDocument {
         if (layers.length >= limiteLivelli) return;
         final img = await renderImage(width, height, (_) {});
         layers.insert(active + 1, PaintLayer(id: _newLayerId(), name: _nextName(), image: img));
+        active++;
+      });
+
+  /// Nuovo livello con un'immagine, adattata e centrata nel foglio (per esempio trascinata da fuori).
+  Future<void> addImageLayer(ui.Image src, String nome) => _layerOp(() async {
+        if (layers.length >= limiteLivelli) return;
+        final s = math.min(width / src.width, height / src.height);
+        final w = src.width * s, h = src.height * s;
+        final dst = Rect.fromLTWH((width - w) / 2, (height - h) / 2, w, h);
+        final img = await renderImage(width, height, (c) {
+          c.drawImageRect(src, Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()), dst,
+              Paint()..filterQuality = FilterQuality.high);
+        });
+        final n = nome.trim().isEmpty ? _nextName() : nome.trim();
+        layers.insert(active + 1, PaintLayer(id: _newLayerId(), name: n.length > 40 ? n.substring(0, 40) : n, image: img));
         active++;
       });
 
