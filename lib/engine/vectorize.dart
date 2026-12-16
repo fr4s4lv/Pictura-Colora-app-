@@ -265,8 +265,16 @@ String _smoothPath(List<math.Point<double>> p) {
   sb.write('M${_f(m0.x)} ${_f(m0.y)}');
   for (var i = 0; i < n; i++) {
     final c = p[i], m = mid(i);
-    // gli spigoli vivi (90°) restano spigoli: niente curva se il punto è un angolo netto
-    sb.write('Q${_f(c.x)} ${_f(c.y)} ${_f(m.x)} ${_f(m.y)}');
+    final a = p[(i - 1 + n) % n], b = p[(i + 1) % n];
+    final v1x = c.x - a.x, v1y = c.y - a.y, v2x = b.x - c.x, v2y = b.y - c.y;
+    final l1 = math.sqrt(v1x * v1x + v1y * v1y), l2 = math.sqrt(v2x * v2x + v2y * v2y);
+    final cos = (l1 == 0 || l2 == 0) ? 1.0 : (v1x * v2x + v1y * v2y) / (l1 * l2);
+    // spigolo vivo (svolta oltre ~55° tra lati non minuscoli): resta un angolo, non si arrotonda
+    if (cos < 0.57 && l1 > 3 && l2 > 3) {
+      sb.write('L${_f(c.x)} ${_f(c.y)}L${_f(m.x)} ${_f(m.y)}');
+    } else {
+      sb.write('Q${_f(c.x)} ${_f(c.y)} ${_f(m.x)} ${_f(m.y)}');
+    }
   }
   sb.write('Z');
   return sb.toString();

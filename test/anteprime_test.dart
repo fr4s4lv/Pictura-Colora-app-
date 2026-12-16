@@ -579,8 +579,7 @@ void main() {
     )));
     await t.pump();
     await _shot(t, '55_svg_vettoriale');
-    await t.tap(find.text('Fatto'));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('forme2'), app: app, doc: spiroDoc)));
     await t.pump();
 
     // Rivedi il disegno
