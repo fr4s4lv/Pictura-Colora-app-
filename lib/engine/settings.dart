@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'brushes.dart';
+
 enum PenMode { auto, penOnly, any }
 
 extension PenModeInfo on PenMode {
@@ -121,6 +123,16 @@ class AppSettings extends ChangeNotifier {
         if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
         final done = j['completedLessons'];
         if (done is List) s.completedLessons = {for (final d in done) d.toString()};
+        final cb = j['customBrushes'];
+        kPennelliUtente.clear();
+        if (cb is List) {
+          for (final e in cb) {
+            if (e is Map) {
+              final b = BrushPreset.fromJson(Map<String, dynamic>.from(e));
+              if (b != null) kPennelliUtente.add(b);
+            }
+          }
+        }
         final tw = j['brushTweaks'];
         if (tw is Map) {
           s.brushTweaks = {
@@ -153,6 +165,7 @@ class AppSettings extends ChangeNotifier {
         'lastColor': lastColor,
         'palettes': [for (final p in palettes) p.toJson()],
         'brushTweaks': brushTweaks,
+        'customBrushes': [for (final b in kPennelliUtente) b.toJson()],
         'completedLessons': completedLessons.toList(),
         'patternId': patternId,
         'patternScale': patternScale,

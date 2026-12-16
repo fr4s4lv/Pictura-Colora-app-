@@ -50,6 +50,12 @@ class BrushPreset {
   final BlendMode blend;
   final bool eraser;
 
+  /// Risposta alla pressione: esponente della curva (meno di 1 = basta poca forza, più di 1 = serve premere).
+  final double pressureCurve;
+
+  /// Pennello creato da chi disegna.
+  final bool custom;
+
   const BrushPreset({
     required this.id,
     required this.name,
@@ -64,26 +70,101 @@ class BrushPreset {
     this.texture = TextureKind.none,
     this.blend = BlendMode.srcOver,
     this.eraser = false,
+    this.pressureCurve = 1,
+    this.custom = false,
   });
 
-  BrushPreset copyWith({double? pressureSize, double? angle, TextureKind? texture, BlendMode? blend}) => BrushPreset(
-        id: id,
-        name: name,
+  BrushPreset copyWith({
+    String? id,
+    String? name,
+    BrushStyle? style,
+    double? size,
+    double? opacity,
+    double? pressureSize,
+    double? pressureCurve,
+    double? angle,
+    TextureKind? texture,
+    BlendMode? blend,
+    bool? custom,
+  }) =>
+      BrushPreset(
+        id: id ?? this.id,
+        name: name ?? this.name,
         category: category,
-        style: style,
-        size: size,
+        style: style ?? this.style,
+        size: size ?? this.size,
         minSize: minSize,
         maxSize: maxSize,
-        opacity: opacity,
+        opacity: opacity ?? this.opacity,
         pressureSize: pressureSize ?? this.pressureSize,
+        pressureCurve: pressureCurve ?? this.pressureCurve,
         angle: angle ?? this.angle,
         texture: texture ?? this.texture,
         blend: blend ?? this.blend,
         eraser: eraser,
+        custom: custom ?? this.custom,
       );
 
   bool get hasAngle => style == BrushStyle.flat;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'category': category.name,
+        'style': style.name,
+        'size': size,
+        'minSize': minSize,
+        'maxSize': maxSize,
+        'opacity': opacity,
+        'pressureSize': pressureSize,
+        'pressureCurve': pressureCurve,
+        'angle': angle,
+        'texture': texture.name,
+        'multiply': blend == BlendMode.multiply,
+        'eraser': eraser,
+      };
+
+  static BrushPreset? fromJson(Map<String, dynamic> j) {
+    try {
+      T pick<T extends Enum>(List<T> v, Object? n, T d) => v.firstWhere((e) => e.name == n, orElse: () => d);
+      double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
+      return BrushPreset(
+        id: j['id'] as String,
+        name: (j['name'] as String?) ?? 'Pennello',
+        category: pick(BrushCategory.values, j['category'], BrushCategory.brushes),
+        style: pick(BrushStyle.values, j['style'], BrushStyle.round),
+        size: n('size', 10),
+        minSize: n('minSize', 1),
+        maxSize: n('maxSize', 120),
+        opacity: n('opacity', 1),
+        pressureSize: n('pressureSize', 0.5),
+        pressureCurve: n('pressureCurve', 1),
+        angle: n('angle', 45),
+        texture: pick(TextureKind.values, j['texture'], TextureKind.none),
+        blend: (j['multiply'] as bool? ?? false) ? BlendMode.multiply : BlendMode.srcOver,
+        eraser: (j['eraser'] as bool?) ?? false,
+        custom: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
+
+/// Nomi delle forme della punta.
+const Map<BrushStyle, String> kStyleNames = {
+  BrushStyle.round: 'Tonda',
+  BrushStyle.flat: 'Piatta',
+  BrushStyle.bristle: 'Setole',
+  BrushStyle.soft: 'Sfumata',
+  BrushStyle.watercolor: 'Acquerello',
+  BrushStyle.spray: 'Spruzzo',
+  BrushStyle.glitter: 'Brillantini',
+  BrushStyle.neon: 'Luminosa',
+};
+
+/// Pennelli creati da chi disegna (caricati dalle impostazioni).
+final List<BrushPreset> kPennelliUtente = [];
 
 /// Nomi delle grane per le regolazioni.
 const Map<TextureKind, String> kTextureNames = {
@@ -229,7 +310,12 @@ const List<BrushPreset> kBrushes = [
       eraser: true),
 ];
 
-BrushPreset brushById(String id) =>
-    kBrushes.firstWhere((b) => b.id == id, orElse: () => kBrushes.first);
+BrushPreset brushById(String id) {
+  for (final b in kPennelliUtente) {
+    if (b.id == id) return b;
+  }
+  return kBrushes.firstWhere((b) => b.id == id, orElse: () => kBrushes.first);
+}
 
-List<BrushPreset> brushesOf(BrushCategory c) => kBrushes.where((b) => b.category == c).toList();
+List<BrushPreset> brushesOf(BrushCategory c) =>
+    [...kBrushes.where((b) => b.category == c), ...kPennelliUtente.where((b) => b.category == c)];

@@ -725,7 +725,7 @@ class _EditorScreenState extends State<EditorScreen> {
         ),
         if (ctrl.doc.animazione && ctrl.tool != EditorTool.spiro)
           Positioned(
-            left: 100,
+            left: 170,
             right: 400,
             bottom: 14,
             child: Center(child: TimelineBar(ctrl: ctrl)),

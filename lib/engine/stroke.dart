@@ -107,7 +107,10 @@ class Stroke {
 
 double _w(Stroke s, double p) {
   final ps = s.brush.pressureSize;
-  return math.max(0.5, s.size * (1 - ps + ps * p.clamp(0.0, 1.0)));
+  var q = p.clamp(0.0, 1.0);
+  final c = s.brush.pressureCurve;
+  if (c != 1) q = math.pow(q, c).toDouble();
+  return math.max(0.5, s.size * (1 - ps + ps * q));
 }
 
 double _avgP(Stroke s) {

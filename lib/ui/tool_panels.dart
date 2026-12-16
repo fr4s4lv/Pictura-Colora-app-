@@ -199,6 +199,7 @@ class BrushPopover extends StatelessWidget {
                 ctrl: ctrl,
                 selected: ctrl.brush.id == b.id && ctrl.tool != EditorTool.fill,
                 onTap: () => ctrl.selectBrush(b),
+                onLongPress: b.custom ? () => gestisciPennello(context, ctrl, b) : null,
               ),
             ),
         ],
@@ -306,6 +307,19 @@ class BrushSettingsPanel extends StatelessWidget {
           display: '${(b.pressureSize * 100).round()}%',
           onChanged: (v) => ctrl.setTweak('pressure', v),
         ),
+        if (b.pressureSize > 0)
+          MiniSlider(
+            label: 'Risposta alla pressione',
+            value: b.pressureCurve,
+            min: 0.35,
+            max: 3,
+            display: b.pressureCurve < 0.8
+                ? 'leggera'
+                : b.pressureCurve > 1.3
+                    ? 'decisa'
+                    : 'normale',
+            onChanged: (v) => ctrl.setTweak('curve', v),
+          ),
         if (b.hasAngle)
           MiniSlider(
             label: 'Angolo della punta',
@@ -326,6 +340,18 @@ class BrushSettingsPanel extends StatelessWidget {
             ctrl.saveSettings();
           },
         ),
+        const SizedBox(height: 6),
+        Text('FORMA DELLA PUNTA', style: Studio.label),
+        const SizedBox(height: 6),
+        Wrap(spacing: 5, runSpacing: 5, children: [
+          for (final e in kStyleNames.entries)
+            if (!b.eraser || e.key == BrushStyle.round || e.key == BrushStyle.soft || e.key == BrushStyle.flat)
+              _SmallChip(
+                label: e.value,
+                selected: b.style == e.key,
+                onTap: () => ctrl.setTweak('style', e.key.name),
+              ),
+        ]),
         if (!b.eraser) ...[
           const SizedBox(height: 6),
           Row(children: [
@@ -364,13 +390,59 @@ class BrushSettingsPanel extends StatelessWidget {
           ]),
         ],
         const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: ctrl.resetTweaks,
-          icon: const Icon(Icons.restart_alt_rounded, size: 18),
-          label: const Text('Valori originali'),
-        ),
+        Wrap(spacing: 4, runSpacing: 2, children: [
+          TextButton.icon(
+            onPressed: ctrl.resetTweaks,
+            icon: const Icon(Icons.restart_alt_rounded, size: 18),
+            label: Text(base.custom ? 'Come quando l\'ho salvato' : 'Valori originali'),
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              final nome = await askText(context,
+                  title: 'Salva come pennello mio', initial: '${base.name} mio', label: 'Nome del pennello');
+              if (nome != null && nome.trim().isNotEmpty) ctrl.salvaPennello(nome.trim());
+            },
+            icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+            label: const Text('Salva come pennello mio'),
+          ),
+          if (base.custom)
+            TextButton.icon(
+              onPressed: () => gestisciPennello(context, ctrl, base),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Rinomina o elimina'),
+            ),
+        ]),
       ],
     );
+  }
+}
+
+/// Rinomina o elimina un pennello personale.
+Future<void> gestisciPennello(BuildContext context, EditorController ctrl, BrushPreset b) async {
+  final scelta = await showDialog<String>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: Text(b.name),
+      children: [
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(ctx, 'rinomina'),
+          child: const ListTile(leading: Icon(Icons.edit_outlined), title: Text('Rinomina')),
+        ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(ctx, 'elimina'),
+          child: const ListTile(leading: Icon(Icons.delete_outline_rounded), title: Text('Elimina il pennello')),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted) return;
+  if (scelta == 'rinomina') {
+    final nome = await askText(context, title: 'Rinomina il pennello', initial: b.name, label: 'Nome del pennello');
+    if (nome != null && nome.trim().isNotEmpty) ctrl.rinominaPennello(b, nome.trim());
+  } else if (scelta == 'elimina') {
+    final ok = await confirm(context, 'Eliminare «${b.name}»?', 'I disegni già fatti con questo pennello non cambiano.',
+        ok: 'Elimina');
+    if (ok) ctrl.eliminaPennello(b);
   }
 }
 
@@ -405,12 +477,16 @@ class _BrushTile extends StatelessWidget {
   final EditorController ctrl;
   final bool selected;
   final VoidCallback onTap;
-  const _BrushTile({required this.preset, required this.ctrl, required this.selected, required this.onTap});
+  final VoidCallback? onLongPress;
+  const _BrushTile(
+      {required this.preset, required this.ctrl, required this.selected, required this.onTap, this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
@@ -449,6 +525,11 @@ class _BrushTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (preset.custom)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(Icons.person_rounded, size: 14, color: Studio.textDim),
+                    ),
                   if (selected) Icon(Icons.check_circle_rounded, size: 16, color: Studio.accent),
                 ],
               ),
@@ -511,7 +592,7 @@ class BrushPreviewPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant BrushPreviewPainter old) =>
-      old.preset.id != preset.id || old.color != color || old.sizeOverride != sizeOverride || old.paper != paper;
+      !identical(old.preset, preset) || old.color != color || old.sizeOverride != sizeOverride || old.paper != paper;
 }
 
 // ---------------------------------------------------------------------------

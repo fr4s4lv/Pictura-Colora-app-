@@ -427,6 +427,29 @@ void main() {
     await t.tap(find.byTooltip('Pennelli · Pennello tondo'));
     await _shot(t, '12_pennelli');
 
+    // Pennello personale: punta a spruzzo, risposta decisa, salvato con un nome
+    await t.ensureVisible(find.text('Spruzzo'));
+    await t.pump();
+    await t.tap(find.text('Spruzzo'));
+    await t.pump();
+    await t.ensureVisible(find.text('Salva come pennello mio'));
+    await t.pump();
+    await t.tap(find.text('Salva come pennello mio'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Nuvole di spruzzo');
+    await t.tap(find.text('OK'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Nuvole di spruzzo').first);
+    await t.pump();
+    await _shot(t, '69_pennello_mio');
+    await t.ensureVisible(find.text('Pennello tondo').first);
+    await t.tap(find.text('Pennello tondo').first);
+    await t.pump();
+    await t.ensureVisible(find.text('Valori originali'));
+    await t.tap(find.text('Valori originali'));
+    await t.pump();
+
     // 6. Telefono
     t.view.physicalSize = const Size(390, 844);
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('p-${doc.id}'), app: app, doc: doc)));
@@ -714,7 +737,12 @@ void main() {
       final tif2 = await apriImmagine(tif);
       final psd = await esportaPsd(provaDoc);
       final ora = await esportaOra(provaDoc);
-      final nLivelli = (psd[42] << 8) | psd[43];
+      int u32(int o) => (psd[o] << 24) | (psd[o + 1] << 16) | (psd[o + 2] << 8) | psd[o + 3];
+      var o = 26;
+      o += 4 + u32(o); // modo colore
+      o += 4 + u32(o); // risorse
+      o += 8; // lunghezze delle sezioni livelli
+      final nLivelli = ((psd[o] << 8) | psd[o + 1]).toSigned(16).abs();
       final psdImg = im.decodePsd(psd);
       info = 'SVG ${svg.length ~/ 1024} kB · TIFF ${tif.length ~/ 1024} kB (${tif2.width}×${tif2.height}) · BMP ${bmp.length ~/ 1024} kB · '
           'PSD ${psd.length ~/ 1024} kB ${psdImg?.width}×${psdImg?.height} livelli $nLivelli · ORA ${ora.length ~/ 1024} kB';

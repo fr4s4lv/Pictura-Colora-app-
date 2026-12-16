@@ -186,7 +186,10 @@ class EditorController extends ChangeNotifier {
     if (t.isEmpty) return b;
     final tex = t['texture'] as String?;
     final mul = t['multiply'] as bool?;
+    final st = t['style'] as String?;
     return b.copyWith(
+      style: st == null ? null : BrushStyle.values.firstWhere((k) => k.name == st, orElse: () => b.style),
+      pressureCurve: (t['curve'] as num?)?.toDouble(),
       pressureSize: (t['pressure'] as num?)?.toDouble(),
       angle: (t['angle'] as num?)?.toDouble(),
       texture: tex == null ? null : TextureKind.values.firstWhere((k) => k.name == tex, orElse: () => b.texture),
@@ -205,6 +208,39 @@ class EditorController extends ChangeNotifier {
       notifyListeners();
       repaint.ping();
     }
+  }
+
+  /// Salva lo strumento attivo, con tutte le regolazioni, come nuovo pennello.
+  void salvaPennello(String nome) {
+    final b = effective(brush).copyWith(
+      id: 'mio_${DateTime.now().microsecondsSinceEpoch}',
+      name: nome,
+      size: size,
+      opacity: opacity,
+      custom: true,
+    );
+    kPennelliUtente.add(b);
+    app.settings.save();
+    selectBrush(b);
+  }
+
+  void rinominaPennello(BrushPreset b, String nome) {
+    final i = kPennelliUtente.indexWhere((x) => x.id == b.id);
+    if (i < 0) return;
+    kPennelliUtente[i] = kPennelliUtente[i].copyWith(name: nome);
+    if (brush.id == b.id) brush = kPennelliUtente[i];
+    if (lastOfCategory[b.category]?.id == b.id) lastOfCategory[b.category] = kPennelliUtente[i];
+    app.settings.save();
+    notifyListeners();
+  }
+
+  void eliminaPennello(BrushPreset b) {
+    kPennelliUtente.removeWhere((x) => x.id == b.id);
+    app.settings.brushTweaks.remove(b.id);
+    if (lastOfCategory[b.category]?.id == b.id) lastOfCategory.remove(b.category);
+    if (brush.id == b.id) selectBrush(brushesOf(b.category).first);
+    app.settings.save();
+    notifyListeners();
   }
 
   void resetTweaks() {
