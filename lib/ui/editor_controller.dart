@@ -471,6 +471,8 @@ class EditorController extends ChangeNotifier {
         _beginStroke(d, p, invertedPen: invertedPen);
         break;
       case EditorTool.fill:
+        fillDragStart = d;
+        fillDragEnd = null;
         break;
       case EditorTool.picker:
         pickAt(d);
@@ -526,6 +528,10 @@ class EditorController extends ChangeNotifier {
         _moveStroke(d, p);
         break;
       case EditorTool.fill:
+        if (fillDragStart != null && fillStyle == FillStyle.gradient && (d - fillDragStart!).distance * scale > 10) {
+          fillDragEnd = d;
+          repaint.ping();
+        }
         break;
       case EditorTool.picker:
         break;
@@ -573,7 +579,16 @@ class EditorController extends ChangeNotifier {
         _endStroke(d, tap: tap);
         break;
       case EditorTool.fill:
-        fillAt(d);
+        final st = fillDragStart, en = fillDragEnd;
+        fillDragStart = null;
+        fillDragEnd = null;
+        if (st != null && en != null) {
+          // sfumatura trascinata: la zona è quella dove si è cominciato
+          fillAt(st, gradTo: en);
+        } else {
+          fillAt(d);
+        }
+        repaint.ping();
         break;
       case EditorTool.picker:
         pickAt(d);
@@ -633,6 +648,8 @@ class EditorController extends ChangeNotifier {
 
   void cancelInput() {
     current = null;
+    fillDragStart = null;
+    fillDragEnd = null;
     selPath = null;
     _drag = null;
     _shapeStart = null;
@@ -641,7 +658,39 @@ class EditorController extends ChangeNotifier {
     repaint.ping();
   }
 
-  Future<void> fillAt(Offset d, {BrushPreset? asBrush}) async {
+  // --- Sfumatura del secchiello
+
+  TipoSfumatura sfTipo = TipoSfumatura.radiale;
+
+  /// 0 toni del colore, 1 verso il bianco, 2 verso il trasparente, 3 colori scelti.
+  int sfModo = 0;
+  List<Color> sfColori = [const Color(0xFFE76F51), const Color(0xFFF4A261), const Color(0xFF2A9D8F)];
+
+  /// Trascinamento del secchiello (direzione della sfumatura).
+  Offset? fillDragStart, fillDragEnd;
+
+  void setSfumatura({TipoSfumatura? tipo, int? modo, List<Color>? colori}) {
+    if (tipo != null) sfTipo = tipo;
+    if (modo != null) sfModo = modo;
+    if (colori != null) sfColori = colori;
+    notifyListeners();
+  }
+
+  List<Color>? coloriSfumatura() {
+    final hsl = HSLColor.fromColor(color);
+    return switch (sfModo) {
+      0 => [
+          hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor(),
+          color,
+          hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor(),
+        ],
+      1 => [color, const Color(0xFFFFFFFF)],
+      2 => [color, color.withValues(alpha: 0)],
+      _ => sfColori,
+    };
+  }
+
+  Future<void> fillAt(Offset d, {BrushPreset? asBrush, Offset? gradTo}) async {
     final st = app.settings;
     busy = true;
     notifyListeners();
@@ -673,6 +722,9 @@ class EditorController extends ChangeNotifier {
         origin: d,
         blend: b?.blend ?? BlendMode.srcOver,
         pattern: style == FillStyle.pattern ? PatternLibrary.instance.paint(patternSpec, color) : null,
+        gradColors: style == FillStyle.gradient ? coloriSfumatura() : null,
+        gradTipo: style == FillStyle.linear ? TipoSfumatura.lineare : sfTipo,
+        gradTo: gradTo,
       );
       doc.commit(op, app.textures, _afterCommit);
       repaint.ping();

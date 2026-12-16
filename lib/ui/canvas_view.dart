@@ -334,6 +334,7 @@ class CanvasPainter extends CustomPainter {
     canvas.save();
     c.applyView(canvas);
     _paintSelection(canvas);
+    _paintFillDrag(canvas);
     canvas.restore();
     if (c.tool == EditorTool.spiro && c.spiroGuideVisible) _paintSpiro(canvas);
     _paintCursor(canvas);
@@ -356,6 +357,35 @@ class CanvasPainter extends CustomPainter {
       for (var d = 0.0; d < m.length; d += 12 * w) {
         canvas.drawPath(m.extractPath(d, math.min(d + 7 * w, m.length)), dash);
       }
+    }
+  }
+
+  void _paintFillDrag(Canvas canvas) {
+    final a = c.fillDragStart, b = c.fillDragEnd;
+    if (a == null || b == null) return;
+    final w = 1 / c.scale;
+    final cols = c.coloriSfumatura() ?? [c.color];
+    final line = Paint()
+      ..strokeWidth = 3 * w
+      ..strokeCap = StrokeCap.round
+      ..shader = shaderSfumatura(TipoSfumatura.lineare, a, b, cols);
+    canvas.drawLine(a, b, Paint()
+      ..strokeWidth = 6 * w
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xCCFFFFFF));
+    canvas.drawLine(a, b, line);
+    for (final (p, col) in [(a, cols.first), (b, cols.last)]) {
+      canvas.drawCircle(p, 9 * w, Paint()..color = const Color(0xFFFFFFFF));
+      canvas.drawCircle(p, 6.5 * w, Paint()..color = col.withValues(alpha: 1));
+    }
+    if (c.sfTipo == TipoSfumatura.radiale || c.sfTipo == TipoSfumatura.conica) {
+      canvas.drawCircle(
+          a,
+          (b - a).distance,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5 * w
+            ..color = const Color(0x992E6FE0));
     }
   }
 

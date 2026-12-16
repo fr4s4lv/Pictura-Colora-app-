@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 import 'dart:ui' as ui;
 
@@ -505,6 +506,48 @@ SprayState _spray(Canvas c, Stroke s, Color color,
 
 enum FillStyle { solid, texture, gradient, linear, pattern }
 
+/// Forma della sfumatura del secchiello.
+enum TipoSfumatura {
+  lineare('Lineare'),
+  radiale('Radiale'),
+  conica('Conica'),
+  riflessa('Riflessa');
+
+  final String label;
+  const TipoSfumatura(this.label);
+}
+
+/// Shader della sfumatura da [from] a [to] con i colori dati (distribuiti in modo uniforme).
+Shader shaderSfumatura(TipoSfumatura t, Offset from, Offset to, List<Color> colors) {
+  final cols = colors.length >= 2 ? colors : [colors.first, colors.first];
+  final stops = [for (var i = 0; i < cols.length; i++) i / (cols.length - 1)];
+  final len = math.max(1.0, (to - from).distance);
+  switch (t) {
+    case TipoSfumatura.lineare:
+      return ui.Gradient.linear(from, to, cols, stops);
+    case TipoSfumatura.riflessa:
+      final back = from - (to - from);
+      final rc = [...cols.reversed, ...cols.skip(1)];
+      final rs = [for (var i = 0; i < rc.length; i++) i / (rc.length - 1)];
+      return ui.Gradient.linear(back, to, rc, rs);
+    case TipoSfumatura.radiale:
+      return ui.Gradient.radial(from, len, cols, stops);
+    case TipoSfumatura.conica:
+      final a = math.atan2(to.dy - from.dy, to.dx - from.dx);
+      final co = math.cos(a), si = math.sin(a);
+      // rotazione attorno al centro, per far partire il giro nella direzione trascinata
+      final m = Float64List.fromList([
+        co, si, 0, 0, //
+        -si, co, 0, 0, //
+        0, 0, 1, 0, //
+        from.dx - co * from.dx + si * from.dy, from.dy - si * from.dx - co * from.dy, 0, 1,
+      ]);
+      final cc = [...cols, cols.first];
+      final cs = [for (var i = 0; i < cc.length; i++) i / (cc.length - 1)];
+      return ui.Gradient.sweep(from, cc, cs, TileMode.clamp, 0, 2 * math.pi, m);
+  }
+}
+
 abstract class PaintOp {
   Future<void> get ready;
   bool get isNoop;
@@ -541,7 +584,15 @@ class FillOp extends PaintOp {
   /// Motivo (per FillStyle.pattern).
   final Paint? pattern;
 
+  /// Sfumatura scelta: colori, forma e direzione (se trascinata).
+  final List<Color>? gradColors;
+  final TipoSfumatura gradTipo;
+  final Offset? gradTo;
+
   FillOp({
+    this.gradColors,
+    this.gradTipo = TipoSfumatura.radiale,
+    this.gradTo,
     required this.region,
     required this.color,
     required this.opacity,
@@ -571,11 +622,22 @@ class FillOp extends PaintOp {
     final dark = hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor();
     switch (style) {
       case FillStyle.gradient:
-        double radius = 1;
-        for (final corner in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
-          radius = math.max(radius, (corner - origin).distance);
+        final cols = gradColors ?? [light, color, dark];
+        Offset from = origin, to;
+        if (gradTo != null) {
+          to = gradTo!;
+        } else if (gradTipo == TipoSfumatura.lineare || gradTipo == TipoSfumatura.riflessa) {
+          // senza trascinare: dall'alto in basso della zona (riflessa: dal centro)
+          from = gradTipo == TipoSfumatura.riflessa ? r.center : r.topCenter;
+          to = r.bottomCenter;
+        } else {
+          double radius = 1;
+          for (final corner in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
+            radius = math.max(radius, (corner - origin).distance);
+          }
+          to = origin + Offset(radius, 0);
         }
-        c.drawRect(r, Paint()..shader = ui.Gradient.radial(origin, radius, [light, color, dark], [0.0, 0.5, 1.0]));
+        c.drawRect(r, Paint()..shader = shaderSfumatura(gradTipo, from, to, cols));
         break;
       case FillStyle.linear:
         c.drawRect(r, Paint()..shader = ui.Gradient.linear(r.topCenter, r.bottomCenter, [light, color, dark], [0.0, 0.5, 1.0]));

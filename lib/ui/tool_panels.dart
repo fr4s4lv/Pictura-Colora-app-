@@ -861,11 +861,11 @@ class FillPopover extends StatelessWidget {
                 Row(children: [
                   styleTile(FillStyle.solid, 'Pieno'),
                   styleTile(FillStyle.texture, 'Con grana'),
-                  styleTile(FillStyle.gradient, 'Radiale'),
-                  styleTile(FillStyle.linear, 'Lineare'),
+                  styleTile(FillStyle.gradient, 'Sfumatura'),
                   styleTile(FillStyle.pattern, 'Motivo'),
                 ]),
                 if (ctrl.fillStyle == FillStyle.pattern) PatternPicker(ctrl: ctrl),
+                if (ctrl.fillStyle == FillStyle.gradient) _SfumaturaOptions(ctrl: ctrl),
                 if (ctrl.fillStyle != FillStyle.solid && ctrl.fillStyle != FillStyle.pattern) ...[
                   const SizedBox(height: 10),
                   Text('GRANA', style: Studio.label),
@@ -1012,8 +1012,7 @@ class _FillSample extends CustomPainter {
         canvas.drawRect(
             r,
             Paint()
-              ..shader = RadialGradient(center: const Alignment(-0.4, -0.5), radius: 1.1, colors: [light, color, dark])
-                  .createShader(r));
+              ..shader = LinearGradient(colors: [light, color, dark, const Color(0xFF2A9D8F)]).createShader(r));
         break;
       case FillStyle.linear:
         canvas.drawRect(
@@ -1537,4 +1536,85 @@ class PatternSwatchPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant PatternSwatchPainter old) =>
       old.id != id || old.color != color || old.second != second || old.angle != angle;
+}
+
+
+/// Opzioni della sfumatura: forma, colori e come si traccia.
+class _SfumaturaOptions extends StatelessWidget {
+  final EditorController ctrl;
+  const _SfumaturaOptions({required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final cols = ctrl.coloriSfumatura() ?? [ctrl.color];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 10),
+      Text('FORMA', style: Studio.label),
+      const SizedBox(height: 6),
+      Wrap(spacing: 5, runSpacing: 5, children: [
+        for (final t in TipoSfumatura.values)
+          _SmallChip(label: t.label, selected: ctrl.sfTipo == t, onTap: () => ctrl.setSfumatura(tipo: t)),
+      ]),
+      const SizedBox(height: 10),
+      Text('COLORI', style: Studio.label),
+      const SizedBox(height: 6),
+      Wrap(spacing: 5, runSpacing: 5, children: [
+        _SmallChip(label: 'Toni del colore', selected: ctrl.sfModo == 0, onTap: () => ctrl.setSfumatura(modo: 0)),
+        _SmallChip(label: 'Verso il bianco', selected: ctrl.sfModo == 1, onTap: () => ctrl.setSfumatura(modo: 1)),
+        _SmallChip(label: 'Verso il trasparente', selected: ctrl.sfModo == 2, onTap: () => ctrl.setSfumatura(modo: 2)),
+        _SmallChip(label: 'Colori scelti', selected: ctrl.sfModo == 3, onTap: () => ctrl.setSfumatura(modo: 3)),
+      ]),
+      const SizedBox(height: 8),
+      Container(
+        height: 22,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Studio.line),
+          gradient: LinearGradient(colors: cols.length >= 2 ? cols : [cols.first, cols.first]),
+        ),
+      ),
+      if (ctrl.sfModo == 3) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          for (var i = 0; i < ctrl.sfColori.length; i++)
+            GestureDetector(
+              onTap: () => showColorSheet(context, ctrl.sfColori[i], ctrl.recent, ctrl.app.settings, (c) {
+                final l = List<Color>.of(ctrl.sfColori);
+                l[i] = c;
+                ctrl.setSfumatura(colori: l);
+              }),
+              onLongPress: ctrl.sfColori.length > 2
+                  ? () => ctrl.setSfumatura(colori: List<Color>.of(ctrl.sfColori)..removeAt(i))
+                  : null,
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(color: ctrl.sfColori[i], shape: BoxShape.circle, border: Border.all(color: Studio.line, width: 1.5)),
+              ),
+            ),
+          if (ctrl.sfColori.length < 6)
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => ctrl.setSfumatura(colori: [...ctrl.sfColori, ctrl.color]),
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Studio.line, width: 1.5)),
+                child: Icon(Icons.add_rounded, size: 18, color: Studio.textDim),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Inverti l\'ordine',
+            icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+            onPressed: () => ctrl.setSfumatura(colori: ctrl.sfColori.reversed.toList()),
+          ),
+        ]),
+        Text('Toccare un colore per cambiarlo, tenerlo premuto per toglierlo; «+» aggiunge il colore attivo.',
+            style: TextStyle(color: Studio.textDim, fontSize: 11.5)),
+      ],
+      const SizedBox(height: 6),
+      Text('Toccare una zona per riempirla; oppure trascinare dentro la zona per decidere direzione e lunghezza della sfumatura.',
+          style: TextStyle(color: Studio.textDim, fontSize: 11.5)),
+    ]);
+  }
 }

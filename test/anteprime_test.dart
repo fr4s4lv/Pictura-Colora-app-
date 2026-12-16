@@ -516,6 +516,35 @@ void main() {
     await t.pump();
     await _shot(t, '58_vista_raddrizzata');
 
+    // Secchiello sfumato, trascinato
+    await t.tap(find.byTooltip('Secchiello'));
+    await t.pumpAndSettle();
+    if (find.text('Sfumatura').evaluate().isEmpty) {
+      await t.tap(find.byTooltip('Secchiello'));
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.text('Sfumatura'));
+    await t.pump();
+    await t.tap(find.text('Colori scelti'));
+    await t.pump();
+    await t.tap(find.text('Lineare'));
+    await t.pump();
+    await _shot(t, '59_sfumatura_opzioni');
+    {
+      final g = await t.startGesture(const Offset(300, 120));
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(Offset(300 + i * 60.0, 120 + i * 20.0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await _shot(t, '60_sfumatura_traccia');
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+      await t.pump();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+      await _shot(t, '61_sfumatura_fatta');
+    }
+
     // Selezione e trasforma: la stella sollevata, spostata e ruotata
     await t.tap(find.byTooltip('Selezione e trasforma'));
     await t.pumpAndSettle();
