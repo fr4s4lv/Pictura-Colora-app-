@@ -70,12 +70,15 @@ String vectorizeToSvg(VectorizeJob j) {
   if (trasparenti == n) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="$outW" height="$outH" viewBox="0 0 $w $h"/>';
   }
-  final pal = _kMedie(px, n, trasparente, k);
+  final centri = <double>[];
+  final pal = _kMedie(px, n, trasparente, k, centri);
   final lut = Int16List(32768);
+  final tmp = Float64List(3);
   for (var r = 0; r < 32; r++) {
     for (var g = 0; g < 32; g++) {
       for (var b = 0; b < 32; b++) {
-        lut[(r << 10) | (g << 5) | b] = _vicino(pal, r * 8 + 4.0, g * 8 + 4.0, b * 8 + 4.0);
+        _oklab(r * 8 + 4, g * 8 + 4, b * 8 + 4, tmp, 0);
+        lut[(r << 10) | (g << 5) | b] = _vicino(centri, tmp, 0);
       }
     }
   }
@@ -164,40 +167,65 @@ Uint8List _sfoca(Uint8List src, int w, int h) {
   return out;
 }
 
-// pesi percettivi (rosso e blu contano meno del verde)
-const _wr = 0.85, _wg = 1.0, _wb = 0.6;
+// ---------------------------------------------------------------------------
+// Colori: le distanze si misurano in OKLab (lo spazio dei colori «come li vede l'occhio»),
+// con il peso della tinta raddoppiato: così i verdi delle mele non finiscono nei beige.
 
-/// Palette con k-means++: restituisce [r0,g0,b0, r1,g1,b1, …].
-List<double> _kMedie(Uint8List px, int n, Uint8List trasparente, int k) {
+final Float64List _lineare = Float64List.fromList([
+  for (var i = 0; i < 256; i++)
+    i / 255 <= 0.04045 ? i / 255 / 12.92 : math.pow((i / 255 + 0.055) / 1.055, 2.4).toDouble()
+]);
+
+const _pesoTinta = 2.0;
+
+/// OKLab (con la tinta pesata) di un colore sRGB 0-255, scritto in [out] a partire da [o].
+void _oklab(int r, int g, int b, Float64List out, int o) {
+  final lr = _lineare[r], lg = _lineare[g], lb = _lineare[b];
+  final l = _cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  final m = _cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  final s = _cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  out[o] = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  out[o + 1] = (1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * _pesoTinta;
+  out[o + 2] = (0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s) * _pesoTinta;
+}
+
+double _cbrt(double v) => v <= 0 ? 0 : math.pow(v, 1 / 3).toDouble();
+
+/// Palette con k-means++ in OKLab: restituisce i colori medi in sRGB [r0,g0,b0, …]
+/// e, in [centri], i centri in OKLab per assegnare i pixel.
+List<double> _kMedie(Uint8List px, int n, Uint8List trasparente, int k, List<double> centri) {
   final rnd = math.Random(7);
   final camp = <int>[];
-  final passo = math.max(1, n ~/ 30000);
+  final passo = math.max(1, n ~/ 40000);
   for (var i = rnd.nextInt(passo); i < n; i += passo) {
     if (trasparente[i] == 0) camp.add(i);
   }
   final m = camp.length;
-  final sr = Float64List(m), sg = Float64List(m), sbl = Float64List(m);
+  final lab = Float64List(m * 3);
   for (var s = 0; s < m; s++) {
     final o = camp[s] * 4;
-    sr[s] = px[o] * _wr;
-    sg[s] = px[o + 1] * _wg;
-    sbl[s] = px[o + 2] * _wb;
+    _oklab(px[o], px[o + 1], px[o + 2], lab, s * 3);
   }
-  final cr = <double>[], cg = <double>[], cb = <double>[];
+  double d2(int s, List<double> c, int ci) {
+    final a = lab[s * 3] - c[ci * 3], b = lab[s * 3 + 1] - c[ci * 3 + 1], e = lab[s * 3 + 2] - c[ci * 3 + 2];
+    return a * a + b * b + e * e;
+  }
+
+  final cen = <double>[];
   final dist = Float64List(m)..fillRange(0, m, double.infinity);
   var scelto = rnd.nextInt(m);
   for (var c = 0; c < k; c++) {
-    cr.add(sr[scelto]);
-    cg.add(sg[scelto]);
-    cb.add(sbl[scelto]);
+    cen
+      ..add(lab[scelto * 3])
+      ..add(lab[scelto * 3 + 1])
+      ..add(lab[scelto * 3 + 2]);
     var tot = 0.0;
     for (var s = 0; s < m; s++) {
-      final dr = sr[s] - cr[c], dg = sg[s] - cg[c], db = sbl[s] - cb[c];
-      final d = dr * dr + dg * dg + db * db;
+      final d = d2(s, cen, c);
       if (d < dist[s]) dist[s] = d;
       tot += dist[s];
     }
-    if (tot <= 0) break;
+    if (tot <= 1e-12) break;
     var t = rnd.nextDouble() * tot;
     scelto = m - 1;
     for (var s = 0; s < m; s++) {
@@ -208,17 +236,17 @@ List<double> _kMedie(Uint8List px, int n, Uint8List trasparente, int k) {
       }
     }
   }
-  final kk = cr.length;
-  final assegna = Int32List(m);
-  for (var it = 0; it < 12; it++) {
-    final ar = Float64List(kk), ag = Float64List(kk), ab = Float64List(kk), an = Int32List(kk);
+  final kk = cen.length ~/ 3;
+  final assegna = Int32List(m)..fillRange(0, m, -1);
+  var rgb = Float64List(kk * 3);
+  for (var it = 0; it < 14; it++) {
+    final somma = Float64List(kk * 3), sommaRgb = Float64List(kk * 3), conta = Int32List(kk);
     var cambiati = 0;
     for (var s = 0; s < m; s++) {
       var best = 0;
       var bd = double.infinity;
       for (var c = 0; c < kk; c++) {
-        final dr = sr[s] - cr[c], dg = sg[s] - cg[c], db = sbl[s] - cb[c];
-        final d = dr * dr + dg * dg + db * db;
+        final d = d2(s, cen, c);
         if (d < bd) {
           bd = d;
           best = c;
@@ -226,35 +254,37 @@ List<double> _kMedie(Uint8List px, int n, Uint8List trasparente, int k) {
       }
       if (assegna[s] != best) cambiati++;
       assegna[s] = best;
-      ar[best] += sr[s];
-      ag[best] += sg[s];
-      ab[best] += sbl[s];
-      an[best]++;
+      somma[best * 3] += lab[s * 3];
+      somma[best * 3 + 1] += lab[s * 3 + 1];
+      somma[best * 3 + 2] += lab[s * 3 + 2];
+      final o = camp[s] * 4;
+      sommaRgb[best * 3] += px[o];
+      sommaRgb[best * 3 + 1] += px[o + 1];
+      sommaRgb[best * 3 + 2] += px[o + 2];
+      conta[best]++;
     }
     for (var c = 0; c < kk; c++) {
-      if (an[c] > 0) {
-        cr[c] = ar[c] / an[c];
-        cg[c] = ag[c] / an[c];
-        cb[c] = ab[c] / an[c];
+      if (conta[c] == 0) continue;
+      for (var ch = 0; ch < 3; ch++) {
+        cen[c * 3 + ch] = somma[c * 3 + ch] / conta[c];
+        rgb[c * 3 + ch] = sommaRgb[c * 3 + ch] / conta[c];
       }
     }
     if (it > 2 && cambiati < m ~/ 500) break;
   }
-  return [
-    for (var c = 0; c < kk; c++) ...[
-      (cr[c] / _wr).clamp(0, 255).toDouble(),
-      (cg[c] / _wg).clamp(0, 255).toDouble(),
-      (cb[c] / _wb).clamp(0, 255).toDouble(),
-    ]
-  ];
+  centri
+    ..clear()
+    ..addAll(cen);
+  return rgb;
 }
 
-int _vicino(List<double> pal, double r, double g, double b) {
+/// Indice del centro più vicino al colore (OKLab già calcolato in [lab] da [o]).
+int _vicino(List<double> centri, Float64List lab, int o) {
   var best = 0;
   var bd = double.infinity;
-  for (var c = 0; c < pal.length ~/ 3; c++) {
-    final dr = (r - pal[c * 3]) * _wr, dg = (g - pal[c * 3 + 1]) * _wg, db = (b - pal[c * 3 + 2]) * _wb;
-    final d = dr * dr + dg * dg + db * db;
+  for (var c = 0; c < centri.length ~/ 3; c++) {
+    final a = lab[o] - centri[c * 3], b = lab[o + 1] - centri[c * 3 + 1], e = lab[o + 2] - centri[c * 3 + 2];
+    final d = a * a + b * b + e * e;
     if (d < bd) {
       bd = d;
       best = c;
