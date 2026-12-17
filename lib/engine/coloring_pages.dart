@@ -23,7 +23,7 @@ class ColoringPage {
 
 void _nessunDisegno(Canvas c, Size s) {}
 
-const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Cuccioli e animali', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -190,6 +190,26 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage.immagine('Prato di fiori sorridenti', 1660, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_38'),
   ColoringPage.immagine('Vaso di fiori', 1608, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_39'),
   ColoringPage.immagine('Giardino con l\'annaffiatoio', 1714, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_40'),
+  ColoringPage.immagine('Amici della savana', 2048, 1506, 'Cuccioli e animali', 'assets/teneri/animali_01'),
+  ColoringPage.immagine('Tigre con i cuccioli', 2048, 1526, 'Cuccioli e animali', 'assets/teneri/animali_02'),
+  ColoringPage.immagine('Orsetti nel bosco', 2048, 1511, 'Cuccioli e animali', 'assets/teneri/animali_03'),
+  ColoringPage.immagine('Orsa polare con i cuccioli', 2048, 1477, 'Cuccioli e animali', 'assets/teneri/animali_04'),
+  ColoringPage.immagine('Scimmietta tra le liane', 1569, 2048, 'Cuccioli e animali', 'assets/teneri/animali_05'),
+  ColoringPage.immagine('Elefantino', 1858, 2048, 'Cuccioli e animali', 'assets/teneri/animali_06'),
+  ColoringPage.immagine('Giraffina', 1834, 2048, 'Cuccioli e animali', 'assets/teneri/animali_07'),
+  ColoringPage.immagine('Leoncino', 1710, 2048, 'Cuccioli e animali', 'assets/teneri/animali_08'),
+  ColoringPage.immagine('Cagnolino con il fiocco', 2043, 2048, 'Cuccioli e animali', 'assets/teneri/animali_09'),
+  ColoringPage.immagine('Gattino con il gomitolo', 2048, 1983, 'Cuccioli e animali', 'assets/teneri/animali_10'),
+  ColoringPage.immagine('Criceti e ruota', 2048, 1875, 'Cuccioli e animali', 'assets/teneri/animali_11'),
+  ColoringPage.immagine('Pappagallino canterino', 1900, 2048, 'Cuccioli e animali', 'assets/teneri/animali_12'),
+  ColoringPage.immagine('Gattini e topolino', 2048, 1299, 'Cuccioli e animali', 'assets/teneri/animali_13'),
+  ColoringPage.immagine('Cuccioli di cane', 2048, 1275, 'Cuccioli e animali', 'assets/teneri/animali_14'),
+  ColoringPage.immagine('Pesci rossi nella boccia', 2048, 1891, 'Cuccioli e animali', 'assets/teneri/animali_15'),
+  ColoringPage.immagine('Uccellino sul trespolo', 1983, 2048, 'Cuccioli e animali', 'assets/teneri/animali_16'),
+  ColoringPage.immagine('Cucciolo con la palla', 2019, 2048, 'Cuccioli e animali', 'assets/teneri/animali_17'),
+  ColoringPage.immagine('Micio e gomitolo', 2048, 2036, 'Cuccioli e animali', 'assets/teneri/animali_18'),
+  ColoringPage.immagine('Coniglietto con la carota', 1978, 2048, 'Cuccioli e animali', 'assets/teneri/animali_19'),
+  ColoringPage.immagine('Volpe addormentata', 1893, 2048, 'Cuccioli e animali', 'assets/teneri/animali_20'),
 ];
 
 Paint _ink(double w) => Paint()
