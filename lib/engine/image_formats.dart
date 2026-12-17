@@ -29,7 +29,7 @@ enum FormatoImmagine {
   pdfA3('PDF (A3)', 'pdf', 'application/pdf', 'Pagina A3 pronta da stampare.'),
   svg('SVG (immagine)', 'svg', 'image/svg+xml', 'SVG che contiene l\'immagine così com\'è: si apre ovunque, ma non è vettoriale.'),
   svgVettoriale('SVG vettoriale', 'svg', 'image/svg+xml',
-      'Ricalca le zone di colore in forme vettoriali: si ingrandisce senza sgranare. Ideale per disegni a tinte piatte e linee.'),
+      'Ricalca le zone di colore in forme vettoriali: si ingrandisce senza sgranare. Per disegni, loghi e illustrazioni; non adatto alle foto.'),
   psd('Photoshop (PSD)', 'psd', 'image/vnd.adobe.photoshop',
       'Con tutti i livelli (anche carta e linee), opacità e fusioni: si apre con Photoshop, Procreate, Krita, GIMP, Affinity.'),
   ora('OpenRaster (ORA)', 'ora', 'image/openraster', 'Con tutti i livelli: formato aperto di Krita, GIMP e MyPaint.');

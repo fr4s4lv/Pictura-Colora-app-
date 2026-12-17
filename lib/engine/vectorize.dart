@@ -4,10 +4,7 @@ import 'dart:typed_data';
 /// Tipo di immagine da ricalcare: decide colori, pulizia e precisione predefiniti.
 enum ProfiloVettoriale {
   disegno('Disegno o logo', 'Tinte piatte e contorni netti: loghi, fumetti, disegni da colorare.', 8, 0.7),
-  illustrazione('Illustrazione', 'Disegni colorati con sfumature semplici.', 16, 0.6),
-  foto('Foto (effetto poster)', 'Fotografie e dipinti semplificati a macchie di colore, come un manifesto.', 32, 0.6),
-  fotoFedele('Foto fedele', 'Foto e modelli riprodotti il più possibile uguali: tanti colori e dettagli fini, file più pesanti.',
-      64, 0.8);
+  illustrazione('Illustrazione', 'Disegni colorati con sfumature semplici.', 16, 0.6);
 
   final String label, hint;
   final int colori;
@@ -21,8 +18,6 @@ int latoDiLavoro(ProfiloVettoriale p, double dettaglio, int w, int h) {
   final base = switch (p) {
     ProfiloVettoriale.disegno => 2400,
     ProfiloVettoriale.illustrazione => 2000,
-    ProfiloVettoriale.foto => 1600,
-    ProfiloVettoriale.fotoFedele => 1800,
   };
   final lato = math.max(w, h);
   final massimo = (base * (0.55 + 0.75 * dettaglio)).round();
@@ -69,12 +64,11 @@ String vectorizeToSvg(VectorizeJob j) {
     j.avanzamento!(v.clamp(0.0, 1.0));
   }
 
-  final foto = j.profilo == ProfiloVettoriale.foto || j.profilo == ProfiloVettoriale.fotoFedele;
-  final px = foto ? _sfoca(j.rgba, w, h) : j.rgba;
+  final px = j.rgba;
   avanza(0.02);
 
   // --- 1. colori: k-medie (k-means++) su un campione, poi tabella 32×32×32
-  final k = j.colors.clamp(2, 128);
+  final k = j.colors.clamp(2, 64);
   final trasparente = Uint8List(n);
   var trasparenti = 0;
   for (var i = 0; i < n; i++) {
@@ -114,8 +108,6 @@ String vectorizeToSvg(VectorizeJob j) {
   final areaBase = switch (j.profilo) {
     ProfiloVettoriale.disegno => 6.0,
     ProfiloVettoriale.illustrazione => 10.0,
-    ProfiloVettoriale.foto => 16.0,
-    ProfiloVettoriale.fotoFedele => 2.5,
   };
   final minArea = math.max(2, (areaBase * (1.4 - detail) * scala * scala).round());
   _togliBriciole(lab, w, h, pal.length ~/ 3, minArea);
@@ -169,27 +161,6 @@ String vectorizeToSvg(VectorizeJob j) {
   sb.write('</svg>\n');
   avanza(1);
   return sb.toString();
-}
-
-/// Leggera sfocatura 3×3 (per le foto: toglie la grana senza perdere i contorni principali).
-Uint8List _sfoca(Uint8List src, int w, int h) {
-  final out = Uint8List.fromList(src);
-  for (var y = 1; y < h - 1; y++) {
-    for (var x = 1; x < w - 1; x++) {
-      final o = (y * w + x) * 4;
-      for (var ch = 0; ch < 3; ch++) {
-        final c = o + ch;
-        final s = src[c] * 4 +
-            (src[c - 4] + src[c + 4] + src[c - w * 4] + src[c + w * 4]) * 2 +
-            src[c - w * 4 - 4] +
-            src[c - w * 4 + 4] +
-            src[c + w * 4 - 4] +
-            src[c + w * 4 + 4];
-        out[c] = (s + 8) >> 4;
-      }
-    }
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------

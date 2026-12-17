@@ -250,7 +250,7 @@ class OpzioniUscitaPanel extends StatelessWidget {
         const SizedBox(height: 6),
         Row(children: [
           Text('Colori', style: Studio.body),
-          Expanded(child: Slider(value: colori.toDouble().clamp(2, 128), min: 2, max: 128, divisions: 126, onChanged: (v) => onColori(v.round()))),
+          Expanded(child: Slider(value: colori.toDouble().clamp(2, 64), min: 2, max: 64, divisions: 62, onChanged: (v) => onColori(v.round()))),
           SizedBox(width: 44, child: Text('$colori', textAlign: TextAlign.right, style: Studio.body)),
         ]),
         Row(children: [
@@ -258,7 +258,8 @@ class OpzioniUscitaPanel extends StatelessWidget {
           Expanded(child: Slider(value: dettaglio, onChanged: onDettaglio)),
           SizedBox(width: 44, child: Text('${(dettaglio * 100).round()} %', textAlign: TextAlign.right, style: Studio.body)),
         ]),
-        Text('Pochi colori e poco dettaglio danno file leggeri e forme pulite; tanti colori si avvicinano all\'originale.',
+        Text('Pochi colori e poco dettaglio danno file leggeri e forme pulite; tanti colori si avvicinano all\'originale. '
+            'Il ricalco è pensato per disegni, loghi e illustrazioni: per le foto conviene «SVG (immagine)», che contiene la foto identica.',
             style: TextStyle(color: Studio.textDim, fontSize: 12)),
         if (onAnteprima != null) ...[
           const SizedBox(height: 8),
