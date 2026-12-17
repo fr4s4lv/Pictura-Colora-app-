@@ -715,7 +715,7 @@ void main() {
     }
 
     // SVG vettoriale: ricalco e riapertura (andata e ritorno)
-    ui.Image? originale, riletta;
+    ui.Image? originale, riletta, fotoOriginale, fotoRicalco;
     String info = '';
     await t.runAsync(() async {
       // un foglio semplice a tinte piatte, come quelli per cui è pensato l'SVG vettoriale
@@ -737,6 +737,12 @@ void main() {
       originale = await provaDoc.compositeImage();
       final svg = await codificaImmagine(originale!,
           const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 8, dettaglio: 0.7, profilo: ProfiloVettoriale.disegno));
+      // foto: un dipinto del corso, ricalcato con il profilo «Foto»
+      final quadro = await leggiPixel(File('assets/pittura/cezanne_mele.jpg').readAsBytesSync());
+      final fotoSvg = await codificaPixel(quadro, const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 64, dettaglio: 0.8, profilo: ProfiloVettoriale.fotoFedele), avanzamento: (_) {});
+      fotoOriginale = await immagineDaPixel(quadro);
+      fotoRicalco = await apriImmagine(fotoSvg, latoSvg: 1400);
+      debugPrint('SVG foto: ${fotoSvg.length ~/ 1024} kB');
       riletta = await apriImmagine(svg, latoSvg: 700);
       final tif = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.tiff));
       final bmp = await codificaImmagine(originale!, const OpzioniUscita(FormatoImmagine.bmp));
@@ -777,6 +783,16 @@ void main() {
     )));
     await t.pump();
     await _shot(t, '55_svg_vettoriale');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('svgfoto'),
+      color: Colors.white,
+      child: Row(children: [
+        Expanded(child: RawImage(image: fotoOriginale, fit: BoxFit.contain)),
+        Expanded(child: RawImage(image: fotoRicalco, fit: BoxFit.contain)),
+      ]),
+    )));
+    await t.pump();
+    await _shot(t, '71_svg_foto');
     await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('forme2'), app: app, doc: spiroDoc)));
     await t.pump();
 
