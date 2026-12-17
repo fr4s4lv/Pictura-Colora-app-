@@ -23,7 +23,7 @@ class ColoringPage {
 
 void _nessunDisegno(Canvas c, Size s) {}
 
-const kColoringCategories = ['Inverno e neve', 'Mare', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -85,7 +85,7 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage('Uova di Pasqua', 2048, 1448, _easterEggs, 'Stagioni e feste'),
   ColoringPage('Gelati d\'estate', 2048, 1800, _iceCreams, 'Stagioni e feste'),
   ColoringPage('Zucche', 2048, 1448, _pumpkins, 'Stagioni e feste'),
-  // Inverno e neve, Mare: disegni preparati come immagini
+  // Inverno e neve, Mare, Natale e renne: disegni preparati come immagini
   ColoringPage.immagine('Stelle alpine nella neve', 2048, 1877, 'Inverno e neve', 'assets/teneri/neve_01'),
   ColoringPage.immagine('Stella di Natale alla finestra', 2048, 2031, 'Inverno e neve', 'assets/teneri/neve_02'),
   ColoringPage.immagine('Bucaneve e riccio', 2048, 1889, 'Inverno e neve', 'assets/teneri/neve_03'),
@@ -130,6 +130,26 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage.immagine('Polpo', 2048, 1965, 'Mare', 'assets/teneri/mare_18'),
   ColoringPage.immagine('Tartaruga marina', 2048, 1960, 'Mare', 'assets/teneri/mare_19'),
   ColoringPage.immagine('Ombrellone e pallone', 2048, 1948, 'Mare', 'assets/teneri/mare_20'),
+  ColoringPage.immagine('Babbo Natale sul tetto', 2048, 1533, 'Natale e renne', 'assets/teneri/natale_01'),
+  ColoringPage.immagine('Babbo Natale nel camino', 2048, 1511, 'Natale e renne', 'assets/teneri/natale_02'),
+  ColoringPage.immagine('Finestra addobbata', 2048, 1713, 'Natale e renne', 'assets/teneri/natale_03'),
+  ColoringPage.immagine('Slitta sotto la luna', 2048, 1489, 'Natale e renne', 'assets/teneri/natale_04'),
+  ColoringPage.immagine('Renna e slitta tra le nuvole', 2048, 1414, 'Natale e renne', 'assets/teneri/natale_05'),
+  ColoringPage.immagine('Stelle di Natale e agrifoglio', 2048, 1480, 'Natale e renne', 'assets/teneri/natale_06'),
+  ColoringPage.immagine('Addobbi di Natale', 2048, 1438, 'Natale e renne', 'assets/teneri/natale_07'),
+  ColoringPage.immagine('Pupazzo, renna e casetta', 2048, 1354, 'Natale e renne', 'assets/teneri/natale_08'),
+  ColoringPage.immagine('Babbo Natale dal camino', 2048, 1903, 'Natale e renne', 'assets/teneri/natale_09'),
+  ColoringPage.immagine('Slitta sui tetti', 2048, 1495, 'Natale e renne', 'assets/teneri/natale_10'),
+  ColoringPage.immagine('Albero con i regali e l\'orsetto', 2048, 2022, 'Natale e renne', 'assets/teneri/natale_11'),
+  ColoringPage.immagine('Buon Natale', 2048, 1433, 'Natale e renne', 'assets/teneri/natale_12'),
+  ColoringPage.immagine('Renna con la slitta', 2048, 1873, 'Natale e renne', 'assets/teneri/natale_13'),
+  ColoringPage.immagine('Babbo Natale con il sacco', 2048, 1943, 'Natale e renne', 'assets/teneri/natale_14'),
+  ColoringPage.immagine('Albero di Natale con i regali', 1582, 2048, 'Natale e renne', 'assets/teneri/natale_15'),
+  ColoringPage.immagine('Babbo Natale in slitta', 2048, 2001, 'Natale e renne', 'assets/teneri/natale_16'),
+  ColoringPage.immagine('Renna con il fiocco', 1949, 2048, 'Natale e renne', 'assets/teneri/natale_17'),
+  ColoringPage.immagine('Musetto di renna', 1807, 2048, 'Natale e renne', 'assets/teneri/natale_18'),
+  ColoringPage.immagine('Orsetto con il berretto', 2048, 1898, 'Natale e renne', 'assets/teneri/natale_19'),
+  ColoringPage.immagine('Albero di Natale addobbato', 1746, 2048, 'Natale e renne', 'assets/teneri/natale_20'),
 ];
 
 Paint _ink(double w) => Paint()
