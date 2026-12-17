@@ -23,7 +23,7 @@ class ColoringPage {
 
 void _nessunDisegno(Canvas c, Size s) {}
 
-const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -85,7 +85,7 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage('Uova di Pasqua', 2048, 1448, _easterEggs, 'Stagioni e feste'),
   ColoringPage('Gelati d\'estate', 2048, 1800, _iceCreams, 'Stagioni e feste'),
   ColoringPage('Zucche', 2048, 1448, _pumpkins, 'Stagioni e feste'),
-  // Inverno e neve, Mare, Natale e renne: disegni preparati come immagini
+  // Sezioni a immagine: Inverno e neve, Mare, Natale e renne, Fiori, natura e paesaggi
   ColoringPage.immagine('Stelle alpine nella neve', 2048, 1877, 'Inverno e neve', 'assets/teneri/neve_01'),
   ColoringPage.immagine('Stella di Natale alla finestra', 2048, 2031, 'Inverno e neve', 'assets/teneri/neve_02'),
   ColoringPage.immagine('Bucaneve e riccio', 2048, 1889, 'Inverno e neve', 'assets/teneri/neve_03'),
@@ -150,6 +150,46 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage.immagine('Musetto di renna', 1807, 2048, 'Natale e renne', 'assets/teneri/natale_18'),
   ColoringPage.immagine('Orsetto con il berretto', 2048, 1898, 'Natale e renne', 'assets/teneri/natale_19'),
   ColoringPage.immagine('Albero di Natale addobbato', 1746, 2048, 'Natale e renne', 'assets/teneri/natale_20'),
+  ColoringPage.immagine('Vulcano tra le palme', 2048, 1551, 'Fiori, natura e paesaggi', 'assets/teneri/natura_01'),
+  ColoringPage.immagine('Faro sulla scogliera', 2048, 1531, 'Fiori, natura e paesaggi', 'assets/teneri/natura_02'),
+  ColoringPage.immagine('Campagna con il mulino', 2048, 1503, 'Fiori, natura e paesaggi', 'assets/teneri/natura_03'),
+  ColoringPage.immagine('Lago sotto la luna', 2048, 1512, 'Fiori, natura e paesaggi', 'assets/teneri/natura_04'),
+  ColoringPage.immagine('Sole, nuvole e uccellini', 2048, 1497, 'Fiori, natura e paesaggi', 'assets/teneri/natura_05'),
+  ColoringPage.immagine('Rondini in primavera', 2048, 1468, 'Fiori, natura e paesaggi', 'assets/teneri/natura_06'),
+  ColoringPage.immagine('Tartarughe e cavallucci marini', 2048, 1438, 'Fiori, natura e paesaggi', 'assets/teneri/natura_07'),
+  ColoringPage.immagine('Pini sul mare', 2048, 1530, 'Fiori, natura e paesaggi', 'assets/teneri/natura_08'),
+  ColoringPage.immagine('Arcobaleno sulle colline', 2048, 1997, 'Fiori, natura e paesaggi', 'assets/teneri/natura_09'),
+  ColoringPage.immagine('Alberi in fiore', 2048, 1945, 'Fiori, natura e paesaggi', 'assets/teneri/natura_10'),
+  ColoringPage.immagine('Sentiero tra i prati', 2048, 1971, 'Fiori, natura e paesaggi', 'assets/teneri/natura_11'),
+  ColoringPage.immagine('Sentiero nel bosco', 2011, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_12'),
+  ColoringPage.immagine('Faro e barca a vela', 2048, 1484, 'Fiori, natura e paesaggi', 'assets/teneri/natura_13'),
+  ColoringPage.immagine('Baita in montagna', 2048, 1509, 'Fiori, natura e paesaggi', 'assets/teneri/natura_14'),
+  ColoringPage.immagine('Fondale con tartaruga e medusa', 2048, 1532, 'Fiori, natura e paesaggi', 'assets/teneri/natura_15'),
+  ColoringPage.immagine('Rondini in volo', 2048, 1488, 'Fiori, natura e paesaggi', 'assets/teneri/natura_16'),
+  ColoringPage.immagine('Papaveri', 1580, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_17'),
+  ColoringPage.immagine('Margherite', 1561, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_18'),
+  ColoringPage.immagine('Viole del pensiero', 1635, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_19'),
+  ColoringPage.immagine('Dalie', 1603, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_20'),
+  ColoringPage.immagine('Mazzo di fiori di primavera', 2048, 1935, 'Fiori, natura e paesaggi', 'assets/teneri/natura_21'),
+  ColoringPage.immagine('Fiori di campo', 2048, 1546, 'Fiori, natura e paesaggi', 'assets/teneri/natura_22'),
+  ColoringPage.immagine('Peonie, rose e ortensie', 2048, 1702, 'Fiori, natura e paesaggi', 'assets/teneri/natura_23'),
+  ColoringPage.immagine('Girasole e fiori d\'estate', 2048, 1703, 'Fiori, natura e paesaggi', 'assets/teneri/natura_24'),
+  ColoringPage.immagine('Cesto di uva e melograni', 2048, 1614, 'Fiori, natura e paesaggi', 'assets/teneri/natura_25'),
+  ColoringPage.immagine('Cornucopia d\'autunno', 2048, 1608, 'Fiori, natura e paesaggi', 'assets/teneri/natura_26'),
+  ColoringPage.immagine('Bosco', 2048, 1461, 'Fiori, natura e paesaggi', 'assets/teneri/natura_27'),
+  ColoringPage.immagine('Pianta in vaso', 2048, 2007, 'Fiori, natura e paesaggi', 'assets/teneri/natura_28'),
+  ColoringPage.immagine('Mazzo di rose', 2048, 1793, 'Fiori, natura e paesaggi', 'assets/teneri/natura_29'),
+  ColoringPage.immagine('Margherite al sole', 2048, 1534, 'Fiori, natura e paesaggi', 'assets/teneri/natura_30'),
+  ColoringPage.immagine('Cesto di frutta', 2048, 1541, 'Fiori, natura e paesaggi', 'assets/teneri/natura_31'),
+  ColoringPage.immagine('Frutta d\'estate', 2048, 1596, 'Fiori, natura e paesaggi', 'assets/teneri/natura_32'),
+  ColoringPage.immagine('Girasoli sorridenti', 1706, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_33'),
+  ColoringPage.immagine('Mazzo di tulipani', 1721, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_34'),
+  ColoringPage.immagine('Viole e bruco', 1924, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_35'),
+  ColoringPage.immagine('Petunie nel vaso sospeso', 1741, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_36'),
+  ColoringPage.immagine('Rose con il fiocco', 1568, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_37'),
+  ColoringPage.immagine('Prato di fiori sorridenti', 1660, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_38'),
+  ColoringPage.immagine('Vaso di fiori', 1608, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_39'),
+  ColoringPage.immagine('Giardino con l\'annaffiatoio', 1714, 2048, 'Fiori, natura e paesaggi', 'assets/teneri/natura_40'),
 ];
 
 Paint _ink(double w) => Paint()
