@@ -11,10 +11,19 @@ class ColoringPage {
   final int width, height;
   final void Function(Canvas c, Size s) draw;
   final String category;
-  const ColoringPage(this.name, this.width, this.height, this.draw, [this.category = 'Motivi']);
+
+  /// Per i disegni a immagine: percorso dell'asset senza estensione
+  /// («….png» il disegno, «…_mini.png» la miniatura).
+  final String? asset;
+  const ColoringPage(this.name, this.width, this.height, this.draw, [this.category = 'Motivi']) : asset = null;
+
+  /// Disegno da colorare preparato come immagine (contorni neri su bianco).
+  const ColoringPage.immagine(this.name, this.width, this.height, this.category, String this.asset) : draw = _nessunDisegno;
 }
 
-const kColoringCategories = ['Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+void _nessunDisegno(Canvas c, Size s) {}
+
+const kColoringCategories = ['Inverno e neve', 'Mare', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -76,6 +85,51 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage('Uova di Pasqua', 2048, 1448, _easterEggs, 'Stagioni e feste'),
   ColoringPage('Gelati d\'estate', 2048, 1800, _iceCreams, 'Stagioni e feste'),
   ColoringPage('Zucche', 2048, 1448, _pumpkins, 'Stagioni e feste'),
+  // Inverno e neve, Mare: disegni preparati come immagini
+  ColoringPage.immagine('Stelle alpine nella neve', 2048, 1877, 'Inverno e neve', 'assets/teneri/neve_01'),
+  ColoringPage.immagine('Stella di Natale alla finestra', 2048, 2031, 'Inverno e neve', 'assets/teneri/neve_02'),
+  ColoringPage.immagine('Bucaneve e riccio', 2048, 1889, 'Inverno e neve', 'assets/teneri/neve_03'),
+  ColoringPage.immagine('Bambini e pupazzo di neve', 2048, 1955, 'Inverno e neve', 'assets/teneri/neve_04'),
+  ColoringPage.immagine('Prato di stelle alpine', 2048, 1193, 'Inverno e neve', 'assets/teneri/neve_05'),
+  ColoringPage.immagine('Finestra con le stelle di Natale', 2048, 1212, 'Inverno e neve', 'assets/teneri/neve_06'),
+  ColoringPage.immagine('Bucaneve sulla collina', 2048, 1212, 'Inverno e neve', 'assets/teneri/neve_07'),
+  ColoringPage.immagine('Giochi sulla neve', 2048, 1177, 'Inverno e neve', 'assets/teneri/neve_08'),
+  ColoringPage.immagine('Seggiovia in montagna', 2048, 2006, 'Inverno e neve', 'assets/teneri/neve_09'),
+  ColoringPage.immagine('Orsetto sugli sci', 2048, 1933, 'Inverno e neve', 'assets/teneri/neve_10'),
+  ColoringPage.immagine('Renne nel bosco', 2048, 1940, 'Inverno e neve', 'assets/teneri/neve_11'),
+  ColoringPage.immagine('Baita sotto la luna', 2048, 1980, 'Inverno e neve', 'assets/teneri/neve_12'),
+  ColoringPage.immagine('Fiocchi di neve sorridenti', 2048, 1349, 'Inverno e neve', 'assets/teneri/neve_13'),
+  ColoringPage.immagine('Bosco innevato', 2048, 1347, 'Inverno e neve', 'assets/teneri/neve_14'),
+  ColoringPage.immagine('Orsi polari e igloo', 2048, 1369, 'Inverno e neve', 'assets/teneri/neve_15'),
+  ColoringPage.immagine('Volpe sugli sci', 2048, 1376, 'Inverno e neve', 'assets/teneri/neve_16'),
+  ColoringPage.immagine('Pupazzo di neve con la scopa', 2048, 1896, 'Inverno e neve', 'assets/teneri/neve_17'),
+  ColoringPage.immagine('Pinguino sui pattini', 2048, 1934, 'Inverno e neve', 'assets/teneri/neve_18'),
+  ColoringPage.immagine('Orsetto sullo slittino', 2048, 1855, 'Inverno e neve', 'assets/teneri/neve_19'),
+  ColoringPage.immagine('Casetta nella neve', 2048, 1974, 'Inverno e neve', 'assets/teneri/neve_20'),
+  ColoringPage.immagine('Pupazzo con il berretto', 2048, 1988, 'Inverno e neve', 'assets/teneri/neve_21'),
+  ColoringPage.immagine('Pinguino pattinatore', 2048, 1960, 'Inverno e neve', 'assets/teneri/neve_22'),
+  ColoringPage.immagine('Orsetto in slitta', 2048, 1962, 'Inverno e neve', 'assets/teneri/neve_23'),
+  ColoringPage.immagine('Casetta con il camino', 2048, 1992, 'Inverno e neve', 'assets/teneri/neve_24'),
+  ColoringPage.immagine('Conchiglie sulla spiaggia', 2048, 1407, 'Mare', 'assets/teneri/mare_01'),
+  ColoringPage.immagine('Granchietti', 2048, 1264, 'Mare', 'assets/teneri/mare_02'),
+  ColoringPage.immagine('Ombrellone in riva al mare', 2048, 1486, 'Mare', 'assets/teneri/mare_03'),
+  ColoringPage.immagine('Pesci e coralli', 2048, 1462, 'Mare', 'assets/teneri/mare_04'),
+  ColoringPage.immagine('Rimorchiatore', 2048, 1988, 'Mare', 'assets/teneri/mare_05'),
+  ColoringPage.immagine('Nave in mare aperto', 2048, 1954, 'Mare', 'assets/teneri/mare_06'),
+  ColoringPage.immagine('Castello di sabbia e aquilone', 1927, 2048, 'Mare', 'assets/teneri/mare_07'),
+  ColoringPage.immagine('Barca a vela', 1971, 2048, 'Mare', 'assets/teneri/mare_08'),
+  ColoringPage.immagine('Squalo sorridente', 2048, 1488, 'Mare', 'assets/teneri/mare_09'),
+  ColoringPage.immagine('Barriera corallina', 2048, 1479, 'Mare', 'assets/teneri/mare_10'),
+  ColoringPage.immagine('Pesce spada', 2048, 1465, 'Mare', 'assets/teneri/mare_11'),
+  ColoringPage.immagine('Cavallucci marini', 2048, 1564, 'Mare', 'assets/teneri/mare_12'),
+  ColoringPage.immagine('Balenottera', 1962, 2048, 'Mare', 'assets/teneri/mare_13'),
+  ColoringPage.immagine('Cavalluccio marino', 1917, 2048, 'Mare', 'assets/teneri/mare_14'),
+  ColoringPage.immagine('Razza', 1923, 2048, 'Mare', 'assets/teneri/mare_15'),
+  ColoringPage.immagine('Pesce palla', 2000, 2048, 'Mare', 'assets/teneri/mare_16'),
+  ColoringPage.immagine('Granchio e castello di sabbia', 2048, 1601, 'Mare', 'assets/teneri/mare_17'),
+  ColoringPage.immagine('Polpo', 2048, 1965, 'Mare', 'assets/teneri/mare_18'),
+  ColoringPage.immagine('Tartaruga marina', 2048, 1960, 'Mare', 'assets/teneri/mare_19'),
+  ColoringPage.immagine('Ombrellone e pallone', 2048, 1948, 'Mare', 'assets/teneri/mare_20'),
 ];
 
 Paint _ink(double w) => Paint()

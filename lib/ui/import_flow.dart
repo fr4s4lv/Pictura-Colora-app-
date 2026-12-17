@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import '../app_services.dart';
@@ -297,11 +298,22 @@ Future<ui.Image?> _pickPdfPage(BuildContext context, AppServices app, Uint8List 
 
 /// Crea un nuovo documento da una pagina da colorare inclusa nell'app.
 Future<CanvasDocument> createFromColoringPage(AppServices app, ColoringPage page) async {
+  ui.Image? immagine;
+  if (page.asset != null) {
+    final dati = await rootBundle.load('${page.asset}.png');
+    immagine = await decodeImageBytes(dati.buffer.asUint8List(dati.offsetInBytes, dati.lengthInBytes));
+  }
   final lines = await renderImage(page.width, page.height, (c) {
     final size = Size(page.width.toDouble(), page.height.toDouble());
     c.drawRect(Offset.zero & size, Paint()..color = Colors.white);
-    page.draw(c, size);
+    if (immagine != null) {
+      c.drawImageRect(immagine, Rect.fromLTWH(0, 0, immagine.width.toDouble(), immagine.height.toDouble()),
+          Offset.zero & size, Paint()..filterQuality = FilterQuality.high);
+    } else {
+      page.draw(c, size);
+    }
   });
+  immagine?.dispose();
   return CanvasDocument.create(
     name: page.name,
     width: page.width,

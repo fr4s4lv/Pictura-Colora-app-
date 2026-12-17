@@ -135,6 +135,10 @@ void main() {
       await app.store.save(doc);
       final other = await createFromColoringPage(app, kColoringPages[3]);
       await app.store.save(other);
+      // disegno a immagine (sezione Mare)
+      final polpo = await createFromColoringPage(app, kColoringPages.firstWhere((p) => p.name == 'Polpo'));
+      debugPrint('Disegno a immagine: ${polpo.width}×${polpo.height}');
+      await app.store.save(polpo);
       final blank = await CanvasDocument.create(
         name: 'Schizzo su tela',
         width: 2048,

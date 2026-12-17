@@ -245,7 +245,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: Center(
                                   child: AspectRatio(
                                     aspectRatio: p.width / p.height,
-                                    child: CustomPaint(painter: _PagePreview(p)),
+                                    child: p.asset != null
+                                        ? Image.asset('${p.asset}_mini.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium)
+                                        : CustomPaint(painter: _PagePreview(p)),
                                   ),
                                 ),
                               ),
