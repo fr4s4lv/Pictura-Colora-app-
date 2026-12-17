@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pictura_nativo/pictura_nativo.dart';
 
@@ -9,7 +10,9 @@ import '../engine/settings.dart';
 import '../engine/textures.dart';
 
 /// Mostra un indicatore di attesa mentre [work] è in corso.
-Future<T> withBusy<T>(BuildContext context, Future<T> work, {String message = 'Un momento…'}) async {
+/// Mostra un'attesa finché [work] non finisce; con [avanzamento] anche la barra e la percentuale.
+Future<T> withBusy<T>(BuildContext context, Future<T> work,
+    {String message = 'Un momento…', ValueListenable<double>? avanzamento}) async {
   final nav = Navigator.of(context, rootNavigator: true);
   showDialog<void>(
     context: context,
@@ -19,11 +22,23 @@ Future<T> withBusy<T>(BuildContext context, Future<T> work, {String message = 'U
       child: Dialog(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 20),
-            Text(message),
-          ]),
+          child: avanzamento == null
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(width: 20),
+                  Text(message),
+                ])
+              : SizedBox(
+                  width: 320,
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: avanzamento,
+                    builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('$message ${(v * 100).round()} %'),
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(value: v, minHeight: 6),
+                    ]),
+                  ),
+                ),
         ),
       ),
     ),

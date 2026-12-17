@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -106,9 +107,37 @@ Future<Uint8List> codificaImmagine(ui.Image img, OpzioniUscita o, {int? w, int? 
 }
 
 /// Codifica dei pixel nel formato richiesto (in un isolate a parte).
-Future<Uint8List> codificaPixel(Pixel p, OpzioniUscita o, {int? w, int? h}) =>
-    compute(_codificaCpu, _Lavoro(p, o.formato.name, o.qualita, o.colori, o.dettaglio,
-        o.sfondo?.toARGB32() ?? 0xFFFFFFFF, o.titolo, w ?? p.w, h ?? p.h, o.profilo.index));
+/// Con [avanzamento] si riceve l'avanzamento da 0 a 1 (per il ricalco vettoriale).
+Future<Uint8List> codificaPixel(Pixel p, OpzioniUscita o, {int? w, int? h, void Function(double)? avanzamento}) async {
+  final job = _Lavoro(p, o.formato.name, o.qualita, o.colori, o.dettaglio, o.sfondo?.toARGB32() ?? 0xFFFFFFFF,
+      o.titolo, w ?? p.w, h ?? p.h, o.profilo.index);
+  if (avanzamento == null) return compute(_codificaCpu, job);
+  final porta = ReceivePort();
+  await Isolate.spawn(_codificaConAvanzamento, (job, porta.sendPort), onError: porta.sendPort, errorsAreFatal: true);
+  try {
+    await for (final m in porta) {
+      if (m is double) {
+        avanzamento(m);
+      } else if (m is Uint8List) {
+        return m;
+      } else if (m is List) {
+        throw Exception(m.isEmpty ? 'errore nel ricalco' : m.first);
+      }
+    }
+    throw Exception('il ricalco si è interrotto');
+  } finally {
+    porta.close();
+  }
+}
+
+void Function(double)? _avanzamentoIsolate;
+
+Future<void> _codificaConAvanzamento((_Lavoro, SendPort) a) async {
+  final (job, porta) = a;
+  _avanzamentoIsolate = porta.send;
+  final r = await _codificaCpu(job);
+  porta.send(r);
+}
 
 class _Lavoro {
   final Pixel p;
@@ -187,7 +216,7 @@ Future<Uint8List> _codificaCpu(_Lavoro j) async {
       final v = s == 1 ? img : _misura(img, (w * s).round(), (h * s).round());
       final rgba = v.convert(numChannels: 4).getBytes(order: im.ChannelOrder.rgba);
       final svg = vectorizeToSvg(VectorizeJob(rgba, v.width, v.height,
-          colors: j.colori, detail: j.dettaglio, profilo: profilo, outW: w, outH: h));
+          colors: j.colori, detail: j.dettaglio, profilo: profilo, outW: w, outH: h, avanzamento: _avanzamentoIsolate));
       return Uint8List.fromList(utf8.encode(svg));
     case FormatoImmagine.pdf:
     case FormatoImmagine.pdfA3:

@@ -5,7 +5,9 @@ import 'dart:typed_data';
 enum ProfiloVettoriale {
   disegno('Disegno o logo', 'Tinte piatte e contorni netti: loghi, fumetti, disegni da colorare.', 8, 0.7),
   illustrazione('Illustrazione', 'Disegni colorati con sfumature semplici.', 16, 0.6),
-  foto('Foto', 'Fotografie e dipinti: tanti colori, effetto «poster».', 32, 0.6);
+  foto('Foto (effetto poster)', 'Fotografie e dipinti semplificati a macchie di colore, come un manifesto.', 32, 0.6),
+  fotoFedele('Foto fedele', 'Foto e modelli riprodotti il più possibile uguali: tanti colori e dettagli fini, file più pesanti.',
+      64, 0.8);
 
   final String label, hint;
   final int colori;
@@ -20,6 +22,7 @@ int latoDiLavoro(ProfiloVettoriale p, double dettaglio, int w, int h) {
     ProfiloVettoriale.disegno => 2400,
     ProfiloVettoriale.illustrazione => 2000,
     ProfiloVettoriale.foto => 1600,
+    ProfiloVettoriale.fotoFedele => 1800,
   };
   final lato = math.max(w, h);
   final massimo = (base * (0.55 + 0.75 * dettaglio)).round();
@@ -37,13 +40,17 @@ class VectorizeJob {
 
   /// Misure da scrivere nell'SVG (quelle dell'immagine originale); null = quelle di lavoro.
   final int? outW, outH;
+
+  /// Avanzamento da 0 a 1 (chiamato dall'isolate che ricalca).
+  final void Function(double)? avanzamento;
   VectorizeJob(this.rgba, this.width, this.height,
       {this.colors = 16,
       this.detail = 0.6,
       this.profilo = ProfiloVettoriale.illustrazione,
       this.keepTransparent = true,
       this.outW,
-      this.outH});
+      this.outH,
+      this.avanzamento});
 }
 
 // ---------------------------------------------------------------------------
@@ -55,10 +62,19 @@ String vectorizeToSvg(VectorizeJob j) {
   final w = j.width, h = j.height, n = w * h;
   final outW = j.outW ?? w, outH = j.outH ?? h;
   final detail = j.detail.clamp(0.0, 1.0);
-  final px = j.profilo == ProfiloVettoriale.foto ? _sfoca(j.rgba, w, h) : j.rgba;
+  var ultimo = -1.0;
+  void avanza(double v) {
+    if (j.avanzamento == null || v - ultimo < 0.01) return;
+    ultimo = v;
+    j.avanzamento!(v.clamp(0.0, 1.0));
+  }
+
+  final foto = j.profilo == ProfiloVettoriale.foto || j.profilo == ProfiloVettoriale.fotoFedele;
+  final px = foto ? _sfoca(j.rgba, w, h) : j.rgba;
+  avanza(0.02);
 
   // --- 1. colori: k-medie (k-means++) su un campione, poi tabella 32×32×32
-  final k = j.colors.clamp(2, 64);
+  final k = j.colors.clamp(2, 128);
   final trasparente = Uint8List(n);
   var trasparenti = 0;
   for (var i = 0; i < n; i++) {
@@ -82,6 +98,7 @@ String vectorizeToSvg(VectorizeJob j) {
       }
     }
   }
+  avanza(0.2);
   final lab = Int16List(n);
   for (var i = 0; i < n; i++) {
     if (trasparente[i] == 1) {
@@ -98,9 +115,11 @@ String vectorizeToSvg(VectorizeJob j) {
     ProfiloVettoriale.disegno => 6.0,
     ProfiloVettoriale.illustrazione => 10.0,
     ProfiloVettoriale.foto => 16.0,
+    ProfiloVettoriale.fotoFedele => 2.5,
   };
   final minArea = math.max(2, (areaBase * (1.4 - detail) * scala * scala).round());
   _togliBriciole(lab, w, h, pal.length ~/ 3, minArea);
+  avanza(0.3);
 
   // --- 3. ordine: prima i colori più estesi (sotto), poi gli altri (sopra)
   final kk = pal.length ~/ 3;
@@ -124,6 +143,7 @@ String vectorizeToSvg(VectorizeJob j) {
   final sb = StringBuffer()
     ..write('<svg xmlns="http://www.w3.org/2000/svg" width="$outW" height="$outH" viewBox="0 0 $w $h">\n');
   for (var r = 0; r < ordine.length; r++) {
+    avanza(0.3 + 0.7 * r / ordine.length);
     final c = ordine[r];
     final col = _hex(pal[c * 3], pal[c * 3 + 1], pal[c * 3 + 2]);
     if (r == 0 && trasparenti == 0) {
@@ -135,14 +155,19 @@ String vectorizeToSvg(VectorizeJob j) {
     final d = StringBuffer();
     for (final anello in _contorni(forma)) {
       final pts = _puntiMedi(anello);
-      if (pts.length < 6 || _area(pts).abs() < minLoop) continue;
-      final semplice = _semplificaChiuso(pts, tol);
-      if (semplice.length < 6) continue;
+      if (pts.length < 6) continue;
+      // le forme si tengono tutte, anche le più piccole: scartarle lascerebbe scoperto
+      // il fondo («neve»); si chiudono solo i buchi minuscoli
+      final a = _area(pts);
+      if (a < 0 && -a < minLoop) continue;
+      var semplice = _semplificaChiuso(pts, tol);
+      if (semplice.length < 6) semplice = pts;
       _percorso(d, semplice, forma.x0.toDouble(), forma.y0.toDouble());
     }
     if (d.isNotEmpty) sb.write('<path fill="$col" d="$d"/>\n');
   }
   sb.write('</svg>\n');
+  avanza(1);
   return sb.toString();
 }
 

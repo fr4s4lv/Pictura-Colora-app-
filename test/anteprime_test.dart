@@ -739,7 +739,7 @@ void main() {
           const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 8, dettaglio: 0.7, profilo: ProfiloVettoriale.disegno));
       // foto: un dipinto del corso, ricalcato con il profilo «Foto»
       final quadro = await leggiPixel(File('assets/pittura/cezanne_mele.jpg').readAsBytesSync());
-      final fotoSvg = await codificaPixel(quadro, const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 32, profilo: ProfiloVettoriale.foto));
+      final fotoSvg = await codificaPixel(quadro, const OpzioniUscita(FormatoImmagine.svgVettoriale, colori: 64, dettaglio: 0.8, profilo: ProfiloVettoriale.fotoFedele), avanzamento: (_) {});
       fotoOriginale = await immagineDaPixel(quadro);
       fotoRicalco = await apriImmagine(fotoSvg, latoSvg: 1400);
       debugPrint('SVG foto: ${fotoSvg.length ~/ 1024} kB');

@@ -21,6 +21,7 @@ class _Voce {
   Uint8List? uscita;
   String? errore;
   bool inCorso = false;
+  double avanzamento = 0;
   _Voce(this.nome, this.formato, this.bytes, this.anteprima, this.w, this.h);
 }
 
@@ -141,9 +142,13 @@ class _ConverterScreenState extends State<ConverterScreen> {
         // gli SVG si ridisegnano direttamente alla grandezza voluta, così restano nitidi
         final px = await leggiPixel(v.bytes, latoSvg: math.max(w, h));
         if (px.vuota) throw const ImmagineVuota();
-        v.uscita = await codificaPixel(
-            px, _opzioni(v.nome),
-            w: w, h: h);
+        v.avanzamento = 0;
+        v.uscita = await codificaPixel(px, _opzioni(v.nome), w: w, h: h,
+            avanzamento: formato == FormatoImmagine.svgVettoriale
+                ? (a) {
+                    if (mounted) setState(() => v.avanzamento = a);
+                  }
+                : null);
       } catch (e) {
         v.errore = e is ImmagineVuota ? 'l\'immagine letta è vuota, il file non è stato creato' : '$e';
         v.uscita = null;
@@ -291,7 +296,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
                   SizedBox(
                     width: 28,
                     child: v.inCorso
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                value: formato == FormatoImmagine.svgVettoriale && v.avanzamento > 0 ? v.avanzamento : null))
                         : v.errore != null
                             ? const Icon(Icons.error_outline_rounded, color: Colors.redAccent)
                             : v.uscita != null
@@ -414,7 +424,11 @@ class _ConverterScreenState extends State<ConverterScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: voci.isEmpty ? 0 : (lavoro ? fatti / voci.length : 1),
+                value: voci.isEmpty
+                    ? 0
+                    : (lavoro
+                        ? (fatti + voci.where((v) => v.inCorso).fold(0.0, (a, v) => a + v.avanzamento)) / voci.length
+                        : 1),
                 minHeight: 6,
               ),
             ),

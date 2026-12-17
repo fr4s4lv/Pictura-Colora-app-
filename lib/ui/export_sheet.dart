@@ -250,7 +250,7 @@ class OpzioniUscitaPanel extends StatelessWidget {
         const SizedBox(height: 6),
         Row(children: [
           Text('Colori', style: Studio.body),
-          Expanded(child: Slider(value: colori.toDouble().clamp(2, 64), min: 2, max: 64, divisions: 62, onChanged: (v) => onColori(v.round()))),
+          Expanded(child: Slider(value: colori.toDouble().clamp(2, 128), min: 2, max: 128, divisions: 126, onChanged: (v) => onColori(v.round()))),
           SizedBox(width: 44, child: Text('$colori', textAlign: TextAlign.right, style: Studio.body)),
         ]),
         Row(children: [
@@ -312,9 +312,10 @@ Future<void> mostraAnteprimaVettoriale(BuildContext context, Pixel src, OpzioniU
   final ui.Image originale, ricalco;
   final int peso;
   final sw = Stopwatch()..start();
+  final avanz = ValueNotifier<double>(0);
   try {
-    final r = await withBusy(context, () async {
-      final svg = await codificaPixel(src, o);
+    final r = await withBusy(context, avanzamento: avanz, () async {
+      final svg = await codificaPixel(src, o, avanzamento: (v) => avanz.value = v);
       final lato = math.min(2048, math.max(src.w, src.h));
       return (await immagineDaPixel(src), await apriImmagine(svg, latoSvg: lato), svg.length);
     }(), message: 'Ricalco delle forme…');
@@ -476,24 +477,30 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
     ),
   );
   if (action == null || !context.mounted) return;
+  final avanz = ValueNotifier<double>(0);
   Future<Uint8List> prepara() async {
     if (formato == FormatoImmagine.psd) return esportaPsd(doc, carta: carta, scala: scala / 100);
     if (formato == FormatoImmagine.ora) return esportaOra(doc, carta: carta, scala: scala / 100);
     final img = await doc.compositeImage(withPaper: carta);
+    final Pixel px;
     try {
-      return await codificaImmagine(
-          img,
-          OpzioniUscita(formato,
-              qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name, profilo: profilo),
-          w: (img.width * scala / 100).round(), h: (img.height * scala / 100).round());
+      px = await pixelDa(img);
     } finally {
       img.dispose();
     }
+    if (px.vuota) throw const ImmagineVuota();
+    return codificaPixel(
+        px,
+        OpzioniUscita(formato, qualita: qualita, colori: colori, dettaglio: dettaglio, titolo: doc.name, profilo: profilo),
+        w: (px.w * scala / 100).round(),
+        h: (px.h * scala / 100).round(),
+        avanzamento: formato == FormatoImmagine.svgVettoriale ? (v) => avanz.value = v : null);
   }
 
   final Uint8List bytes;
   try {
     bytes = await withBusy(context, prepara(),
+        avanzamento: formato == FormatoImmagine.svgVettoriale ? avanz : null,
         message: formato == FormatoImmagine.svgVettoriale
             ? 'Ricalco delle forme…'
             : (formato.conLivelli ? 'Preparazione dei livelli…' : 'Preparazione del file…'));
