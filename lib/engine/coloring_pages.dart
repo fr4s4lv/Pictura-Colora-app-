@@ -23,7 +23,7 @@ class ColoringPage {
 
 void _nessunDisegno(Canvas c, Size s) {}
 
-const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Cuccioli e animali', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Cuccioli e animali', 'Stelle e cuori', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -210,6 +210,26 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage.immagine('Micio e gomitolo', 2048, 2036, 'Cuccioli e animali', 'assets/teneri/animali_18'),
   ColoringPage.immagine('Coniglietto con la carota', 1978, 2048, 'Cuccioli e animali', 'assets/teneri/animali_19'),
   ColoringPage.immagine('Volpe addormentata', 1893, 2048, 'Cuccioli e animali', 'assets/teneri/animali_20'),
+  ColoringPage.immagine('Stelle e comete', 2048, 1991, 'Stelle e cuori', 'assets/teneri/stelle_01'),
+  ColoringPage.immagine('Cuori a palloncino', 2048, 2022, 'Stelle e cuori', 'assets/teneri/stelle_02'),
+  ColoringPage.immagine('Cuori e stelle cadenti', 2037, 2048, 'Stelle e cuori', 'assets/teneri/stelle_03'),
+  ColoringPage.immagine('Stelle scintillanti', 2048, 2019, 'Stelle e cuori', 'assets/teneri/stelle_04'),
+  ColoringPage.immagine('Pioggia di stelle', 1808, 2048, 'Stelle e cuori', 'assets/teneri/stelle_05'),
+  ColoringPage.immagine('Cuori e fiori', 1842, 2048, 'Stelle e cuori', 'assets/teneri/stelle_06'),
+  ColoringPage.immagine('Ghirlanda di cuori', 1987, 2048, 'Stelle e cuori', 'assets/teneri/stelle_07'),
+  ColoringPage.immagine('Stella cometa', 1886, 2048, 'Stelle e cuori', 'assets/teneri/stelle_08'),
+  ColoringPage.immagine('Cielo stellato', 2048, 1523, 'Stelle e cuori', 'assets/teneri/stelle_09'),
+  ColoringPage.immagine('Giardino dei cuori', 2048, 1547, 'Stelle e cuori', 'assets/teneri/stelle_10'),
+  ColoringPage.immagine('Cuori e decori', 2048, 1543, 'Stelle e cuori', 'assets/teneri/stelle_11'),
+  ColoringPage.immagine('Costellazioni e stelle', 2048, 1564, 'Stelle e cuori', 'assets/teneri/stelle_12'),
+  ColoringPage.immagine('Cuore fiorito', 2048, 2040, 'Stelle e cuori', 'assets/teneri/stelle_13'),
+  ColoringPage.immagine('Orsetto con il cuore', 2048, 1968, 'Stelle e cuori', 'assets/teneri/stelle_14'),
+  ColoringPage.immagine('Mazzo di fiori e cuori', 2017, 2048, 'Stelle e cuori', 'assets/teneri/stelle_15'),
+  ColoringPage.immagine('Angioletti con i cuori', 2048, 1922, 'Stelle e cuori', 'assets/teneri/stelle_16'),
+  ColoringPage.immagine('Cuori con il fiocco', 2048, 1602, 'Stelle e cuori', 'assets/teneri/stelle_17'),
+  ColoringPage.immagine('Grande stella', 2048, 1612, 'Stelle e cuori', 'assets/teneri/stelle_18'),
+  ColoringPage.immagine('Pianeti e stelle', 2048, 1566, 'Stelle e cuori', 'assets/teneri/stelle_19'),
+  ColoringPage.immagine('Galassie', 2048, 1536, 'Stelle e cuori', 'assets/teneri/stelle_20'),
 ];
 
 Paint _ink(double w) => Paint()
