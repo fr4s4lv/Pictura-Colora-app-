@@ -171,7 +171,8 @@ abstract class DrawingMachine {
   void apply(MachinePreset p) {
     v.clear();
     for (final q in params) {
-      v[q.key] = q.clampValue(q.isChoice ? q.options!.first : q.min);
+      // senza indicazioni: zero (o il valore più vicino ammesso)
+      v[q.key] = q.clampValue(q.isChoice ? q.options!.first : 0);
     }
     for (final e in p.v.entries) {
       final q = params.where((x) => x.key == e.key).firstOrNull;
