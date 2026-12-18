@@ -29,6 +29,8 @@ import 'timelapse_screen.dart';
 import 'timeline_bar.dart';
 import 'zoom_bar.dart';
 import 'layers_panel.dart';
+import 'machine_bar.dart';
+import '../engine/machines.dart';
 import 'reference.dart';
 import 'theme.dart';
 import 'tool_panels.dart';
@@ -37,11 +39,13 @@ class EditorScreen extends StatefulWidget {
   final AppServices app;
   final CanvasDocument doc;
   final EditorTool? initialTool;
+  final MachineKind? initialMachine;
   final Lesson? lesson;
 
   /// Foto modello già caricata (usata dalle anteprime automatiche).
   final ReferenceState? reference;
-  const EditorScreen({super.key, required this.app, required this.doc, this.initialTool, this.lesson, this.reference});
+  const EditorScreen(
+      {super.key, required this.app, required this.doc, this.initialTool, this.initialMachine, this.lesson, this.reference});
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -78,7 +82,8 @@ class _EditorScreenState extends State<EditorScreen> {
   @override
   void initState() {
     super.initState();
-    ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool, lesson: widget.lesson, reference: widget.reference);
+    ctrl = EditorController(widget.app, widget.doc,
+        initialTool: widget.initialTool, initialMachine: widget.initialMachine, lesson: widget.lesson, reference: widget.reference);
     widget.app.store.conflitto.addListener(_conflitto);
   }
 
@@ -231,6 +236,13 @@ class _EditorScreenState extends State<EditorScreen> {
     _closePopovers();
     ctrl.selectTool(ctrl.tool == EditorTool.spiro ? EditorTool.brush : EditorTool.spiro);
   }
+
+  void _onMachine() {
+    _closePopovers();
+    showMachinePicker(context, ctrl);
+  }
+
+  bool get _barra => ctrl.tool == EditorTool.spiro || ctrl.tool == EditorTool.machine;
 
   // -------------------------------------------------------------------------
   // Esportazione e menu
@@ -772,7 +784,7 @@ class _EditorScreenState extends State<EditorScreen> {
       cons.maxHeight >= 960 ? 84 : 150,
       60,
       dockOpen ? 268 : 72,
-      ctrl.doc.animazione ? 140 : (ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 110 : 0),
+      ctrl.doc.animazione ? 140 : (_barra || ctrl.lesson != null ? 110 : 0),
     );
     final tallEnough = cons.maxHeight >= 960;
     final dock = ToolDock(
@@ -782,9 +794,10 @@ class _EditorScreenState extends State<EditorScreen> {
       onFill: _onFill,
       onPicker: _onPicker,
       onSpiro: _onSpiro,
+      onMachine: _onMachine,
       onSelect: _onSelect,
     );
-    final showSliders = ctrl.tool == EditorTool.brush || ctrl.tool == EditorTool.spiro;
+    final showSliders = ctrl.tool == EditorTool.brush || _barra;
     final leftColumn = tallEnough
         ? Column(mainAxisSize: MainAxisSize.min, children: [
             dock,
@@ -809,7 +822,7 @@ class _EditorScreenState extends State<EditorScreen> {
         Positioned(
           right: 12,
           top: 72,
-          bottom: ctrl.tool == EditorTool.spiro ? 84 : 12,
+          bottom: _barra ? 84 : 12,
           child: _fading(Align(
             alignment: Alignment.topRight,
             child: dockOpen
@@ -817,7 +830,7 @@ class _EditorScreenState extends State<EditorScreen> {
                 : ColorButton(color: ctrl.color, size: 54, onTap: () => setState(() => colorDockOpen = true)),
           )),
         ),
-        if (ctrl.doc.animazione && ctrl.tool != EditorTool.spiro)
+        if (ctrl.doc.animazione && !_barra)
           Positioned(
             left: 170,
             right: 400,
@@ -830,6 +843,13 @@ class _EditorScreenState extends State<EditorScreen> {
             right: 12,
             bottom: 14,
             child: _fading(Center(child: SpiroBar(ctrl: ctrl))),
+          )
+        else if (ctrl.tool == EditorTool.machine)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 14,
+            child: _fading(Center(child: MachineBar(ctrl: ctrl))),
           )
         else if (ctrl.tool == EditorTool.select)
           Positioned(
@@ -847,9 +867,19 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
         Positioned(
           right: 12,
-          bottom: ctrl.tool == EditorTool.spiro ? 84 : 14,
+          bottom: _barra ? 84 : 14,
           child: _fading(ZoomBar(ctrl: ctrl)),
         ),
+        if (ctrl.tool == EditorTool.machine && ctrl.machinePanelOpen)
+          Positioned(
+            left: 110,
+            bottom: 84,
+            top: 72,
+            child: _fading(Align(
+              alignment: Alignment.bottomLeft,
+              child: MachinePanel(ctrl: ctrl, maxHeight: math.max(160, cons.maxHeight - 260)),
+            )),
+          ),
         if (ctrl.guideOpen)
           Positioned(
             right: dockOpen ? 280 : 80,
@@ -884,12 +914,17 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _compactLayout(BoxConstraints cons) {
-    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, (ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 230 : 150) + (ctrl.doc.animazione ? 120 : 0));
+    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, (_barra || ctrl.lesson != null ? 230 : 150) + (ctrl.doc.animazione ? 120 : 0));
     final bottom = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (ctrl.doc.animazione) ...[TimelineBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],
+        if (ctrl.tool == EditorTool.machine && ctrl.machinePanelOpen) ...[
+          MachinePanel(ctrl: ctrl, maxHeight: math.max(120, cons.maxHeight * 0.32)),
+          const SizedBox(height: 8),
+        ],
         if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)]
+        else if (ctrl.tool == EditorTool.machine) ...[MachineBar(ctrl: ctrl), const SizedBox(height: 8)]
         else if (ctrl.tool == EditorTool.select) ...[SelectBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)]
         else if (ctrl.lesson != null) ...[LessonBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],
         StudioPanel(
@@ -913,11 +948,12 @@ class _EditorScreenState extends State<EditorScreen> {
           onFill: _onFill,
           onPicker: _onPicker,
           onSpiro: _onSpiro,
+          onMachine: _onMachine,
           onSelect: _onSelect,
         ),
       ],
     );
-    final bottomInset = (ctrl.tool == EditorTool.spiro ? 64 : 0) + 150.0;
+    final bottomInset = (_barra ? 64 : 0) + 150.0;
     return Stack(
       children: [
         Positioned.fill(child: CanvasView(ctrl: ctrl)),

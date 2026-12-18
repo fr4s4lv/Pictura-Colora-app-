@@ -50,7 +50,9 @@ class _CanvasViewState extends State<CanvasView> {
     _downPos = e.localPosition;
     _downTime = DateTime.now();
     _downMoved = 0;
-    if (c.tool == EditorTool.brush || c.tool == EditorTool.spiro) c.interacting.value = true;
+    if (c.tool == EditorTool.brush || c.tool == EditorTool.spiro || c.tool == EditorTool.machine) {
+      c.interacting.value = true;
+    }
     c.beginInput(e.localPosition, c.pressureOf(e), invertedPen: e.kind == PointerDeviceKind.invertedStylus);
   }
 
@@ -377,6 +379,12 @@ class CanvasPainter extends CustomPainter {
     _paintPunti(canvas);
     canvas.restore();
     if (c.tool == EditorTool.spiro && c.spiroGuideVisible) _paintSpiro(canvas);
+    if (c.tool == EditorTool.machine && c.machineGuideVisible) {
+      canvas.save();
+      c.applyView(canvas);
+      c.machine.paintGuide(canvas, 1 / c.scale, c.scale);
+      canvas.restore();
+    }
     _paintCursor(canvas);
   }
 

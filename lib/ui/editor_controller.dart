@@ -13,6 +13,7 @@ import '../engine/brushes.dart';
 import '../engine/guides.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
+import '../engine/machines.dart';
 import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
@@ -25,7 +26,7 @@ import '../engine/textures.dart';
 import '../engine/patterns.dart';
 import 'reference.dart';
 
-enum EditorTool { brush, fill, picker, spiro, select }
+enum EditorTool { brush, fill, picker, spiro, select, machine }
 
 class RepaintSignal extends ChangeNotifier {
   bool _dead = false;
@@ -87,6 +88,23 @@ class EditorController extends ChangeNotifier {
   bool _spiroWheelDrag = false;
   int _spiroHoleCandidate = -1;
 
+  // Macchine da disegno (armonografo, dischi, tornio a rosetta, ellissografo, pantografo)
+  MachineKind machineKind = MachineKind.armonografo;
+  final Map<MachineKind, DrawingMachine> _machines = {};
+  /// Bloccata: trascinando si disegna. Sbloccata: si sposta la macchina.
+  bool machineLocked = true;
+  bool machineGuideVisible = true;
+  bool machinePanelOpen = false;
+  double? _mLastAngle;
+  Timer? _mTimer;
+  Offset? _mDragStart;
+  Offset? _mCenterStart;
+  int _mSegment = 0;
+
+  /// Tratti disegnati in questa sessione: il pantografo li può ricopiare in scala.
+  final List<List<Offset>> tracciati = [];
+  int _puntiTracciati = 0;
+
   Timer? _saveTimer;
   Timer? _settingsTimer;
 
@@ -100,7 +118,8 @@ class EditorController extends ChangeNotifier {
   /// Foto modello da copiare (ritratto da foto).
   final ReferenceState ref;
 
-  EditorController(this.app, this.doc, {EditorTool? initialTool, this.lesson, ReferenceState? reference})
+  EditorController(this.app, this.doc,
+      {EditorTool? initialTool, MachineKind? initialMachine, this.lesson, ReferenceState? reference})
       : ref = reference ?? ReferenceState() {
     color = Color(app.settings.lastColor);
     for (final c in BrushCategory.values) {
@@ -113,7 +132,8 @@ class EditorController extends ChangeNotifier {
     spiro.pitch = minSide * 0.44 / (150 / (2 * math.pi) + 2.5);
     spiro.pieces = spiroPieces(customRings, customWheels);
     if (initialTool != null) tool = initialTool;
-    if (tool == EditorTool.spiro) {
+    if (initialMachine != null) machineKind = initialMachine;
+    if (tool == EditorTool.spiro || tool == EditorTool.machine) {
       brush = brushById('gel');
       lastOfCategory[BrushCategory.pens] = brush;
     }
@@ -265,8 +285,9 @@ class EditorController extends ChangeNotifier {
   void selectBrush(BrushPreset b) {
     brush = b;
     lastOfCategory[b.category] = b;
-    if (tool != EditorTool.spiro || b.eraser) {
+    if ((tool != EditorTool.spiro && tool != EditorTool.machine) || b.eraser) {
       stopSpiroAnim();
+      stopMachineAnim();
       tool = EditorTool.brush;
     }
     notifyListeners();
@@ -276,7 +297,10 @@ class EditorController extends ChangeNotifier {
   void selectTool(EditorTool t) {
     if (t != EditorTool.select) commitSelection();
     if (t != EditorTool.spiro) stopSpiroAnim();
-    if (t == EditorTool.spiro && brush.eraser) brush = lastOfCategory[BrushCategory.pens] ?? brushById('gel');
+    if (t != EditorTool.machine) stopMachineAnim();
+    if ((t == EditorTool.spiro || t == EditorTool.machine) && brush.eraser) {
+      brush = lastOfCategory[BrushCategory.pens] ?? brushById('gel');
+    }
     tool = t;
     notifyListeners();
     repaint.ping();
@@ -670,6 +694,13 @@ class EditorController extends ChangeNotifier {
           _spiroBegin(d);
         }
         break;
+      case EditorTool.machine:
+        if (invertedPen) {
+          _beginStroke(d, p, invertedPen: true);
+        } else {
+          _machineBegin(d, p);
+        }
+        break;
     }
   }
 
@@ -738,6 +769,13 @@ class EditorController extends ChangeNotifier {
           _moveStroke(d, p); // gomma della penna
         } else {
           _spiroMove(d);
+        }
+        break;
+      case EditorTool.machine:
+        if (current != null && current!.brush.eraser) {
+          _moveStroke(d, p); // gomma della penna
+        } else {
+          _machineMove(d, p);
         }
         break;
     }
@@ -837,6 +875,13 @@ class EditorController extends ChangeNotifier {
           _spiroEnd(tap: tap);
         }
         break;
+      case EditorTool.machine:
+        if (current != null && current!.brush.eraser) {
+          _endStroke(d, tap: false);
+        } else {
+          _machineEnd();
+        }
+        break;
     }
   }
 
@@ -871,11 +916,13 @@ class EditorController extends ChangeNotifier {
       for (final q in smoothCurve(s.points)) {
         n.add(q);
       }
+      _registra(n);
       s.disposeCache();
       doc.commit(_sym(StrokeOp(n)), app.textures, _afterCommit);
       repaint.ping();
       return;
     }
+    _registra(s);
     doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
     repaint.ping();
   }
@@ -891,6 +938,8 @@ class EditorController extends ChangeNotifier {
     _shapeStart = null;
     _spiroLastAngle = null;
     _spiroDragStart = null;
+    _mLastAngle = null;
+    _mDragStart = null;
     repaint.ping();
   }
 
@@ -1455,6 +1504,7 @@ class EditorController extends ChangeNotifier {
     final s = current;
     current = null;
     if (s != null && s.points.length > 1) {
+      _registra(s);
       doc.commit(StrokeOp(s), app.textures, _afterCommit);
     }
     repaint.ping();
@@ -1490,6 +1540,7 @@ class EditorController extends ChangeNotifier {
     final s = current;
     current = null;
     if (s != null && s.points.length > 1) {
+      _registra(s);
       doc.commit(StrokeOp(s), app.textures, _afterCommit);
     }
     repaint.ping();
@@ -1585,6 +1636,358 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // -------------------------------------------------------------------------
+  // Macchine da disegno
+
+  DrawingMachine get machine => _machines.putIfAbsent(machineKind, () {
+        final m = createMachine(machineKind);
+        final minSide = math.min(doc.width, doc.height).toDouble();
+        m.center = Offset(doc.width / 2, doc.height / 2);
+        m.unit = minSide * 0.44 / 120;
+        return m;
+      });
+
+  bool get machineAnimating => _mTimer != null;
+  Offset? _mTracerStart;
+  DateTime _mNotified = DateTime(2000);
+
+  void selectMachine(MachineKind k) {
+    stopMachineAnim();
+    stopSpiroAnim();
+    commitSelection();
+    machineKind = k;
+    if (brush.eraser) brush = lastOfCategory[BrushCategory.pens] ?? brushById('gel');
+    tool = EditorTool.machine;
+    notifyListeners();
+    repaint.ping();
+  }
+
+  /// Ricorda il tratto (senza la gomma) per poterlo ricopiare con il pantografo.
+  void _registra(Stroke s) {
+    if (s.brush.eraser || s.points.length < 2) return;
+    final pts = <Offset>[];
+    Offset? last;
+    for (final q in s.points) {
+      final o = q.o;
+      if (last == null || (o - last).distance >= 1.5) {
+        pts.add(o);
+        last = o;
+      }
+    }
+    if (pts.length < 2) return;
+    tracciati.add(pts);
+    _puntiTracciati += pts.length;
+    while (_puntiTracciati > 400000 && tracciati.length > 1) {
+      _puntiTracciati -= tracciati.removeAt(0).length;
+    }
+  }
+
+  void _addMachinePoint([double p = 1]) {
+    final q = machine.penAt(machine.t);
+    current?.add(StrokePoint(q.dx, q.dy, p));
+  }
+
+  void _commitMachineStroke() {
+    final s = current;
+    current = null;
+    if (s != null && s.points.length > 1) {
+      if (machineKind != MachineKind.pantografo) _registra(s);
+      doc.commit(StrokeOp(s), app.textures, _afterCommit);
+    }
+  }
+
+  void _notifySoon() {
+    final now = DateTime.now();
+    if (now.difference(_mNotified).inMilliseconds > 120) {
+      _mNotified = now;
+      notifyListeners();
+    }
+  }
+
+  void _machineBegin(Offset d, double p) {
+    stopMachineAnim();
+    final m = machine;
+    if (!machineLocked) {
+      _mDragStart = d;
+      _mCenterStart = m.center;
+      _mTracerStart = m is Pantografo ? m.tracer : null;
+      return;
+    }
+    if (m is Pantografo) {
+      m.placeTracer(d);
+      current = _newSpiroStroke();
+      final q = m.penFor(m.tracer);
+      current!.add(StrokePoint(q.dx, q.dy, p));
+      repaint.ping();
+      return;
+    }
+    if (m.problem != null) {
+      notifyListeners();
+      return;
+    }
+    if (m.t >= m.total - 1e-9) m.t = m.total;
+    _mLastAngle = math.atan2(d.dy - m.center.dy, d.dx - m.center.dx);
+    _mSegment = m.segment(m.t);
+    current = _newSpiroStroke();
+    _addMachinePoint();
+    repaint.ping();
+  }
+
+  void _machineMove(Offset d, double p) {
+    final m = machine;
+    final st = _mDragStart, cs = _mCenterStart;
+    if (st != null && cs != null) {
+      m.center = cs + (d - st);
+      final ts = _mTracerStart;
+      if (m is Pantografo && ts != null) m.tracer = ts + (d - st);
+      repaint.ping();
+      return;
+    }
+    if (m is Pantografo) {
+      final cur = current;
+      if (cur == null) return;
+      m.placeTracer(d);
+      final q = m.penFor(m.tracer);
+      cur.add(StrokePoint(q.dx, q.dy, p));
+      _maybeCache(cur);
+      repaint.ping();
+      return;
+    }
+    final last = _mLastAngle;
+    if (last == null) return;
+    final a = math.atan2(d.dy - m.center.dy, d.dx - m.center.dx);
+    var da = a - last;
+    while (da > math.pi) {
+      da -= 2 * math.pi;
+    }
+    while (da < -math.pi) {
+      da += 2 * math.pi;
+    }
+    _mLastAngle = a;
+    _machineAdvance(da / (2 * math.pi) * m.crankPerTurn);
+  }
+
+  /// Fa avanzare (o tornare indietro) il movimento, disegnando con la penna.
+  /// Quando la macchina passa a un'altra passata la penna si alza.
+  void _machineAdvance(double dt) {
+    final m = machine;
+    var remaining = dt;
+    var guard = 0;
+    final tot = m.total;
+    while (remaining.abs() > 1e-12 && guard++ < 3000000) {
+      final before = m.t;
+      final step = math.min(m.stepAt(m.t), remaining.abs());
+      final nt = (m.t + step * remaining.sign).clamp(0.0, tot).toDouble();
+      if (nt == m.t) break;
+      final seg = m.segment(nt);
+      if (seg != _mSegment) {
+        final forward = remaining > 0;
+        final boundary = (forward ? seg : _mSegment).toDouble();
+        m.t = forward ? boundary - 1e-9 : boundary;
+        _addMachinePoint();
+        _commitMachineStroke();
+        m.t = forward ? boundary : boundary - 1e-9;
+        _mSegment = m.segment(m.t);
+        current = _newSpiroStroke();
+        _addMachinePoint();
+      } else {
+        m.t = nt;
+        _addMachinePoint();
+      }
+      remaining -= m.t - before;
+      if ((m.t >= tot && remaining > 0) || (m.t <= 0 && remaining < 0)) break;
+    }
+    final cur = current;
+    if (cur != null) _maybeCache(cur);
+    repaint.ping();
+    _notifySoon();
+  }
+
+  void _machineEnd() {
+    if (_mDragStart != null) {
+      _mDragStart = null;
+      _mCenterStart = null;
+      _mTracerStart = null;
+      notifyListeners();
+      return;
+    }
+    _mLastAngle = null;
+    _commitMachineStroke();
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Disegna la figura completa (o ricopia i tratti, con il pantografo).
+  void machineDrawAll({bool instant = false}) {
+    stopMachineAnim();
+    final m = machine;
+    if (m is Pantografo) {
+      _pantografoRicopia(m, instant: instant);
+      return;
+    }
+    if (m.problem != null) {
+      notifyListeners();
+      return;
+    }
+    if (m.t >= m.total - 1e-6) m.t = 0;
+    _mSegment = m.segment(m.t);
+    current = _newSpiroStroke();
+    _addMachinePoint();
+    final total = m.total - m.t;
+    if (instant) {
+      _machineAdvance(total);
+      _finishMachine();
+      return;
+    }
+    final ticks = (m.total / m.crankPerTurn * 24).clamp(120, 600).toDouble();
+    final perTick = m.total / ticks;
+    var done = 0.0;
+    _mTimer = Timer.periodic(const Duration(milliseconds: 16), (tm) {
+      final ds = math.min(perTick, total - done);
+      _machineAdvance(ds);
+      done += ds;
+      if (done >= total - 1e-9 || machine.t >= machine.total) {
+        tm.cancel();
+        _mTimer = null;
+        _finishMachine();
+      }
+    });
+    notifyListeners();
+  }
+
+  void _pantografoRicopia(Pantografo m, {bool instant = false}) {
+    final src = [for (final t in tracciati) List<Offset>.of(t)];
+    if (src.isEmpty) return;
+    var i = 0, j = 0;
+    final keep = m.tracer;
+    void avanza(int budget) {
+      while (budget > 0 && i < src.length) {
+        final path = src[i];
+        if (j == 0) {
+          _commitMachineStroke();
+          current = _newSpiroStroke();
+        }
+        m.tracer = path[j];
+        final q = m.penFor(path[j]);
+        current!.add(StrokePoint(q.dx, q.dy, 1));
+        j++;
+        budget--;
+        if (j >= path.length) {
+          _commitMachineStroke();
+          i++;
+          j = 0;
+        }
+      }
+      final c = current;
+      if (c != null) _maybeCache(c);
+      repaint.ping();
+    }
+
+    final totalPts = src.fold<int>(0, (a, b) => a + b.length);
+    if (instant) {
+      avanza(totalPts);
+      m.tracer = keep;
+      _finishMachine();
+      return;
+    }
+    final perTick = math.max(20, totalPts ~/ 240);
+    _mTimer = Timer.periodic(const Duration(milliseconds: 16), (tm) {
+      avanza(perTick);
+      if (i >= src.length) {
+        tm.cancel();
+        _mTimer = null;
+        m.tracer = keep;
+        _finishMachine();
+      }
+    });
+    notifyListeners();
+  }
+
+  void _finishMachine() {
+    _commitMachineStroke();
+    repaint.ping();
+    if (!_disposed) notifyListeners();
+  }
+
+  void stopMachineAnim() {
+    final t = _mTimer;
+    if (t != null) {
+      t.cancel();
+      _mTimer = null;
+      _finishMachine();
+    }
+  }
+
+  /// Sposta il movimento senza disegnare (un ventiquattresimo di giro).
+  void machineSkip(int dir) {
+    final m = machine;
+    m.t = (m.t + dir * m.crankPerTurn / 24).clamp(0.0, m.total).toDouble();
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void machineRestart() {
+    stopMachineAnim();
+    machine.t = 0;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void machineChanged() {
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void setMachineParam(String key, double value) {
+    stopMachineAnim();
+    machine.set(key, value);
+    machineChanged();
+  }
+
+  void machineCenterOnPage() {
+    final m = machine;
+    final delta = Offset(doc.width / 2, doc.height / 2) - m.center;
+    m.center += delta;
+    if (m is Pantografo) m.tracer += delta;
+    repaint.ping();
+  }
+
+  void toggleMachineLock() {
+    machineLocked = !machineLocked;
+    notifyListeners();
+  }
+
+  void toggleMachinePanel() {
+    machinePanelOpen = !machinePanelOpen;
+    notifyListeners();
+  }
+
+  List<MachinePreset> savedMachinePresets([MachineKind? k]) => [
+        for (final j in app.settings.machinePresets[(k ?? machineKind).name] ?? const <Map<String, dynamic>>[])
+          MachinePreset.fromJson(j)
+      ].whereType<MachinePreset>().toList();
+
+  void applyMachinePreset(MachinePreset p) {
+    stopMachineAnim();
+    machine.apply(p);
+    machineChanged();
+  }
+
+  void saveMachinePreset(String name) {
+    final list = app.settings.machinePresets.putIfAbsent(machineKind.name, () => <Map<String, dynamic>>[]);
+    list.removeWhere((e) => e['name'] == name);
+    list.add(MachinePreset(name, Map<String, double>.of(machine.v), custom: true).toJson());
+    machine.presetName = name;
+    app.settings.save();
+    notifyListeners();
+  }
+
+  void deleteMachinePreset(String name) {
+    app.settings.machinePresets[machineKind.name]?.removeWhere((e) => e['name'] == name);
+    app.settings.save();
+    notifyListeners();
+  }
+
   bool get penOnly {
     final m = app.settings.penMode;
     return m == PenMode.penOnly || (m == PenMode.auto && stylusSeen);
@@ -1600,6 +2003,7 @@ class EditorController extends ChangeNotifier {
     ref.dispose();
     _saveTimer?.cancel();
     _spiroTimer?.cancel();
+    _mTimer?.cancel();
     if (_settingsTimer?.isActive ?? false) {
       _settingsTimer?.cancel();
       app.settings.save();

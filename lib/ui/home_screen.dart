@@ -13,6 +13,7 @@ import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
 import '../engine/kaleido.dart';
 import '../engine/lessons.dart';
+import '../engine/machines.dart';
 import '../engine/paper.dart';
 import '../engine/patterns.dart';
 import '../engine/store.dart';
@@ -29,6 +30,7 @@ import 'import_flow.dart';
 import 'sync_panel.dart';
 import 'converter_screen.dart';
 import 'kaleido_screen.dart';
+import 'machine_bar.dart';
 import 'theme.dart';
 import 'tool_glyphs.dart';
 
@@ -116,11 +118,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _openDoc(CanvasDocument doc, {EditorTool? tool}) async {
+  Future<void> _openDoc(CanvasDocument doc, {EditorTool? tool, MachineKind? machine}) async {
     await Navigator.of(context).push(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 280),
       reverseTransitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (_, __, ___) => EditorScreen(app: app, doc: doc, initialTool: tool),
+      pageBuilder: (_, __, ___) => EditorScreen(app: app, doc: doc, initialTool: tool, initialMachine: machine),
       transitionsBuilder: (_, anim, __, child) => FadeTransition(
         opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
         child: child,
@@ -133,18 +135,21 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _new({EditorTool? tool}) async {
+  Future<void> _new({EditorTool? tool, MachineKind? machine}) async {
+    final macchina = tool == EditorTool.spiro || tool == EditorTool.machine;
     final spec = await showNewDrawingDialog(
       context,
       app,
-      initialPaper: tool == EditorTool.spiro ? PaperType.white : PaperType.drawing,
-      initialFormat: tool == EditorTool.spiro ? 2 : 0,
+      initialPaper: macchina ? PaperType.white : PaperType.drawing,
+      initialFormat: macchina ? 2 : 0,
     );
     if (spec == null || !mounted) return;
     final doc = await withBusy(
       context,
       CanvasDocument.create(
-        name: tool == EditorTool.spiro ? 'Spirografia' : spec.name,
+        name: tool == EditorTool.spiro
+            ? 'Spirografia'
+            : (tool == EditorTool.machine && machine != null ? machine.docName : spec.name),
         width: spec.width,
         height: spec.height,
         paper: spec.paper,
@@ -152,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (!mounted) return;
-    await _openDoc(doc, tool: tool);
+    await _openDoc(doc, tool: tool, machine: machine);
   }
 
   /// File trascinati nella galleria: si importa il primo come disegno da colorare.
@@ -401,8 +406,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.mandala, _coloringPages),
       _Action('Importa', mobile ? 'Foto, File, PDF o internet' : 'Immagini, PDF o da internet',
           const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
-      _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
-          _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
       _Action('Convertitore', 'Immagini da un formato all\'altro, anche SVG', const [Color(0xFF2E4A44), Color(0xFF1C302C)],
           _ActionArt.converter, () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConverterScreen()))),
       _Action('Caleidoscopio', 'Vetri, specchi e colori', const [Color(0xFF2A2F4A), Color(0xFF1A1D30)],
@@ -410,6 +413,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
               )),
           badge: 'Nuovo'),
+    ];
+    const coloriMacchine = <MachineKind, List<Color>>{
+      MachineKind.armonografo: [Color(0xFF4A3F2A), Color(0xFF2E271A)],
+      MachineKind.dischi: [Color(0xFF2A3F4A), Color(0xFF1A282E)],
+      MachineKind.rosetta: [Color(0xFF3A3A44), Color(0xFF24242B)],
+      MachineKind.ellissografo: [Color(0xFF2A4A3A), Color(0xFF1B2E24)],
+      MachineKind.pantografo: [Color(0xFF4A2F2A), Color(0xFF2E1E1A)],
+    };
+    final machines = <_Action>[
+      _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
+          _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
+      for (final k in MachineKind.values)
+        _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
+            () => _new(tool: EditorTool.machine, machine: k),
+            machine: k, badge: 'Nuovo'),
     ];
     (int, int) avanzamento(String course) {
       final all = lessonsOfCourse(course);
@@ -552,6 +570,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   const SliverToBoxAdapter(child: _SectionTitle('Crea')),
                   grid(create),
+                  const SliverToBoxAdapter(child: _SectionTitle('Macchine da disegno')),
+                  grid(machines),
                   const SliverToBoxAdapter(child: _SectionTitle('Impara')),
                   grid(learn),
                   const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),
@@ -774,7 +794,7 @@ final ScenaCaleido _scenaArte = () {
   return s;
 }();
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido, converter }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido, converter, machine }
 
 class _Action {
   final String title;
@@ -786,7 +806,10 @@ class _Action {
 
   /// Lezioni completate e totali, per l'anello di avanzamento dei corsi.
   final (int, int)? progress;
-  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap, {this.badge, this.progress});
+
+  /// Macchina da disegno della scheda (anteprima della figura).
+  final MachineKind? machine;
+  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap, {this.badge, this.progress, this.machine});
 }
 
 /// Riquadro «Continua»: l'ultima opera, in grande.
@@ -859,6 +882,15 @@ class _ActionCard extends StatelessWidget {
             Expanded(
               child: Stack(children: [
                 Positioned.fill(child: CustomPaint(painter: _ActionArtPainter(action.art))),
+                if (action.machine != null)
+                  Positioned.fill(
+                    child: Center(
+                      child: Transform.rotate(
+                        angle: -0.05,
+                        child: MachinePreview(kind: action.machine!, size: 78, color: const Color(0xFF27407A)),
+                      ),
+                    ),
+                  ),
                 if (action.progress != null)
                   Positioned(top: 0, left: 0, child: _Anello(fatti: action.progress!.$1, totale: action.progress!.$2)),
                 if (action.badge != null)
@@ -1308,6 +1340,9 @@ class _ActionArtPainter extends CustomPainter {
         ]) {
           canvas.drawCircle(Offset(cx + h * 0.5, h * 0.8) + o * h, h * 0.04, Paint()..color = col);
         }
+        break;
+      case _ActionArt.machine:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95), angle: -0.05);
         break;
       case _ActionArt.spiro:
         ToolGlyphPainter(ToolGlyph.spiro, const Color(0xFFFFB074))

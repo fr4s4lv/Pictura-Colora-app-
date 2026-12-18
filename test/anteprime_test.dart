@@ -10,6 +10,7 @@ import 'package:colora/engine/layered_export.dart';
 import 'package:image/image.dart' as im;
 import 'package:colora/engine/document.dart';
 import 'package:colora/engine/lessons.dart';
+import 'package:colora/engine/machines.dart';
 import 'package:colora/engine/paper.dart';
 import 'package:colora/engine/stroke.dart';
 import 'package:colora/engine/textures.dart';
@@ -17,6 +18,7 @@ import 'package:colora/engine/util.dart';
 import 'package:colora/ui/colors_screen.dart';
 import 'package:colora/ui/course_screen.dart';
 import 'package:colora/ui/editor_screen.dart';
+import 'package:colora/ui/editor_controller.dart';
 import 'package:colora/ui/home_screen.dart';
 import 'package:colora/ui/import_flow.dart';
 import 'package:colora/ui/reference.dart';
@@ -160,6 +162,11 @@ void main() {
     await t.pumpWidget(_wrap(HomeScreen(app: app)));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await _shot(t, '01_galleria');
+    await t.ensureVisible(find.text('Macchine da disegno'));
+    await t.pump();
+    await _shot(t, '01_galleria_macchine');
+    await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
+    await t.pump();
 
     // Disegni da colorare per categoria
     await t.tap(find.text('Disegni da colorare').first);
@@ -269,6 +276,43 @@ void main() {
     await t.pump();
     await t.tap(find.byTooltip('Figura completa all\'istante'));
     await _shot(t, '05_spirografo');
+
+    // Macchine da disegno
+    for (final k in MachineKind.values) {
+      late CanvasDocument md;
+      await t.runAsync(() async {
+        md = await CanvasDocument.create(
+            name: k.docName, width: 2048, height: 2048, paper: PaperType.white, textures: app.textures);
+      });
+      await t.pumpWidget(_wrap(EditorScreen(
+          key: ValueKey('m-${k.name}'), app: app, doc: md, initialTool: EditorTool.machine, initialMachine: k)));
+      await t.pump();
+      if (k == MachineKind.pantografo) {
+        // si ricalca un cerchio: la penna lo copia ingrandito
+        final g = await t.startGesture(const Offset(700, 470));
+        for (var i = 1; i <= 40; i++) {
+          final a = i / 40 * 2 * math.pi;
+          await g.moveTo(Offset(660 + 40 * math.cos(a), 470 + 40 * math.sin(a)));
+          await t.pump(const Duration(milliseconds: 16));
+        }
+        await g.up();
+        await t.pump();
+      } else {
+        await t.tap(find.byTooltip('Figura completa all\'istante'));
+        await t.pump();
+      }
+      if (k == MachineKind.armonografo || k == MachineKind.rosetta) {
+        await t.tap(find.byTooltip('Regolazioni della macchina'));
+        await t.pump();
+      }
+      await _shot(t, '05_macchina_${k.name}');
+    }
+    // scelta della macchina dalla barra degli strumenti
+    await t.tap(find.byTooltip('Macchine da disegno'));
+    await t.pumpAndSettle();
+    await _shot(t, '05_macchine_scelta');
+    await t.tapAt(const Offset(20, 20));
+    await t.pumpAndSettle();
 
     // Corso
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso'), app: app)));

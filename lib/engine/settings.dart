@@ -71,6 +71,9 @@ class AppSettings extends ChangeNotifier {
   List<Map<String, dynamic>> spiroWheels = [];
   List<Map<String, dynamic>> spiroRings = [];
 
+  /// Impostazioni salvate delle macchine da disegno: per macchina, elenco di {name, v}.
+  Map<String, List<Map<String, dynamic>>> machinePresets = {};
+
   /// I pennelli dipingono con il motivo invece che a tinta unita.
   bool patternBrush = false;
 
@@ -130,6 +133,14 @@ class AppSettings extends ChangeNotifier {
         final sw = j['spiroWheels'], sr = j['spiroRings'];
         if (sw is List) s.spiroWheels = [for (final e in sw) if (e is Map) Map<String, dynamic>.from(e)];
         if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
+        final mp = j['machinePresets'];
+        if (mp is Map) {
+          s.machinePresets = {
+            for (final e in mp.entries)
+              if (e.value is List)
+                e.key.toString(): [for (final x in e.value as List) if (x is Map) Map<String, dynamic>.from(x)],
+          };
+        }
         final done = j['completedLessons'];
         if (done is List) s.completedLessons = {for (final d in done) d.toString()};
         final cb = j['customBrushes'];
@@ -188,6 +199,7 @@ class AppSettings extends ChangeNotifier {
         if (cartellaNome != null) 'cartellaNome': cartellaNome,
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
+        'machinePresets': machinePresets,
       }));
     } catch (_) {}
   }

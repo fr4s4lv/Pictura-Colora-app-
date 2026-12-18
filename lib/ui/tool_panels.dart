@@ -36,6 +36,7 @@ class ToolDock extends StatelessWidget {
   final VoidCallback onFill;
   final VoidCallback onPicker;
   final VoidCallback onSpiro;
+  final VoidCallback onMachine;
   final VoidCallback onSelect;
 
   const ToolDock({
@@ -46,6 +47,7 @@ class ToolDock extends StatelessWidget {
     required this.onFill,
     required this.onPicker,
     required this.onSpiro,
+    required this.onMachine,
     required this.onSelect,
   });
 
@@ -85,6 +87,14 @@ class ToolDock extends StatelessWidget {
         selected: ctrl.tool == EditorTool.spiro,
         vertical: vertical,
         onTap: onSpiro,
+      ),
+      _DockTool(
+        glyph: ToolGlyph.machine,
+        color: ctrl.color,
+        tooltip: 'Macchine da disegno',
+        selected: ctrl.tool == EditorTool.machine,
+        vertical: vertical,
+        onTap: onMachine,
       ),
       _DockTool(
         glyph: ToolGlyph.select,

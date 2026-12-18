@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Illustrazioni degli strumenti (disegnate in vettoriale), con la punta
 /// colorata del colore in uso: matita, penna, pennarello, pennello, spray,
 /// gomma, secchiello, contagocce, spirografo.
-enum ToolGlyph { pencil, pen, marker, brush, spray, eraser, bucket, picker, spiro, select }
+enum ToolGlyph { pencil, pen, marker, brush, spray, eraser, bucket, picker, spiro, select, machine }
 
 class ToolGlyphPainter extends CustomPainter {
   final ToolGlyph glyph;
@@ -50,6 +50,9 @@ class ToolGlyphPainter extends CustomPainter {
         break;
       case ToolGlyph.spiro:
         _spiro(canvas);
+        break;
+      case ToolGlyph.machine:
+        _machine(canvas);
         break;
     }
     canvas.restore();
@@ -451,6 +454,39 @@ class ToolGlyphPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4
           ..color = _tip);
+  }
+
+  /// Macchine da disegno: un pendolo d'ottone e la sua figura che si smorza.
+  void _machine(Canvas c) {
+    // braccio e pendolo
+    c.drawLine(
+        const Offset(14, 14),
+        const Offset(50, 50),
+        Paint()
+          ..strokeWidth = 5
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF8C96A3));
+    c.drawCircle(const Offset(14, 14), 9, Paint()..color = const Color(0xFFC9A24A));
+    c.drawCircle(const Offset(14, 14), 3.5, Paint()..color = const Color(0xFF6B5216));
+    final trace = Path();
+    for (var i = 0; i <= 420; i++) {
+      final t = i / 420 * 26;
+      final a = 30 * math.exp(-0.06 * t);
+      final x = 54 + a * math.sin(2 * t + 1.2);
+      final y = 54 + a * math.sin(3.02 * t);
+      if (i == 0) {
+        trace.moveTo(x, y);
+      } else {
+        trace.lineTo(x, y);
+      }
+    }
+    c.drawPath(
+        trace,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3
+          ..color = _tip);
+    c.drawCircle(const Offset(50, 50), 3.4, Paint()..color = const Color(0xFFD50000));
   }
 
   @override
