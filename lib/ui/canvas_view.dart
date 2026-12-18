@@ -118,7 +118,10 @@ class _CanvasViewState extends State<CanvasView> {
       _panPointer = null;
       _beginPinch();
     } else if (_touches.length == 1) {
-      if (c.penOnly || _drawPointer != null) {
+      // con lo spirografo e le macchine da disegno un dito gira sempre la
+      // manovella (due dita spostano e ingrandiscono il foglio)
+      final macchina = c.tool == EditorTool.spiro || c.tool == EditorTool.machine;
+      if ((c.penOnly && !macchina) || _drawPointer != null) {
         _panPointer = e.pointer;
         _panLast = e.localPosition;
       } else {
