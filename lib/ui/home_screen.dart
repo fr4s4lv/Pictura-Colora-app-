@@ -1578,8 +1578,8 @@ class _Cartella {
 /// Miniatura di uno strumento, come un foglietto della pila.
 class _Foglietto extends StatelessWidget {
   final _Action action;
-  final double w, h;
-  const _Foglietto(this.action, {this.w = 74, this.h = 60});
+  static const double w = 74, h = 60;
+  const _Foglietto(this.action);
 
   @override
   Widget build(BuildContext context) {
