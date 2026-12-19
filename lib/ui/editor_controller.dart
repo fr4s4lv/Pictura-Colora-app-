@@ -1687,13 +1687,52 @@ class EditorController extends ChangeNotifier {
     current?.add(StrokePoint(q.dx, q.dy, p));
   }
 
+  /// Tratti finiti della figura in corso: si salvano tutti insieme (un solo
+  /// passo da annullare) quando si stacca il dito o finisce il disegno.
+  /// Intanto si vedono: gli ultimi come tratti, gli altri già fusi in
+  /// [machineBatchImage].
+  final List<Stroke> machineBatch = [];
+  ui.Image? machineBatchImage;
+  final List<Stroke> _batchAll = [];
+
   void _commitMachineStroke() {
     final s = current;
     current = null;
     if (s != null && s.points.length > 1) {
       if (machineKind != MachineKind.pantografo) _registra(s);
-      doc.commit(StrokeOp(s), app.textures, _afterCommit);
+      machineBatch.add(s);
+      _batchAll.add(s);
+      if (s.cache != null || machineBatch.length >= 40) _rasterBatch();
     }
+  }
+
+  void _rasterBatch() {
+    if (machineBatch.isEmpty) return;
+    final w = doc.width, h = doc.height;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()));
+    final old = machineBatchImage;
+    if (old != null) c.drawImage(old, Offset.zero, Paint());
+    for (final s in machineBatch) {
+      drawStroke(c, s, app.textures);
+      s.disposeCache();
+    }
+    final pic = rec.endRecording();
+    machineBatchImage = pic.toImageSync(w, h);
+    pic.dispose();
+    old?.dispose();
+    machineBatch.clear();
+  }
+
+  void _flushMachineBatch() {
+    if (_batchAll.isEmpty) return;
+    final ops = <PaintOp>[for (final s in _batchAll) StrokeOp(s)];
+    _batchAll.clear();
+    machineBatch.clear();
+    doc.commit(ops.length == 1 ? ops.first : GroupOp(ops), app.textures, _afterCommit);
+    final img = machineBatchImage;
+    machineBatchImage = null;
+    img?.dispose();
   }
 
   void _notifySoon() {
@@ -1813,6 +1852,7 @@ class EditorController extends ChangeNotifier {
     }
     _mLastAngle = null;
     _commitMachineStroke();
+    _flushMachineBatch();
     repaint.ping();
     notifyListeners();
   }
@@ -1905,6 +1945,7 @@ class EditorController extends ChangeNotifier {
 
   void _finishMachine() {
     _commitMachineStroke();
+    _flushMachineBatch();
     repaint.ping();
     if (!_disposed) notifyListeners();
   }

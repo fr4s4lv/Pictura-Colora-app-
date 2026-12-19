@@ -11,10 +11,17 @@ import 'util.dart';
 /// pixel del disegno vale un millimetro. Le figure si calcolano nel
 /// riferimento del foglio: dove nella macchina vera gira il foglio, qui gira
 /// il meccanismo attorno a esso.
-enum MachineKind { armonografo, dischi, rosetta, ellissografo, pantografo }
+enum MachineKind { armonografo, dischi, rosetta, ellissografo, pantografo, oscilloscopio, rose, spirali, filo }
 
 extension MachineKindInfo on MachineKind {
+  /// Curva matematica (sezione «Curve matematiche») invece di macchina meccanica.
+  bool get isCurve => index >= MachineKind.oscilloscopio.index;
+
   String get label => switch (this) {
+        MachineKind.oscilloscopio => 'Oscilloscopio',
+        MachineKind.rose => 'Rose matematiche',
+        MachineKind.spirali => 'Spirali',
+        MachineKind.filo => 'Filo e chiodi',
         MachineKind.armonografo => 'Armonografo',
         MachineKind.dischi => 'Disegnatore a dischi',
         MachineKind.rosetta => 'Tornio a rosetta',
@@ -28,6 +35,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rosetta => 'Guilloché: rosette e passate',
         MachineKind.ellissografo => 'Ellissi perfette e rosoni',
         MachineKind.pantografo => 'Copia ingrandendo o riducendo',
+        MachineKind.oscilloscopio => 'Figure di Lissajous',
+        MachineKind.rose => 'Rose classiche e di Maurer',
+        MachineKind.spirali => 'Archimede, aurea, Fibonacci, girasole',
+        MachineKind.filo => 'String art: cardioidi, stelle, parabole',
       };
 
   String get docName => switch (this) {
@@ -36,6 +47,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rosetta => 'Guilloché',
         MachineKind.ellissografo => 'Ellissi',
         MachineKind.pantografo => 'Pantografo',
+        MachineKind.oscilloscopio => 'Lissajous',
+        MachineKind.rose => 'Rosa matematica',
+        MachineKind.spirali => 'Spirale',
+        MachineKind.filo => 'Filo e chiodi',
       };
 
   /// Cosa fa il trascinamento con la macchina bloccata.
@@ -45,6 +60,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rosetta => 'trascinando in cerchio si gira il mandrino',
         MachineKind.ellissografo => 'trascinando in cerchio si gira l\'asta',
         MachineKind.pantografo => 'si ricalca con il cursore blu, la penna rossa copia in scala',
+        MachineKind.oscilloscopio => 'trascinando in cerchio scorre il tempo del segnale',
+        MachineKind.rose => 'trascinando in cerchio avanza l\'angolo',
+        MachineKind.spirali => 'trascinando in cerchio la spirale si svolge',
+        MachineKind.filo => 'trascinando in cerchio si tende il filo da un chiodo all\'altro',
       };
 }
 
@@ -143,6 +162,10 @@ DrawingMachine createMachine(MachineKind k) => switch (k) {
       MachineKind.rosetta => TornioRosetta(),
       MachineKind.ellissografo => Ellissografo(),
       MachineKind.pantografo => Pantografo(),
+      MachineKind.oscilloscopio => Oscilloscopio(),
+      MachineKind.rose => RoseMatematiche(),
+      MachineKind.spirali => Spirali(),
+      MachineKind.filo => FiloChiodi(),
     };
 
 abstract class DrawingMachine {
@@ -1120,5 +1143,696 @@ class Pantografo extends DrawingMachine {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1 * px
           ..color = const Color(0x551E63D6));
+  }
+}
+
+// ===========================================================================
+// Curve matematiche: aiuti comuni
+
+/// Curva fatta di più tratti: la parte intera di t è il tratto, la frazione
+/// la posizione lungo il tratto.
+mixin _Tratti on DrawingMachine {
+  int get tratti;
+
+  (int, double) split(double t) {
+    final k = t.floor().clamp(0, math.max(0, tratti - 1)).toInt();
+    return (k, (t - k).clamp(0.0, 1.0).toDouble());
+  }
+
+  @override
+  int segment(double t) => split(t).$1;
+
+  @override
+  double get total => tratti.toDouble();
+}
+
+void _polarGrid(DrawingMachine m, Canvas c, double rMm, double px, double viewScale, {double? highlight}) {
+  final line = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1 * px
+    ..color = const Color(0x554F7BD9);
+  final axis = Paint()
+    ..strokeWidth = 1.2 * px
+    ..color = const Color(0x884F7BD9);
+  for (var i = 1; i <= 4; i++) {
+    c.drawCircle(m.map(Offset.zero), rMm * i / 4 * m.unit, line);
+  }
+  for (var d = 0; d < 360; d += 15) {
+    final a = d * math.pi / 180;
+    final dir = Offset(math.cos(a), math.sin(a));
+    c.drawLine(m.map(d % 90 == 0 ? Offset.zero : dir * rMm * 0.25), m.map(dir * rMm * (d % 30 == 0 ? 1.06 : 1.0)),
+        d % 90 == 0 ? axis : line);
+    if (d % 30 == 0 && viewScale * m.unit * 4 >= 6) {
+      m.label(c, '$d°', dir * rMm * 1.13, 3.6 * m.unit, const Color(0xFF4F7BD9));
+    }
+  }
+  final h = highlight;
+  if (h != null) {
+    final dir = Offset(math.cos(h), math.sin(h));
+    c.drawLine(
+        m.map(Offset.zero),
+        m.map(dir * rMm * 1.06),
+        Paint()
+          ..strokeWidth = 1.6 * px
+          ..color = const Color(0xCCF08A24));
+  }
+}
+
+// ===========================================================================
+// Oscilloscopio (figure di Lissajous)
+
+class Oscilloscopio extends DrawingMachine {
+  Oscilloscopio() {
+    apply(presets.first);
+  }
+
+  @override
+  MachineKind get kind => MachineKind.oscilloscopio;
+
+  static final List<MachineParam> _params = [
+    const MachineParam('fx', 'Frequenza X', 1, 16, group: 'Segnali', step: 1),
+    const MachineParam('fy', 'Frequenza Y', 1, 16, group: 'Segnali', step: 1),
+    const MachineParam('ph', 'Fase di Y', 0, 360, group: 'Segnali', step: 1, unit: '°'),
+    const MachineParam('ax', 'Ampiezza X', 10, 150, group: 'Schermo', unit: 'mm'),
+    const MachineParam('ay', 'Ampiezza Y', 10, 150, group: 'Schermo', unit: 'mm'),
+    const MachineParam('rep', 'Ripetizioni', 1, 60, group: 'Eco', step: 1),
+    const MachineParam('dr', 'Deriva di fase per ripetizione', 0, 45, group: 'Eco', step: 0.5, decimals: 1, unit: '°'),
+    const MachineParam('dm', 'Smorzamento', 0, 1, group: 'Eco', step: 0.01, decimals: 2),
+  ];
+
+  @override
+  List<MachineParam> get params => _params;
+
+  static final List<MachinePreset> _presets = [
+    const MachinePreset('Otto 1:2', {'fx': 1, 'fy': 2, 'ph': 90, 'ax': 100, 'ay': 90, 'rep': 1}),
+    const MachinePreset('Trifoglio 3:2', {'fx': 3, 'fy': 2, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 1}),
+    const MachinePreset('Rete 5:4', {'fx': 5, 'fy': 4, 'ph': 45, 'ax': 100, 'ay': 100, 'rep': 1}),
+    const MachinePreset('Nastro 3:4 in deriva', {'fx': 3, 'fy': 4, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 18, 'dr': 10}),
+    const MachinePreset('Cilindro 1:1', {'fx': 1, 'fy': 1, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 36, 'dr': 5}),
+    const MachinePreset('Vortice 2:3', {'fx': 2, 'fy': 3, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 30, 'dr': 6, 'dm': 0.8}),
+    const MachinePreset('Pizzo 7:6', {'fx': 7, 'fy': 6, 'ph': 30, 'ax': 100, 'ay': 100, 'rep': 1}),
+  ];
+
+  @override
+  List<MachinePreset> get presets => _presets;
+
+  int get _gcd => gcd(g('fx').round(), g('fy').round());
+  int get _rep => g('rep').round().clamp(1, 60).toInt();
+
+  /// Durata di una figura chiusa.
+  double get loop => 1.0 / math.max(1, _gcd);
+
+  @override
+  Offset local(double t) {
+    final keep = 1 - 0.85 * g('dm');
+    final env = g('dm') > 0 ? math.pow(keep, t / (loop * _rep)).toDouble() : 1.0;
+    final drift = g('dr') * math.pi / 180 * t / loop;
+    final w = 2 * math.pi * t;
+    return Offset(
+        g('ax') * env * math.sin(g('fx') * w + drift), g('ay') * env * math.sin(g('fy') * w + g('ph') * math.pi / 180));
+  }
+
+  @override
+  double get total => loop * _rep;
+
+  @override
+  double get crankPerTurn => loop / 2;
+
+  @override
+  String info() {
+    final r = (t / loop).floor() + 1;
+    return 'X:Y = ${g('fx').toInt()}:${g('fy').toInt()} · fase ${g('ph').toInt()}°'
+        '${_rep > 1 ? ' · ripetizione ${r.clamp(1, _rep).toInt()}/$_rep' : ''}';
+  }
+
+  @override
+  void paintGuide(Canvas c, double px, double viewScale) {
+    final w = g('ax') + 14, h = g('ay') + 14;
+    c.save();
+    c.translate(center.dx, center.dy);
+    c.rotate(rotation);
+    final rect = Rect.fromCenter(center: Offset.zero, width: w * 2 * unit, height: h * 2 * unit);
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(8 * unit));
+    c.drawRRect(rr, Paint()..color = const Color(0x1A2EA043));
+    c.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6 * px
+          ..color = const Color(0xAA2E7D32));
+    final grid = Paint()
+      ..strokeWidth = 1 * px
+      ..color = const Color(0x552E7D32);
+    final axis = Paint()
+      ..strokeWidth = 1.3 * px
+      ..color = const Color(0x882E7D32);
+    for (var i = -5; i <= 5; i++) {
+      final x = i / 5 * w * unit;
+      c.drawLine(Offset(x, -h * unit), Offset(x, h * unit), i == 0 ? axis : grid);
+    }
+    for (var i = -4; i <= 4; i++) {
+      final y = i / 4 * h * unit;
+      c.drawLine(Offset(-w * unit, y), Offset(w * unit, y), i == 0 ? axis : grid);
+    }
+    c.restore();
+    // manopole delle due frequenze
+    for (final (pos, txt, f) in [
+      (Offset(-w * 0.45, h + 16), 'X', g('fx')),
+      (Offset(w * 0.45, h + 16), 'Y', g('fy')),
+    ]) {
+      dot(c, pos, 8 * unit, const Color(0xFF3B4A3D));
+      final a = 2 * math.pi * t * f - math.pi / 2;
+      rod(c, pos, pos + Offset(math.cos(a), math.sin(a)) * 6.5, 1.4, const Color(0xFFB9F6CA), px);
+      if (viewScale * unit * 4 >= 6) {
+        label(c, '$txt ${f.toInt()}', pos + const Offset(0, 13), 4.2 * unit, const Color(0xFF2E7D32));
+      }
+    }
+    penMark(c, local(t), px);
+  }
+}
+
+// ===========================================================================
+// Rose matematiche (rodonee) e rose di Maurer
+
+class RoseMatematiche extends DrawingMachine with _Tratti {
+  RoseMatematiche() {
+    apply(presets.first);
+  }
+
+  @override
+  MachineKind get kind => MachineKind.rose;
+
+  static bool _maurer(Map<String, double> v) => (v['modo'] ?? 0) >= 1;
+
+  static final List<MachineParam> _params = [
+    const MachineParam.choice('modo', 'Disegno', [0, 1, 2], ['Rosa', 'Rosa di Maurer', 'Maurer e rosa'], group: 'Rosa'),
+    const MachineParam('n', 'Petali: numeratore', 1, 12, group: 'Rosa', step: 1),
+    const MachineParam('d', 'Petali: denominatore', 1, 12, group: 'Rosa', step: 1),
+    const MachineParam('R', 'Raggio', 20, 150, group: 'Rosa', unit: 'mm'),
+    const MachineParam('passo', 'Passo di Maurer', 1, 359, group: 'Maurer', step: 1, unit: '°', visible: _maurer),
+  ];
+
+  @override
+  List<MachineParam> get params => _params;
+
+  static final List<MachinePreset> _presets = [
+    const MachinePreset('Rosa a 4 petali', {'modo': 0, 'n': 2, 'd': 1, 'R': 110}),
+    const MachinePreset('Rosa a 5 petali', {'modo': 0, 'n': 5, 'd': 1, 'R': 110}),
+    const MachinePreset('Rosa intrecciata 5/7', {'modo': 0, 'n': 5, 'd': 7, 'R': 110}),
+    const MachinePreset('Rosa 7/4', {'modo': 0, 'n': 7, 'd': 4, 'R': 110}),
+    const MachinePreset('Maurer 6 · 71°', {'modo': 2, 'n': 6, 'd': 1, 'R': 110, 'passo': 71}),
+    const MachinePreset('Maurer 2 · 39°', {'modo': 1, 'n': 2, 'd': 1, 'R': 110, 'passo': 39}),
+    const MachinePreset('Maurer 7 · 19°', {'modo': 1, 'n': 7, 'd': 1, 'R': 110, 'passo': 19}),
+    const MachinePreset('Maurer 5 · 97°', {'modo': 2, 'n': 5, 'd': 1, 'R': 110, 'passo': 97}),
+  ];
+
+  @override
+  List<MachinePreset> get presets => _presets;
+
+  int get _g => gcd(g('n').round(), g('d').round());
+  int get _n => g('n').round() ~/ math.max(1, _g);
+  int get _d => g('d').round() ~/ math.max(1, _g);
+
+  /// Angolo totale (radianti) per chiudere la rosa.
+  double get _theta => (_n.isOdd && _d.isOdd ? math.pi : 2 * math.pi) * _d;
+
+  Offset _rose(double th) {
+    final r = g('R') * math.cos(_n / _d * th);
+    return Offset(math.cos(th), math.sin(th)) * r;
+  }
+
+  int get _modo => g('modo').round();
+
+  @override
+  int get tratti => _modo == 2 ? 2 : 1;
+
+  bool _isMaurer(int k) => _modo == 1 || (_modo == 2 && k == 0);
+
+  /// Vertici della rosa di Maurer.
+  int get _maurerPoints => 360 * _d;
+
+  Offset _maurerVertex(int j) => _rose(j * g('passo') * math.pi / 180);
+
+  Offset _maurerAt(double u) {
+    final m = _maurerPoints;
+    final x = u * m;
+    final i = x.floor().clamp(0, m - 1).toInt();
+    return Offset.lerp(_maurerVertex(i), _maurerVertex(i + 1), x - i)!;
+  }
+
+  @override
+  Offset local(double t) {
+    final (k, u) = split(t);
+    return _isMaurer(k) ? _maurerAt(u) : _rose(u * _theta);
+  }
+
+  @override
+  double get crankPerTurn => 1 / 8;
+
+  @override
+  String info() {
+    final (k, u) = split(t);
+    final petali = _d == 1 ? (_n.isOdd ? _n : 2 * _n) : null;
+    final dove = _isMaurer(k)
+        ? 'Maurer: vertice ${(u * _maurerPoints).floor()}/$_maurerPoints'
+        : 'Rosa: ${(u * _theta * 180 / math.pi).round()}°';
+    return '$dove · k = $_n/$_d${petali != null ? ' · $petali petali' : ''}';
+  }
+
+  @override
+  void paintGuide(Canvas c, double px, double viewScale) {
+    final (k, u) = split(t);
+    final th = _isMaurer(k) ? (u * _maurerPoints).floor() * g('passo') * math.pi / 180 : u * _theta;
+    _polarGrid(this, c, g('R'), px, viewScale, highlight: th);
+    penMark(c, local(t), px);
+  }
+}
+
+// ===========================================================================
+// Spirali
+
+class Spirali extends DrawingMachine with _Tratti {
+  Spirali() {
+    apply(presets.first);
+  }
+
+  @override
+  MachineKind get kind => MachineKind.spirali;
+
+  static const _tipi = ['Archimede', 'Logaritmica', 'Aurea', 'Fibonacci', 'Fermat', 'Girasole (fillotassi)'];
+  static bool _bracci(Map<String, double> v) => const [0, 1, 2, 4].contains((v['tipo'] ?? 0).round());
+  static bool _log(Map<String, double> v) => (v['tipo'] ?? 0).round() == 1;
+  static bool _fib(Map<String, double> v) => (v['tipo'] ?? 0).round() == 3;
+  static bool _semi(Map<String, double> v) => (v['tipo'] ?? 0).round() == 5;
+
+  static final List<MachineParam> _params = [
+    const MachineParam.choice('tipo', 'Spirale', [0, 1, 2, 3, 4, 5], _tipi, group: 'Spirale'),
+    const MachineParam('R', 'Raggio esterno', 20, 150, group: 'Spirale', unit: 'mm'),
+    const MachineParam('giri', 'Giri', 1, 20, group: 'Spirale', step: 0.25, decimals: 2, visible: _bracci),
+    const MachineParam('b', 'Apertura', 0.05, 0.5, group: 'Spirale', step: 0.01, decimals: 2, visible: _log),
+    const MachineParam('bracci', 'Bracci', 1, 12, group: 'Spirale', step: 1, visible: _bracci),
+    const MachineParam.choice('verso', 'Verso', [1, -1], ['Orario', 'Antiorario'], group: 'Spirale'),
+    const MachineParam('quadrati', 'Quadrati', 3, 14, group: 'Fibonacci', step: 1, visible: _fib),
+    const MachineParam.choice('mostra', 'Disegna anche i quadrati', [1, 0], ['Sì', 'No'], group: 'Fibonacci', visible: _fib),
+    const MachineParam('semi', 'Semi', 30, 1500, group: 'Girasole', step: 10, visible: _semi),
+    const MachineParam('alfa', 'Angolo tra i semi', 130, 145,
+        group: 'Girasole', step: 0.01, decimals: 2, unit: '°', visible: _semi),
+    const MachineParam('seme', 'Grandezza dei semi', 0.5, 6,
+        group: 'Girasole', step: 0.1, decimals: 1, unit: 'mm', visible: _semi),
+  ];
+
+  @override
+  List<MachineParam> get params => _params;
+
+  static final List<MachinePreset> _presets = [
+    const MachinePreset('Archimede', {'tipo': 0, 'R': 110, 'giri': 8, 'bracci': 1, 'verso': 1}),
+    const MachinePreset('Aurea', {'tipo': 2, 'R': 120, 'giri': 4, 'bracci': 1, 'verso': 1}),
+    const MachinePreset('Fibonacci', {'tipo': 3, 'R': 120, 'quadrati': 10, 'mostra': 1, 'verso': 1}),
+    const MachinePreset('Girasole', {'tipo': 5, 'R': 110, 'semi': 600, 'alfa': 137.51, 'seme': 2.2, 'verso': 1}),
+    const MachinePreset('Galassia', {'tipo': 1, 'R': 120, 'giri': 2.5, 'b': 0.18, 'bracci': 4, 'verso': 1}),
+    const MachinePreset('Fermat', {'tipo': 4, 'R': 110, 'giri': 6, 'bracci': 2, 'verso': 1}),
+    const MachinePreset('Vortice a sei bracci', {'tipo': 0, 'R': 110, 'giri': 1.5, 'bracci': 6, 'verso': -1}),
+  ];
+
+  @override
+  List<MachinePreset> get presets => _presets;
+
+  int get _tipo => g('tipo').round();
+  int get _arms => g('bracci').round().clamp(1, 12).toInt();
+  double get _dir => g('verso') < 0 ? -1 : 1;
+
+  // --- Fibonacci: quadrati e archi (in quadratini), poi in scala
+  List<(Offset, double)> _sq = [];
+  List<(Offset, Offset, Offset)> _arcs = [];
+  double _fk = 1;
+  Offset _fc = Offset.zero;
+  String _fkey = '';
+
+  void _fibo() {
+    final key = '${g('quadrati')}|${g('R')}';
+    if (key == _fkey) return;
+    _fkey = key;
+    final n = g('quadrati').round().clamp(3, 14).toInt();
+    final f = <double>[1, 1];
+    while (f.length < n) {
+      f.add(f[f.length - 1] + f[f.length - 2]);
+    }
+    _sq = [(Offset.zero, 1.0)];
+    _arcs = [(const Offset(1, 1), const Offset(0, 1), const Offset(1, 0))];
+    var x0 = 0.0, y0 = 0.0, x1 = 1.0, y1 = 1.0;
+    for (var i = 1; i < n; i++) {
+      final s = f[i];
+      final double x, y;
+      final Offset cc, a, b;
+      switch ((i - 1) % 4) {
+        case 0:
+          x = x1;
+          y = y0;
+          cc = Offset(x, y + s);
+          a = Offset(x, y);
+          b = Offset(x + s, y + s);
+        case 1:
+          x = x0;
+          y = y1;
+          cc = Offset(x, y);
+          a = Offset(x + s, y);
+          b = Offset(x, y + s);
+        case 2:
+          x = x0 - s;
+          y = y0;
+          cc = Offset(x + s, y);
+          a = Offset(x + s, y + s);
+          b = Offset(x, y);
+        default:
+          x = x0;
+          y = y0 - s;
+          cc = Offset(x + s, y + s);
+          a = Offset(x, y + s);
+          b = Offset(x + s, y);
+      }
+      _sq.add((Offset(x, y), s));
+      _arcs.add((cc, a, b));
+      x0 = math.min(x0, x);
+      y0 = math.min(y0, y);
+      x1 = math.max(x1, x + s);
+      y1 = math.max(y1, y + s);
+    }
+    _fk = 2 * g('R') / math.max(x1 - x0, y1 - y0);
+    _fc = Offset((x0 + x1) / 2, (y0 + y1) / 2);
+  }
+
+  Offset _fp(Offset p) {
+    final q = (p - _fc) * _fk;
+    return Offset(q.dx * _dir, q.dy);
+  }
+
+  bool get _mostraQuadrati => g('mostra') >= 0.5;
+
+  @override
+  int get tratti {
+    switch (_tipo) {
+      case 3:
+        _fibo();
+        return (_mostraQuadrati ? _sq.length : 0) + 1;
+      case 5:
+        return g('semi').round().clamp(1, 1500).toInt();
+      default:
+        return _arms;
+    }
+  }
+
+  Offset _onArm(int k, double u) {
+    final turns = g('giri');
+    final th = u * turns * 2 * math.pi;
+    final double r;
+    switch (_tipo) {
+      case 1:
+      case 2:
+        final b = _tipo == 2 ? math.log((1 + math.sqrt(5)) / 2) / (math.pi / 2) : g('b');
+        r = g('R') * math.exp(b * (th - turns * 2 * math.pi));
+      case 4:
+        r = g('R') * math.sqrt(u);
+      default:
+        r = g('R') * u;
+    }
+    final a = _dir * th + 2 * math.pi * k / _arms;
+    return Offset(math.cos(a), math.sin(a)) * r;
+  }
+
+  Offset _fiboAt(int k, double u) {
+    final nq = _mostraQuadrati ? _sq.length : 0;
+    if (k < nq) {
+      final (o, s) = _sq[k];
+      final e = u * 4;
+      final side = e.floor().clamp(0, 3).toInt();
+      final corners = [o, o + Offset(s, 0), o + Offset(s, s), o + Offset(0, s), o];
+      return _fp(Offset.lerp(corners[side], corners[side + 1], e - side)!);
+    }
+    // archi uniti, dal più piccolo al più grande
+    final x = u * _arcs.length;
+    final i = x.floor().clamp(0, _arcs.length - 1).toInt();
+    final (cc, a, b) = _arcs[i];
+    final r = (a - cc).distance;
+    final t0 = math.atan2(a.dy - cc.dy, a.dx - cc.dx);
+    final t1 = math.atan2(b.dy - cc.dy, b.dx - cc.dx);
+    var d = t1 - t0;
+    while (d > math.pi) {
+      d -= 2 * math.pi;
+    }
+    while (d < -math.pi) {
+      d += 2 * math.pi;
+    }
+    final ang = t0 + d * (x - i);
+    return _fp(cc + Offset(math.cos(ang), math.sin(ang)) * r);
+  }
+
+  Offset _seedAt(int k, double u) {
+    final cScale = g('R') / math.sqrt(tratti);
+    final a = _dir * k * g('alfa') * math.pi / 180;
+    final p = Offset(math.cos(a), math.sin(a)) * (cScale * math.sqrt(k + 0.5));
+    final w = u * 2 * math.pi;
+    return p + Offset(math.cos(w), math.sin(w)) * (g('seme') / 2);
+  }
+
+  @override
+  Offset local(double t) {
+    final (k, u) = split(t);
+    switch (_tipo) {
+      case 3:
+        _fibo();
+        return _fiboAt(k, u);
+      case 5:
+        return _seedAt(k, u);
+      default:
+        return _onArm(k, u);
+    }
+  }
+
+  @override
+  double get crankPerTurn => switch (_tipo) {
+        5 => 12.0,
+        3 => 0.5,
+        _ => 1 / math.max(1.0, g('giri')),
+      };
+
+  @override
+  String info() {
+    final (k, u) = split(t);
+    switch (_tipo) {
+      case 3:
+        final nq = _mostraQuadrati ? _sq.length : 0;
+        return k < nq ? 'Fibonacci: quadrato ${k + 1}/$nq' : 'Fibonacci: spirale ${(u * 100).round()}%';
+      case 5:
+        return 'Girasole: seme ${k + 1}/$tratti · ${_num(g('alfa'), 2)}°';
+      default:
+        return '${_tipi[_tipo]}: braccio ${k + 1}/$_arms · giro ${_num(u * g('giri'), 1)}/${_num(g('giri'), 2)}';
+    }
+  }
+
+  @override
+  void paintGuide(Canvas c, double px, double viewScale) {
+    if (_tipo == 3) {
+      _fibo();
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1 * px
+        ..color = const Color(0x664F7BD9);
+      for (final (o, s) in _sq) {
+        final pts = [o, o + Offset(s, 0), o + Offset(s, s), o + Offset(0, s)].map((p) => map(_fp(p))).toList();
+        c.drawPath(Path()..addPolygon(pts, true), line);
+        if (viewScale * unit * s * _fk * 0.25 >= 7) {
+          label(c, _num(s, 0), _fp(o + Offset(s / 2, s / 2)), math.min(10.0, s * _fk * 0.25) * unit,
+              const Color(0xFF4F7BD9));
+        }
+      }
+    } else {
+      final (k, u) = split(t);
+      double? h;
+      if (_tipo != 5) {
+        final p = _onArm(k, u);
+        h = math.atan2(p.dy, p.dx);
+      }
+      _polarGrid(this, c, g('R'), px, viewScale, highlight: h);
+    }
+    penMark(c, local(t), px);
+  }
+}
+
+// ===========================================================================
+// Filo e chiodi (string art)
+
+class FiloChiodi extends DrawingMachine with _Tratti {
+  FiloChiodi() {
+    apply(presets.first);
+  }
+
+  @override
+  MachineKind get kind => MachineKind.filo;
+
+  static bool _cerchio(Map<String, double> v) => (v['forma'] ?? 0).round() <= 1;
+  static bool _poligono(Map<String, double> v) => (v['forma'] ?? 0).round() == 1;
+  static bool _rette(Map<String, double> v) => (v['forma'] ?? 0).round() == 2;
+  static bool _molt(Map<String, double> v) => _cerchio(v) && (v['regola'] ?? 0).round() == 0;
+  static bool _salto(Map<String, double> v) => _cerchio(v) && (v['regola'] ?? 0).round() == 1;
+
+  static final List<MachineParam> _params = [
+    const MachineParam.choice('forma', 'Chiodi su', [0, 1, 2], ['Cerchio', 'Poligono', 'Due rette (stella)'],
+        group: 'Chiodi'),
+    const MachineParam('N', 'Numero di chiodi', 6, 360, group: 'Chiodi', step: 1),
+    const MachineParam('R', 'Raggio', 20, 150, group: 'Chiodi', unit: 'mm'),
+    const MachineParam('lati', 'Lati del poligono', 3, 12, group: 'Chiodi', step: 1, visible: _poligono),
+    const MachineParam('ang', 'Angolo tra le rette', 20, 170, group: 'Chiodi', step: 1, unit: '°', visible: _rette),
+    const MachineParam('punte', 'Punte della stella', 1, 12, group: 'Chiodi', step: 1, visible: _rette),
+    const MachineParam.choice('regola', 'Regola del filo', [0, 1], ['Moltiplicatore', 'Salto fisso'],
+        group: 'Filo', visible: _cerchio),
+    const MachineParam('k', 'Moltiplicatore', 2, 40, group: 'Filo', step: 1, visible: _molt),
+    const MachineParam('salto', 'Salto', 1, 180, group: 'Filo', step: 1, visible: _salto),
+    const MachineParam('sf', 'Sfasamento tra gli strati', 0, 180, group: 'Filo', step: 1, visible: _cerchio),
+    const MachineParam('strati', 'Strati', 1, 6, group: 'Filo', step: 1, visible: _cerchio),
+  ];
+
+  @override
+  List<MachineParam> get params => _params;
+
+  static final List<MachinePreset> _presets = [
+    const MachinePreset('Cardioide', {'forma': 0, 'N': 200, 'R': 110, 'regola': 0, 'k': 2, 'strati': 1}),
+    const MachinePreset('Nefroide', {'forma': 0, 'N': 200, 'R': 110, 'regola': 0, 'k': 3, 'strati': 1}),
+    const MachinePreset('Cardioide e nefroide', {'forma': 0, 'N': 180, 'R': 110, 'regola': 0, 'k': 2, 'strati': 2}),
+    const MachinePreset('Fiore a 8 petali', {'forma': 0, 'N': 240, 'R': 110, 'regola': 0, 'k': 9, 'strati': 1}),
+    const MachinePreset('Stella a salti', {'forma': 0, 'N': 72, 'R': 110, 'regola': 1, 'salto': 29, 'strati': 1}),
+    const MachinePreset('Anello', {'forma': 0, 'N': 120, 'R': 110, 'regola': 1, 'salto': 40, 'strati': 3, 'sf': 1}),
+    const MachinePreset('Esagono', {'forma': 1, 'N': 180, 'R': 110, 'lati': 6, 'regola': 0, 'k': 2, 'strati': 1}),
+    const MachinePreset('Stella di parabole', {'forma': 2, 'N': 24, 'R': 110, 'ang': 60, 'punte': 6}),
+    const MachinePreset('Parabola', {'forma': 2, 'N': 30, 'R': 130, 'ang': 90, 'punte': 1}),
+  ];
+
+  @override
+  List<MachinePreset> get presets => _presets;
+
+  int get _forma => g('forma').round();
+  int get _n => g('N').round().clamp(6, 360).toInt();
+  int get _punte => g('punte').round().clamp(1, 12).toInt();
+  int get _perRetta => math.max(2, _n ~/ 2);
+
+  /// Posizione del chiodo [i] (su cerchio o poligono).
+  Offset nail(int i) {
+    final n = _n;
+    final j = ((i % n) + n) % n;
+    if (_forma == 1) {
+      final l = g('lati').round().clamp(3, 12).toInt();
+      final pos = j / n * l;
+      final side = pos.floor();
+      Offset vertice(int q) {
+        final a = -math.pi / 2 + q * 2 * math.pi / l;
+        return Offset(math.cos(a), math.sin(a)) * g('R');
+      }
+
+      return Offset.lerp(vertice(side), vertice(side + 1), pos - side)!;
+    }
+    final a = -math.pi / 2 + j * 2 * math.pi / n;
+    return Offset(math.cos(a), math.sin(a)) * g('R');
+  }
+
+  /// I due chiodi uniti dal filo [i] nella punta [p] della stella.
+  (Offset, Offset) _rettaChord(int p, int i) {
+    final base = -math.pi / 2 + p * 2 * math.pi / _punte;
+    final half = g('ang') * math.pi / 360;
+    final n = _perRetta;
+    Offset onLine(double ang, int j) => Offset(math.cos(ang), math.sin(ang)) * (g('R') * (j + 1) / n);
+    return (onLine(base - half, i), onLine(base + half, n - 1 - i));
+  }
+
+  List<(Offset, Offset)> _cache = [];
+  String _key = '';
+
+  List<(Offset, Offset)> get chords {
+    final key = v.toString();
+    if (key == _key) return _cache;
+    _key = key;
+    final out = <(Offset, Offset)>[];
+    if (_forma == 2) {
+      for (var p = 0; p < _punte; p++) {
+        for (var i = 0; i < _perRetta; i++) {
+          out.add(_rettaChord(p, i));
+        }
+      }
+    } else {
+      final n = _n;
+      final strati = g('strati').round().clamp(1, 6).toInt();
+      final sf = g('sf').round();
+      for (var s = 0; s < strati; s++) {
+        for (var i = 0; i < n; i++) {
+          final j = g('regola').round() == 0 ? ((g('k') + s) * i).round() + sf * s : i + g('salto').round() + sf * s;
+          if (((j - i) % n + n) % n == 0) continue;
+          out.add((nail(i), nail(j)));
+        }
+      }
+    }
+    _cache = out;
+    return out;
+  }
+
+  @override
+  int get tratti => math.max(1, chords.length);
+
+  @override
+  Offset local(double t) {
+    final cs = chords;
+    if (cs.isEmpty) return Offset.zero;
+    final (k, u) = split(t);
+    final (a, b) = cs[k];
+    return Offset.lerp(a, b, u)!;
+  }
+
+  @override
+  double get crankPerTurn => 8;
+
+  @override
+  String info() {
+    final (k, _) = split(t);
+    final regola = _forma == 2
+        ? '$_punte punte'
+        : (g('regola').round() == 0 ? '×${g('k').toInt()}' : 'salto ${g('salto').toInt()}');
+    return 'Filo ${k + 1}/${chords.length} · $_n chiodi · $regola';
+  }
+
+  @override
+  void paintGuide(Canvas c, double px, double viewScale) {
+    final nailPaint = Paint()..color = const Color(0xFF8C6A3A);
+    final r = math.max(0.9 * unit, 1.6 * px);
+    if (_forma == 2) {
+      for (var p = 0; p < _punte; p++) {
+        for (var i = 0; i < _perRetta; i++) {
+          final (a, b) = _rettaChord(p, i);
+          c.drawCircle(map(a), r, nailPaint);
+          c.drawCircle(map(b), r, nailPaint);
+        }
+      }
+      c.drawCircle(map(Offset.zero), r * 1.4, nailPaint);
+    } else {
+      for (var i = 0; i < _n; i++) {
+        c.drawCircle(map(nail(i)), r, nailPaint);
+      }
+      if (viewScale * unit * 3.6 >= 6) {
+        final step = math.max(1, _n ~/ 12);
+        for (var i = 0; i < _n; i += step) {
+          label(c, '$i', nail(i) * (1 + 9 / math.max(g('R'), 1)), 3.4 * unit, const Color(0xFF8C6A3A));
+        }
+      }
+    }
+    final cs = chords;
+    if (cs.isNotEmpty) {
+      final (k, _) = split(t);
+      final (a, b) = cs[k];
+      c.drawLine(
+          map(a),
+          map(b),
+          Paint()
+            ..strokeWidth = 1 * px
+            ..color = const Color(0x661E63D6));
+      c.drawCircle(map(a), r * 2.2, Paint()..color = const Color(0xFF1E63D6));
+      c.drawCircle(map(b), r * 2.2, Paint()..color = const Color(0xFF43A047));
+    }
+    penMark(c, local(t), px);
   }
 }

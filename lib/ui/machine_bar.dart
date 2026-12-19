@@ -35,7 +35,7 @@ class MachinePreviewPainter extends CustomPainter {
         m.unit = 1;
         final out = <List<Offset>>[];
         var seg = -1;
-        final n = kind == MachineKind.armonografo ? 4000 : 2400;
+        final n = kind == MachineKind.armonografo ? 4000 : (m.total * 16).clamp(2400, 12000).round();
         for (var i = 0; i <= n; i++) {
           final t = m.total * i / n * (1 - 1e-9);
           final s = m.segment(t);
@@ -133,7 +133,18 @@ Future<void> showMachinePicker(BuildContext context, EditorController ctrl) asyn
                 selected: ctrl.tool == EditorTool.spiro,
                 onTap: () => Navigator.of(ctx).pop('spiro'),
               ),
-              for (final k in MachineKind.values)
+              for (final k in MachineKind.values.where((k) => !k.isCurve))
+                _PickerRow(
+                  leading: MachinePreview(kind: k, size: 44),
+                  title: k.label,
+                  subtitle: k.subtitle,
+                  selected: ctrl.tool == EditorTool.machine && ctrl.machineKind == k,
+                  onTap: () => Navigator.of(ctx).pop(k),
+                ),
+              const SizedBox(height: 10),
+              Text('Curve matematiche', style: Studio.titolo(17)),
+              const SizedBox(height: 8),
+              for (final k in MachineKind.values.where((k) => k.isCurve))
                 _PickerRow(
                   leading: MachinePreview(kind: k, size: 44),
                   title: k.label,

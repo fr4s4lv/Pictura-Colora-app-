@@ -316,6 +316,11 @@ class CanvasPainter extends CustomPainter {
           tb.paint(canvas, tex);
         }
       }
+      final lotto = c.machineBatchImage;
+      if (lotto != null) canvas.drawImage(lotto, Offset.zero, ip);
+      for (final s in c.machineBatch) {
+        drawStroke(canvas, s, tex);
+      }
       final cur = c.current;
       if (cur != null) {
         if (c.symmetryActive && c.tool == EditorTool.brush) {

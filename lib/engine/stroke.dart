@@ -575,6 +575,32 @@ class StrokeOp extends PaintOp {
   void dispose() => stroke.disposeCache();
 }
 
+/// Più operazioni salvate insieme: un solo passo da annullare.
+class GroupOp extends PaintOp {
+  final List<PaintOp> ops;
+  GroupOp(this.ops);
+
+  @override
+  Future<void> get ready => Future.wait([for (final o in ops) o.ready]);
+
+  @override
+  bool get isNoop => ops.every((o) => o.isNoop);
+
+  @override
+  void paint(Canvas c, BrushTextures tex) {
+    for (final o in ops) {
+      if (!o.isNoop) o.paint(c, tex);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final o in ops) {
+      o.dispose();
+    }
+  }
+}
+
 class FillOp extends PaintOp {
   final Region region;
   final Color color;

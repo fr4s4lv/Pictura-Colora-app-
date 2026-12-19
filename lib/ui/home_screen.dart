@@ -420,11 +420,21 @@ class _HomeScreenState extends State<HomeScreen> {
       MachineKind.rosetta: [Color(0xFF3A3A44), Color(0xFF24242B)],
       MachineKind.ellissografo: [Color(0xFF2A4A3A), Color(0xFF1B2E24)],
       MachineKind.pantografo: [Color(0xFF4A2F2A), Color(0xFF2E1E1A)],
+      MachineKind.oscilloscopio: [Color(0xFF243F2A), Color(0xFF16281B)],
+      MachineKind.rose: [Color(0xFF4A2A3C), Color(0xFF2E1A26)],
+      MachineKind.spirali: [Color(0xFF3F3A24), Color(0xFF282416)],
+      MachineKind.filo: [Color(0xFF2A344A), Color(0xFF1A202E)],
     };
     final machines = <_Action>[
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
-      for (final k in MachineKind.values)
+      for (final k in MachineKind.values.where((k) => !k.isCurve))
+        _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
+            () => _new(tool: EditorTool.machine, machine: k),
+            machine: k, badge: 'Nuovo'),
+    ];
+    final curves = <_Action>[
+      for (final k in MachineKind.values.where((k) => k.isCurve))
         _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
             () => _new(tool: EditorTool.machine, machine: k),
             machine: k, badge: 'Nuovo'),
@@ -572,6 +582,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   grid(create),
                   const SliverToBoxAdapter(child: _SectionTitle('Macchine da disegno')),
                   grid(machines),
+                  const SliverToBoxAdapter(child: _SectionTitle('Curve matematiche')),
+                  grid(curves),
                   const SliverToBoxAdapter(child: _SectionTitle('Impara')),
                   grid(learn),
                   const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),
