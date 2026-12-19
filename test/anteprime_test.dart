@@ -318,8 +318,16 @@ void main() {
       await _shot(t, '05_macchina_${k.name}');
       if (k == MachineKind.mandala) {
         for (final p in ['Sole', 'Rosone']) {
-          await t.tap(find.byTooltip('Annulla').first);
-          await t.pump();
+          for (var u = 0; u < 800; u++) {
+            final b = t.widget<StudioIconButton>(
+                find.ancestor(of: find.byTooltip('Annulla'), matching: find.byType(StudioIconButton)).first);
+            if (b.onPressed == null) {
+              debugPrint('Mandala: $u annullamenti');
+              break;
+            }
+            b.onPressed!();
+            await t.pump();
+          }
           await t.tap(find.textContaining('Mandala ·').first);
           await t.pumpAndSettle();
           await t.tap(find.text(p).last);
@@ -328,8 +336,16 @@ void main() {
           await t.pump();
           await _shot(t, '05_macchina_mandala_${p.toLowerCase()}');
         }
-        await t.tap(find.byTooltip('Annulla').first);
-        await t.pump();
+        for (var u = 0; u < 800; u++) {
+          final b = t.widget<StudioIconButton>(
+              find.ancestor(of: find.byTooltip('Annulla'), matching: find.byType(StudioIconButton)).first);
+          if (b.onPressed == null) {
+            debugPrint('Mandala: $u annullamenti');
+            break;
+          }
+          b.onPressed!();
+          await t.pump();
+        }
         await t.tap(find.text('Genera a caso'));
         await t.pump();
         await t.tap(find.byTooltip('Figura completa all\'istante'));
