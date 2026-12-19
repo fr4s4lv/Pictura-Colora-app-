@@ -445,7 +445,6 @@ class PitturaCentrifuga extends DrawingMachine {
     for (final (pos, col, s, seed) in _all) {
       final paint = Paint()..color = col;
       c.drawCircle(map(pos), s * unit, paint);
-      final r0 = pos.distance;
       final th0 = math.atan2(pos.dy, pos.dx);
       final fili = g('fili').round();
       for (var i = 0; i < fili; i++) {
