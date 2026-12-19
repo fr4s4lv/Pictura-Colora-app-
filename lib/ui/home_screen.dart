@@ -428,6 +428,12 @@ class _HomeScreenState extends State<HomeScreen> {
       MachineKind.arabeschi: [Color(0xFF4A3A24), Color(0xFF2E2416)],
       MachineKind.nodi: [Color(0xFF24443F), Color(0xFF162A27)],
       MachineKind.truchet: [Color(0xFF44262A), Color(0xFF2A181B)],
+      MachineKind.alberi: [Color(0xFF2E4426), Color(0xFF1C2A17)],
+      MachineKind.curveFrattali: [Color(0xFF263A4A), Color(0xFF17232E)],
+      MachineKind.fiocchi: [Color(0xFF2A3E4F), Color(0xFF1A2632)],
+      MachineKind.marmorizzazione: [Color(0xFF3F2A4A), Color(0xFF271A2E)],
+      MachineKind.centrifuga: [Color(0xFF4A2A2A), Color(0xFF2E1A1A)],
+      MachineKind.lavagna: [Color(0xFF3A3A3A), Color(0xFF242424)],
     };
     final machines = <_Action>[
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
@@ -443,8 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 () => _new(tool: EditorTool.machine, machine: k),
                 machine: k, badge: 'Nuovo'),
         ];
-    final curves = famiglia(MachineFamily.curve);
-    final motivi = famiglia(MachineFamily.motivi);
+    const altreFamiglie = [MachineFamily.curve, MachineFamily.motivi, MachineFamily.frattali, MachineFamily.tecniche];
     (int, int) avanzamento(String course) {
       final all = lessonsOfCourse(course);
       return (all.where((l) => app.settings.completedLessons.contains(l.id)).length, all.length);
@@ -588,10 +593,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   grid(create),
                   const SliverToBoxAdapter(child: _SectionTitle('Macchine da disegno')),
                   grid(machines),
-                  const SliverToBoxAdapter(child: _SectionTitle('Curve matematiche')),
-                  grid(curves),
-                  const SliverToBoxAdapter(child: _SectionTitle('Motivi e tassellature')),
-                  grid(motivi),
+                  for (final f in altreFamiglie) ...[
+                    SliverToBoxAdapter(child: _SectionTitle(f.label)),
+                    grid(famiglia(f)),
+                  ],
                   const SliverToBoxAdapter(child: _SectionTitle('Impara')),
                   grid(learn),
                   const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),

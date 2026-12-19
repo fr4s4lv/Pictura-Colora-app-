@@ -941,6 +941,7 @@ class EditorController extends ChangeNotifier {
     _mLastAngle = null;
     _mDragStart = null;
     _mRepeat = false;
+    _mDirect = false;
     if (_mEditing) {
       _mEditing = false;
       machine.editEnd();
@@ -1650,6 +1651,8 @@ class EditorController extends ChangeNotifier {
         m.center = Offset(doc.width / 2, doc.height / 2);
         m.unit = minSide * 0.44 / 120;
         m.page = Rect.fromLTWH(0, 0, doc.width.toDouble(), doc.height.toDouble());
+        m.reset();
+        m.changed();
         return m;
       });
 
@@ -1658,6 +1661,7 @@ class EditorController extends ChangeNotifier {
   /// Tratto a mano libera ripetuto dalla macchina (tassellature).
   bool _mRepeat = false;
   bool _mEditing = false;
+  bool _mDirect = false;
   bool get machineRepeating => _mRepeat;
 
   void setMachineTouchMode(int mode) {
@@ -1702,7 +1706,7 @@ class EditorController extends ChangeNotifier {
 
   void _addMachinePoint([double p = 1]) {
     final q = machine.penAt(machine.t);
-    current?.add(StrokePoint(q.dx, q.dy, p));
+    current?.add(StrokePoint(q.dx, q.dy, p * machine.pressureAt(machine.t)));
   }
 
   /// Tratti finiti della figura in corso: si salvano tutti insieme (un solo
@@ -1764,6 +1768,7 @@ class EditorController extends ChangeNotifier {
   void _machineBegin(Offset d, double p) {
     stopMachineAnim();
     final m = machine;
+    m.ink = color;
     if (!machineLocked) {
       _mDragStart = d;
       _mCenterStart = m.center;
@@ -1776,6 +1781,21 @@ class EditorController extends ChangeNotifier {
       final q = m.penFor(m.tracer);
       current!.add(StrokePoint(q.dx, q.dy, p));
       repaint.ping();
+      return;
+    }
+    if (m.directInput) {
+      _mDirect = true;
+      m.inputBegin(m.toLocal(d));
+      current = _newSpiroStroke();
+      final q = m.penAt(0);
+      current!.add(StrokePoint(q.dx, q.dy, p));
+      repaint.ping();
+      return;
+    }
+    if (m.crankless) {
+      _mEditing = m.editBegin(m.toLocal(d), 18 / scale / m.unit);
+      repaint.ping();
+      notifyListeners();
       return;
     }
     if (m.touchMode > 0) {
@@ -1816,6 +1836,17 @@ class EditorController extends ChangeNotifier {
       final cur = current;
       if (cur == null) return;
       cur.add(StrokePoint(d.dx, d.dy, p));
+      repaint.ping();
+      return;
+    }
+    if (_mDirect) {
+      m.inputMove(m.toLocal(d));
+      final q = m.penAt(0);
+      final cur = current;
+      if (cur != null) {
+        cur.add(StrokePoint(q.dx, q.dy, p));
+        _maybeCache(cur);
+      }
       repaint.ping();
       return;
     }
@@ -1911,6 +1942,18 @@ class EditorController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (_mDirect) {
+      _mDirect = false;
+      final s = current;
+      current = null;
+      if (s != null && s.points.length > 1) {
+        _registra(s);
+        doc.commit(StrokeOp(s), app.textures, _afterCommit);
+      }
+      repaint.ping();
+      notifyListeners();
+      return;
+    }
     _mLastAngle = null;
     _commitMachineStroke();
     _flushMachineBatch();
@@ -1922,6 +1965,10 @@ class EditorController extends ChangeNotifier {
   void machineDrawAll({bool instant = false}) {
     stopMachineAnim();
     final m = machine;
+    if (m.painter) {
+      machineApplyPaint();
+      return;
+    }
     if (m is Pantografo) {
       _pantografoRicopia(m, instant: instant);
       return;
@@ -2028,9 +2075,21 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tecniche pittoriche: la pittura passa dalla vasca (o dal disco) al foglio.
+  void machineApplyPaint() {
+    final m = machine;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    m.paintResult(c);
+    doc.commit(PictureOp(rec.endRecording()), app.textures, _afterCommit);
+    m.reset();
+    repaint.ping();
+    notifyListeners();
+  }
+
   void machineRestart() {
     stopMachineAnim();
-    machine.t = 0;
+    machine.reset();
     repaint.ping();
     notifyListeners();
   }

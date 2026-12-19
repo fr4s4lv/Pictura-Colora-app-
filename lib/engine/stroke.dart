@@ -601,6 +601,24 @@ class GroupOp extends PaintOp {
   }
 }
 
+/// Pittura già pronta (tecniche pittoriche) da fondere nel livello.
+class PictureOp extends PaintOp {
+  final ui.Picture picture;
+  PictureOp(this.picture);
+
+  @override
+  Future<void> get ready => Future<void>.value();
+
+  @override
+  bool get isNoop => false;
+
+  @override
+  void paint(Canvas c, BrushTextures tex) => c.drawPicture(picture);
+
+  @override
+  void dispose() => picture.dispose();
+}
+
 class FillOp extends PaintOp {
   final Region region;
   final Color color;

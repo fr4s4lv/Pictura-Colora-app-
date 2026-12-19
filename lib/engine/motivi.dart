@@ -398,11 +398,27 @@ abstract class _Motivo extends DrawingMachine with _Tratti {
     return '$v|${q(r.left)},${q(r.top)},${q(r.right)},${q(r.bottom)}';
   }
 
+  /// Pressione per ogni linea restituita da [build] (facoltativa).
+  List<double>? pressures;
+  List<double> _press = const [];
+
+  @override
+  double pressureAt(double t) => _press.isEmpty ? 1 : _press[split(t).$1.clamp(0, _press.length - 1).toInt()];
+
   List<List<Offset>> get lines {
     final k = _cacheKey;
     if (k != _lkey) {
       _lkey = k;
-      _lines = [for (final l in build()) if (l.length >= 2) l];
+      pressures = null;
+      final raw = build();
+      final pr = pressures;
+      _lines = [];
+      _press = [];
+      for (var i = 0; i < raw.length; i++) {
+        if (raw[i].length < 2) continue;
+        _lines.add(raw[i]);
+        _press.add(pr != null && i < pr.length ? pr[i] : 1);
+      }
       _acc = [
         for (final l in _lines)
           () {

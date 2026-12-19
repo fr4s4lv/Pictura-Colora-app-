@@ -7,6 +7,8 @@ import 'package:flutter/painting.dart';
 import 'util.dart';
 
 part 'motivi.dart';
+part 'frattali.dart';
+part 'tecniche.dart';
 
 /// Macchine da disegno (oltre allo Spirografo): armonografo, disegnatore a
 /// dischi, tornio a rosetta, ellissografo e pantografo.
@@ -29,15 +31,36 @@ enum MachineKind {
   arabeschi,
   nodi,
   truchet,
+  alberi,
+  curveFrattali,
+  fiocchi,
+  marmorizzazione,
+  centrifuga,
+  lavagna,
 }
 
 /// Sezione dell'app in cui compare lo strumento.
-enum MachineFamily { macchine, curve, motivi }
+enum MachineFamily { macchine, curve, motivi, frattali, tecniche }
+
+extension MachineFamilyInfo on MachineFamily {
+  String get label => switch (this) {
+        MachineFamily.macchine => 'Macchine da disegno',
+        MachineFamily.curve => 'Curve matematiche',
+        MachineFamily.motivi => 'Motivi e tassellature',
+        MachineFamily.frattali => 'Frattali',
+        MachineFamily.tecniche => 'Tecniche pittoriche',
+      };
+}
 
 extension MachineKindInfo on MachineKind {
-  MachineFamily get family => index >= MachineKind.tassellature.index
-      ? MachineFamily.motivi
-      : (index >= MachineKind.oscilloscopio.index ? MachineFamily.curve : MachineFamily.macchine);
+  MachineFamily get family => switch (this) {
+        MachineKind.oscilloscopio || MachineKind.rose || MachineKind.spirali || MachineKind.filo => MachineFamily.curve,
+        MachineKind.tassellature || MachineKind.arabeschi || MachineKind.nodi || MachineKind.truchet =>
+          MachineFamily.motivi,
+        MachineKind.alberi || MachineKind.curveFrattali || MachineKind.fiocchi => MachineFamily.frattali,
+        MachineKind.marmorizzazione || MachineKind.centrifuga || MachineKind.lavagna => MachineFamily.tecniche,
+        _ => MachineFamily.macchine,
+      };
 
   String get label => switch (this) {
         MachineKind.oscilloscopio => 'Oscilloscopio',
@@ -48,6 +71,12 @@ extension MachineKindInfo on MachineKind {
         MachineKind.arabeschi => 'Arabeschi',
         MachineKind.nodi => 'Nodi e intrecci',
         MachineKind.truchet => 'Tessere di Truchet',
+        MachineKind.alberi => 'Alberi e piante',
+        MachineKind.curveFrattali => 'Curve frattali',
+        MachineKind.fiocchi => 'Fiocchi di neve',
+        MachineKind.marmorizzazione => 'Marmorizzazione',
+        MachineKind.centrifuga => 'Pittura centrifuga',
+        MachineKind.lavagna => 'Lavagna a manopole',
         MachineKind.armonografo => 'Armonografo',
         MachineKind.dischi => 'Disegnatore a dischi',
         MachineKind.rosetta => 'Tornio a rosetta',
@@ -69,6 +98,12 @@ extension MachineKindInfo on MachineKind {
         MachineKind.arabeschi => 'Stelle e intrecci geometrici',
         MachineKind.nodi => 'Nastri intrecciati sopra e sotto',
         MachineKind.truchet => 'Archi e linee: labirinti e onde',
+        MachineKind.alberi => 'Rami che si ripetono: alberi, felci, erba',
+        MachineKind.curveFrattali => 'Koch, Sierpiński, drago, Hilbert',
+        MachineKind.fiocchi => 'Cristalli a sei punte, sempre diversi',
+        MachineKind.marmorizzazione => 'Gocce di colore sull\'acqua, pettine e stilo',
+        MachineKind.centrifuga => 'Colore su un disco che gira',
+        MachineKind.lavagna => 'Due manopole: orizzontale e verticale',
       };
 
   String get docName => switch (this) {
@@ -85,6 +120,12 @@ extension MachineKindInfo on MachineKind {
         MachineKind.arabeschi => 'Arabesco',
         MachineKind.nodi => 'Nodo',
         MachineKind.truchet => 'Truchet',
+        MachineKind.alberi => 'Albero frattale',
+        MachineKind.curveFrattali => 'Curva frattale',
+        MachineKind.fiocchi => 'Fiocco di neve',
+        MachineKind.marmorizzazione => 'Carta marmorizzata',
+        MachineKind.centrifuga => 'Pittura centrifuga',
+        MachineKind.lavagna => 'Lavagna a manopole',
       };
 
   /// Cosa fa il trascinamento con la macchina bloccata.
@@ -102,6 +143,12 @@ extension MachineKindInfo on MachineKind {
         MachineKind.arabeschi => 'trascinando in cerchio si tracciano le linee',
         MachineKind.nodi => 'trascinando in cerchio si traccia il nastro',
         MachineKind.truchet => 'trascinando in cerchio si tracciano le linee delle tessere',
+        MachineKind.alberi => 'trascinando in cerchio crescono i rami',
+        MachineKind.curveFrattali => 'trascinando in cerchio si traccia la curva',
+        MachineKind.fiocchi => 'trascinando in cerchio si tracciano i rami del cristallo',
+        MachineKind.marmorizzazione => 'si lavora il colore sull\'acqua',
+        MachineKind.centrifuga => 'toccando si fa cadere il colore sul disco',
+        MachineKind.lavagna => 'si girano le manopole, o si trascina sul foglio',
       };
 }
 
@@ -208,6 +255,12 @@ DrawingMachine createMachine(MachineKind k) => switch (k) {
       MachineKind.arabeschi => Arabeschi(),
       MachineKind.nodi => NodiIntrecci(),
       MachineKind.truchet => TessereTruchet(),
+      MachineKind.alberi => AlberiPiante(),
+      MachineKind.curveFrattali => CurveFrattali(),
+      MachineKind.fiocchi => FiocchiNeve(),
+      MachineKind.marmorizzazione => Marmorizzazione(),
+      MachineKind.centrifuga => PitturaCentrifuga(),
+      MachineKind.lavagna => LavagnaManopole(),
     };
 
 abstract class DrawingMachine {
@@ -249,6 +302,32 @@ abstract class DrawingMachine {
 
   /// Linee già pronte (motivi): usate per le anteprime.
   List<List<Offset>>? get directLines => null;
+
+  /// Pressione della penna nella posizione [t] (rami che si assottigliano).
+  double pressureAt(double t) => 1;
+
+  /// Colore scelto nell'editor (per le tecniche che usano il colore).
+  Color ink = const Color(0xFF1E88E5);
+
+  /// Nessuna manovella: ogni tocco è una modifica (tecniche pittoriche).
+  bool get crankless => false;
+
+  /// Il risultato si applica al foglio come pittura, non come tratti.
+  bool get painter => false;
+
+  /// Disegna il risultato sul foglio (coordinate del disegno).
+  void paintResult(Canvas c) {}
+
+  /// La penna segue direttamente il tocco (manopole).
+  bool get directInput => false;
+  void inputBegin(Offset mm) {}
+  void inputMove(Offset mm) {}
+
+  /// Esiste una figura completa da disegnare da sola.
+  bool get autoDraw => true;
+
+  /// Torna all'inizio (o svuota, per le tecniche).
+  void reset() => t = 0;
 
   Offset toLocal(Offset doc) {
     final d = (doc - center) / unit;

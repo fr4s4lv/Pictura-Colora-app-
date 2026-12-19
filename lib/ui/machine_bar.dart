@@ -155,8 +155,7 @@ Future<void> showMachinePicker(BuildContext context, EditorController ctrl) asyn
               for (final f in MachineFamily.values) ...[
                 if (f != MachineFamily.macchine) ...[
                   const SizedBox(height: 10),
-                  Text(f == MachineFamily.curve ? 'Curve matematiche' : 'Motivi e tassellature',
-                      style: Studio.titolo(17)),
+                  Text(f.label, style: Studio.titolo(17)),
                   const SizedBox(height: 8),
                 ],
                 for (final k in MachineKind.values.where((k) => k.family == f))
@@ -461,7 +460,16 @@ class MachineBar extends StatelessWidget {
               ),
             ),
             _sep(),
-            if (!pant) ...[
+            if (m.painter || m.directInput)
+              StudioIconButton(
+                icon: m.painter ? Icons.delete_sweep_rounded : Icons.center_focus_weak_rounded,
+                tooltip: m.painter
+                    ? (m.kind == MachineKind.centrifuga ? 'Pulisci il disco' : 'Svuota la vasca')
+                    : 'Riporta la punta al centro',
+                size: 36,
+                onPressed: ctrl.machineRestart,
+              ),
+            if (!pant && !m.painter && !m.directInput) ...[
               StudioIconButton(
                 icon: Icons.first_page_rounded,
                 tooltip: 'Torna all\'inizio (senza disegnare)',
@@ -525,6 +533,7 @@ class MachineBar extends StatelessWidget {
               },
             ),
             _sep(),
+            if (m.autoDraw || pant)
             StudioIconButton(
               icon: Icons.bolt_rounded,
               tooltip: pant ? 'Ricopia in scala all\'istante' : 'Figura completa all\'istante',
@@ -534,6 +543,22 @@ class MachineBar extends StatelessWidget {
                   : () => ctrl.machineDrawAll(instant: true),
             ),
             const SizedBox(width: 4),
+            if (m.painter)
+              Tooltip(
+                message: 'Il colore passa sul foglio, come quando si appoggia la carta',
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Studio.accent,
+                    foregroundColor: const Color(0xFF2A1200),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    minimumSize: const Size(0, 38),
+                  ),
+                  onPressed: ctrl.machineApplyPaint,
+                  icon: const Icon(Icons.check_rounded, size: 20),
+                  label: const Text('Applica al foglio'),
+                ),
+              ),
+            if (m.autoDraw || pant)
             Tooltip(
               message: pant
                   ? (ctrl.tracciati.isEmpty

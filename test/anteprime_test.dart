@@ -297,7 +297,7 @@ void main() {
         }
         await g.up();
         await t.pump();
-      } else {
+      } else if (k.family != MachineFamily.tecniche) {
         await t.tap(find.byTooltip('Figura completa all\'istante'));
         await t.pump();
       }
