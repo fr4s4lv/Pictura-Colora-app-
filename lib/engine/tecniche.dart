@@ -133,7 +133,7 @@ class Marmorizzazione extends DrawingMachine {
     final n = Offset(-u.dy, u.dx);
     _xform((p) {
       final d = _dotP(p - a, n).abs();
-      return p + u * (z * lambda / (d + lambda));
+      return p + u * (z * math.pow(0.5, d / lambda).toDouble());
     });
   }
 
@@ -148,7 +148,7 @@ class Marmorizzazione extends DrawingMachine {
   void vortex(Offset c, double angle, double lambda) {
     _xform((p) {
       final d = (p - c).distance;
-      return c + rot(p - c, angle * lambda / (d + lambda));
+      return c + rot(p - c, angle * math.pow(0.5, d / lambda).toDouble());
     });
   }
 
