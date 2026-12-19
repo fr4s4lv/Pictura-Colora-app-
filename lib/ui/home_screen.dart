@@ -484,7 +484,17 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
               ))),
-      ...famiglia(MachineFamily.tecniche),
+      for (final k in MachineKind.values.where((k) => k.family == MachineFamily.tecniche))
+        _Action(
+            k.label,
+            k.subtitle,
+            coloriMacchine[k]!,
+            switch (k) {
+              MachineKind.marmorizzazione => _ActionArt.marmo,
+              MachineKind.centrifuga => _ActionArt.centrifuga,
+              _ => _ActionArt.lavagna,
+            },
+            () => _new(tool: EditorTool.machine, machine: k)),
     ];
     Widget grid(List<_Action> list) => _gridPiena([for (final a in list) _ActionCard(action: a)]);
     return Scaffold(
@@ -842,7 +852,7 @@ final ScenaCaleido _scenaArte = () {
   return s;
 }();
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido, converter, machine }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido, converter, machine, marmo, centrifuga, lavagna }
 
 class _Action {
   final String title;
@@ -1389,6 +1399,104 @@ class _ActionArtPainter extends CustomPainter {
           canvas.drawCircle(Offset(cx + h * 0.5, h * 0.8) + o * h, h * 0.04, Paint()..color = col);
         }
         break;
+      case _ActionArt.marmo:
+        // foglio marmorizzato: bande di colore pettinate a onde
+        final r = Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95);
+        _sheet(canvas, r, angle: -0.05);
+        canvas.save();
+        canvas.translate(r.center.dx, r.center.dy);
+        canvas.rotate(-0.05);
+        final q = Rect.fromCenter(center: Offset.zero, width: r.width - 8, height: r.height - 8);
+        canvas.clipRRect(RRect.fromRectAndRadius(q, const Radius.circular(3)));
+        const cols = [Color(0xFF1F4E8C), Color(0xFFE9B949), Color(0xFFC0392B), Color(0xFF2E8B74), Color(0xFFF4EFE6)];
+        final bh = q.height / 9;
+        for (var b = -1; b < 10; b++) {
+          final path = Path();
+          for (var i = 0; i <= 40; i++) {
+            final x = q.left + q.width * i / 40;
+            final y = q.top + b * bh + math.sin(i / 40 * math.pi * 4 + b * 0.7) * bh * 0.55 +
+                math.sin(i / 40 * math.pi * 13) * bh * 0.18;
+            if (i == 0) {
+              path.moveTo(x, y);
+            } else {
+              path.lineTo(x, y);
+            }
+          }
+          path
+            ..lineTo(q.right, q.bottom + bh)
+            ..lineTo(q.left, q.bottom + bh)
+            ..close();
+          canvas.drawPath(path, Paint()..color = cols[(b + 5) % cols.length]);
+        }
+        canvas.restore();
+        break;
+      case _ActionArt.centrifuga:
+        // disco bianco con schizzi di colore trascinati in spirale
+        final ct = Offset(cx, h * 0.5);
+        final r = h * 0.44;
+        canvas.drawCircle(ct + const Offset(1, 4), r,
+            Paint()
+              ..color = const Color(0x66000000)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+        canvas.drawCircle(ct, r, Paint()..color = const Color(0xFFF8F5EE));
+        const cols = [Color(0xFFE5533D), Color(0xFF2F6FDB), Color(0xFFF2B33D), Color(0xFF3BA776), Color(0xFF9B59B6)];
+        for (var k = 0; k < 15; k++) {
+          final a0 = k * 2.399;
+          final d0 = r * (0.12 + 0.18 * ((k * 37) % 5) / 4);
+          final path = Path();
+          for (var i = 0; i <= 18; i++) {
+            final t = i / 18;
+            final d = d0 + (r * 0.92 - d0) * t;
+            final a = a0 + t * 0.9;
+            final p = ct + Offset(math.cos(a), math.sin(a)) * d;
+            if (i == 0) {
+              path.moveTo(p.dx, p.dy);
+            } else {
+              path.lineTo(p.dx, p.dy);
+            }
+          }
+          canvas.drawPath(
+              path,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeCap = StrokeCap.round
+                ..strokeWidth = h * (0.035 - 0.002 * (k % 4))
+                ..color = cols[k % cols.length]);
+          canvas.drawCircle(ct + Offset(math.cos(a0), math.sin(a0)) * d0, h * 0.04, Paint()..color = cols[k % cols.length]);
+        }
+        canvas.drawCircle(ct, h * 0.035, Paint()..color = const Color(0xFF8A8F98));
+        break;
+      case _ActionArt.lavagna:
+        // lavagna a manopole: cornice rossa, schermo grigio, due manopole bianche
+        final fr = Rect.fromCenter(center: Offset(cx, h * 0.5), width: h * 1.25, height: h * 0.95);
+        canvas.drawRRect(RRect.fromRectAndRadius(fr.shift(const Offset(1, 4)), Radius.circular(h * 0.1)),
+            Paint()
+              ..color = const Color(0x66000000)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+        canvas.drawRRect(RRect.fromRectAndRadius(fr, Radius.circular(h * 0.1)), Paint()..color = const Color(0xFFC8352E));
+        final sc = Rect.fromLTRB(fr.left + h * 0.1, fr.top + h * 0.09, fr.right - h * 0.1, fr.bottom - h * 0.25);
+        canvas.drawRRect(RRect.fromRectAndRadius(sc, Radius.circular(h * 0.03)), Paint()..color = const Color(0xFFC9CBC6));
+        final scr = Path()..moveTo(sc.left + sc.width * 0.12, sc.bottom - sc.height * 0.2);
+        final passi = [(0.0, -0.45), (0.22, 0.0), (0.0, 0.3), (0.2, 0.0), (0.0, -0.55), (0.25, 0.0)];
+        var pt = Offset(sc.left + sc.width * 0.12, sc.bottom - sc.height * 0.2);
+        for (final (dx, dy) in passi) {
+          pt += Offset(dx * sc.width, dy * sc.height);
+          scr.lineTo(pt.dx, pt.dy);
+        }
+        canvas.drawPath(
+            scr,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6
+              ..strokeJoin = StrokeJoin.round
+              ..color = const Color(0xFF55585A));
+        for (final x in [fr.left + h * 0.16, fr.right - h * 0.16]) {
+          final kc = Offset(x, fr.bottom - h * 0.12);
+          canvas.drawCircle(kc + const Offset(0, 1.5), h * 0.075, Paint()..color = const Color(0x55000000));
+          canvas.drawCircle(kc, h * 0.075, Paint()..color = const Color(0xFFF4F1EA));
+          canvas.drawCircle(kc, h * 0.035, Paint()..color = const Color(0xFFDAD5CB));
+        }
+        break;
       case _ActionArt.machine:
         _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95), angle: -0.05);
         break;
@@ -1578,7 +1686,7 @@ class _Cartella {
 /// Miniatura di uno strumento, come un foglietto della pila.
 class _Foglietto extends StatelessWidget {
   final _Action action;
-  static const double w = 74, h = 60;
+  static const double w = 76, h = 76;
   const _Foglietto(this.action);
 
   @override
@@ -1587,22 +1695,25 @@ class _Foglietto extends StatelessWidget {
       width: w,
       height: h,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: Studio.tinte(action.gradient),
-        ),
-        border: Border.all(color: Studio.ink(0x2A)),
+        borderRadius: BorderRadius.circular(6),
+        color: action.machine != null ? Studio.paper : null,
+        gradient: action.machine != null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: Studio.tinte(action.gradient),
+              ),
+        border: Border.all(color: const Color(0x22000000)),
         boxShadow: [
           BoxShadow(color: Studio.palette.shadow, blurRadius: 10, offset: const Offset(0, 4)),
         ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(5),
         child: action.machine != null
-            ? Center(child: MachinePreview(kind: action.machine!, size: h - 14, color: const Color(0xFF27407A)))
+            ? Center(child: MachinePreview(kind: action.machine!, size: h - 12, color: const Color(0xFF27407A)))
             : CustomPaint(painter: _ActionArtPainter(action.art)),
       ),
     );
@@ -1663,9 +1774,9 @@ class _FolderCardState extends State<_FolderCard> {
                           final pos = pila.length == 1 ? 0.0 : i / (pila.length - 1) * 2 - 1;
                           final dietro = (pila.length - 1 - i).toDouble();
                           return Transform.translate(
-                            offset: Offset(pos * (10 + 26 * v), -dietro * (5 - 3 * v) + v * 2 * pos.abs()),
+                            offset: Offset(pos * (24 + 22 * v), -dietro * (3 - 2 * v) + (4 + 6 * v) * pos.abs()),
                             child: Transform.rotate(
-                              angle: pos * (0.07 + 0.16 * v),
+                              angle: pos * (0.13 + 0.12 * v),
                               child: _Foglietto(pila[i]),
                             ),
                           );
