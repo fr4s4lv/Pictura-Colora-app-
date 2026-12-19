@@ -424,21 +424,27 @@ class _HomeScreenState extends State<HomeScreen> {
       MachineKind.rose: [Color(0xFF4A2A3C), Color(0xFF2E1A26)],
       MachineKind.spirali: [Color(0xFF3F3A24), Color(0xFF282416)],
       MachineKind.filo: [Color(0xFF2A344A), Color(0xFF1A202E)],
+      MachineKind.tassellature: [Color(0xFF3A2A4A), Color(0xFF241A2E)],
+      MachineKind.arabeschi: [Color(0xFF4A3A24), Color(0xFF2E2416)],
+      MachineKind.nodi: [Color(0xFF24443F), Color(0xFF162A27)],
+      MachineKind.truchet: [Color(0xFF44262A), Color(0xFF2A181B)],
     };
     final machines = <_Action>[
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
-      for (final k in MachineKind.values.where((k) => !k.isCurve))
+      for (final k in MachineKind.values.where((k) => k.family == MachineFamily.macchine))
         _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
             () => _new(tool: EditorTool.machine, machine: k),
             machine: k, badge: 'Nuovo'),
     ];
-    final curves = <_Action>[
-      for (final k in MachineKind.values.where((k) => k.isCurve))
-        _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
-            () => _new(tool: EditorTool.machine, machine: k),
-            machine: k, badge: 'Nuovo'),
-    ];
+    List<_Action> famiglia(MachineFamily f) => [
+          for (final k in MachineKind.values.where((k) => k.family == f))
+            _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
+                () => _new(tool: EditorTool.machine, machine: k),
+                machine: k, badge: 'Nuovo'),
+        ];
+    final curves = famiglia(MachineFamily.curve);
+    final motivi = famiglia(MachineFamily.motivi);
     (int, int) avanzamento(String course) {
       final all = lessonsOfCourse(course);
       return (all.where((l) => app.settings.completedLessons.contains(l.id)).length, all.length);
@@ -584,6 +590,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   grid(machines),
                   const SliverToBoxAdapter(child: _SectionTitle('Curve matematiche')),
                   grid(curves),
+                  const SliverToBoxAdapter(child: _SectionTitle('Motivi e tassellature')),
+                  grid(motivi),
                   const SliverToBoxAdapter(child: _SectionTitle('Impara')),
                   grid(learn),
                   const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),

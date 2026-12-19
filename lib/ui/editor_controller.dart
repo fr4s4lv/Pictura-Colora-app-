@@ -940,6 +940,11 @@ class EditorController extends ChangeNotifier {
     _spiroDragStart = null;
     _mLastAngle = null;
     _mDragStart = null;
+    _mRepeat = false;
+    if (_mEditing) {
+      _mEditing = false;
+      machine.editEnd();
+    }
     repaint.ping();
   }
 
@@ -1644,10 +1649,23 @@ class EditorController extends ChangeNotifier {
         final minSide = math.min(doc.width, doc.height).toDouble();
         m.center = Offset(doc.width / 2, doc.height / 2);
         m.unit = minSide * 0.44 / 120;
+        m.page = Rect.fromLTWH(0, 0, doc.width.toDouble(), doc.height.toDouble());
         return m;
       });
 
   bool get machineAnimating => _mTimer != null;
+
+  /// Tratto a mano libera ripetuto dalla macchina (tassellature).
+  bool _mRepeat = false;
+  bool _mEditing = false;
+  bool get machineRepeating => _mRepeat;
+
+  void setMachineTouchMode(int mode) {
+    stopMachineAnim();
+    machine.touchMode = mode;
+    machineLocked = true;
+    machineChanged();
+  }
   Offset? _mTracerStart;
   DateTime _mNotified = DateTime(2000);
 
@@ -1760,6 +1778,18 @@ class EditorController extends ChangeNotifier {
       repaint.ping();
       return;
     }
+    if (m.touchMode > 0) {
+      if (m.repeatMode) {
+        _mRepeat = true;
+        current = _newSpiroStroke();
+        current!.add(StrokePoint(d.dx, d.dy, p));
+      } else {
+        _mEditing = m.editBegin(m.toLocal(d), 18 / scale / m.unit);
+        if (_mEditing) notifyListeners();
+      }
+      repaint.ping();
+      return;
+    }
     if (m.problem != null) {
       notifyListeners();
       return;
@@ -1779,6 +1809,18 @@ class EditorController extends ChangeNotifier {
       m.center = cs + (d - st);
       final ts = _mTracerStart;
       if (m is Pantografo && ts != null) m.tracer = ts + (d - st);
+      repaint.ping();
+      return;
+    }
+    if (_mRepeat) {
+      final cur = current;
+      if (cur == null) return;
+      cur.add(StrokePoint(d.dx, d.dy, p));
+      repaint.ping();
+      return;
+    }
+    if (_mEditing) {
+      m.editMove(m.toLocal(d));
       repaint.ping();
       return;
     }
@@ -1847,6 +1889,25 @@ class EditorController extends ChangeNotifier {
       _mDragStart = null;
       _mCenterStart = null;
       _mTracerStart = null;
+      notifyListeners();
+      return;
+    }
+    if (_mRepeat) {
+      _mRepeat = false;
+      final s = current;
+      current = null;
+      if (s != null && s.points.isNotEmpty) {
+        _registra(s);
+        doc.commit(SymmetricOp(StrokeOp(s), machine.repeatTransforms()), app.textures, _afterCommit);
+      }
+      repaint.ping();
+      notifyListeners();
+      return;
+    }
+    if (_mEditing) {
+      _mEditing = false;
+      machine.editEnd();
+      repaint.ping();
       notifyListeners();
       return;
     }

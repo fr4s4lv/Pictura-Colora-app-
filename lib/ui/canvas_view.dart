@@ -323,7 +323,14 @@ class CanvasPainter extends CustomPainter {
       }
       final cur = c.current;
       if (cur != null) {
-        if (c.symmetryActive && c.tool == EditorTool.brush) {
+        if (c.tool == EditorTool.machine && c.machineRepeating) {
+          for (final t in c.machine.repeatTransforms()) {
+            canvas.save();
+            canvas.transform(t);
+            drawStroke(canvas, cur, tex);
+            canvas.restore();
+          }
+        } else if (c.symmetryActive && c.tool == EditorTool.brush) {
           for (final t in c.symTransforms) {
             canvas.save();
             canvas.transform(t);

@@ -306,6 +306,13 @@ void main() {
         await t.pump();
       }
       await _shot(t, '05_macchina_${k.name}');
+      if (k == MachineKind.tassellature) {
+        await t.tap(find.text('Traccia i contorni'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Modifica la tessera').last);
+        await t.pumpAndSettle();
+        await _shot(t, '05_macchina_tassellature_modifica');
+      }
     }
     // scelta della macchina dalla barra degli strumenti
     await t.tap(find.byTooltip('Macchine da disegno'));

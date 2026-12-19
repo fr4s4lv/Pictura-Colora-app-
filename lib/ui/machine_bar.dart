@@ -33,6 +33,15 @@ class MachinePreviewPainter extends CustomPainter {
         final m = createMachine(kind);
         m.center = Offset.zero;
         m.unit = 1;
+        m.page = Rect.fromCenter(center: Offset.zero, width: 150, height: 150);
+        final direct = m.directLines;
+        if (direct != null) {
+          // motivi: solo la parte centrale, per un'anteprima leggibile
+          return [
+            for (final l in direct)
+              if (l.every((p) => p.dx.abs() <= 75 && p.dy.abs() <= 75)) l,
+          ];
+        }
         final out = <List<Offset>>[];
         var seg = -1;
         final n = kind == MachineKind.armonografo ? 4000 : (m.total * 16).clamp(2400, 12000).round();
@@ -133,25 +142,22 @@ Future<void> showMachinePicker(BuildContext context, EditorController ctrl) asyn
                 selected: ctrl.tool == EditorTool.spiro,
                 onTap: () => Navigator.of(ctx).pop('spiro'),
               ),
-              for (final k in MachineKind.values.where((k) => !k.isCurve))
-                _PickerRow(
-                  leading: MachinePreview(kind: k, size: 44),
-                  title: k.label,
-                  subtitle: k.subtitle,
-                  selected: ctrl.tool == EditorTool.machine && ctrl.machineKind == k,
-                  onTap: () => Navigator.of(ctx).pop(k),
-                ),
-              const SizedBox(height: 10),
-              Text('Curve matematiche', style: Studio.titolo(17)),
-              const SizedBox(height: 8),
-              for (final k in MachineKind.values.where((k) => k.isCurve))
-                _PickerRow(
-                  leading: MachinePreview(kind: k, size: 44),
-                  title: k.label,
-                  subtitle: k.subtitle,
-                  selected: ctrl.tool == EditorTool.machine && ctrl.machineKind == k,
-                  onTap: () => Navigator.of(ctx).pop(k),
-                ),
+              for (final f in MachineFamily.values) ...[
+                if (f != MachineFamily.macchine) ...[
+                  const SizedBox(height: 10),
+                  Text(f == MachineFamily.curve ? 'Curve matematiche' : 'Motivi e tassellature',
+                      style: Studio.titolo(17)),
+                  const SizedBox(height: 8),
+                ],
+                for (final k in MachineKind.values.where((k) => k.family == f))
+                  _PickerRow(
+                    leading: MachinePreview(kind: k, size: 44),
+                    title: k.label,
+                    subtitle: k.subtitle,
+                    selected: ctrl.tool == EditorTool.machine && ctrl.machineKind == k,
+                    onTap: () => Navigator.of(ctx).pop(k),
+                  ),
+              ],
               if (ctrl.tool == EditorTool.machine || ctrl.tool == EditorTool.spiro) ...[
                 const SizedBox(height: 6),
                 TextButton.icon(
@@ -381,6 +387,35 @@ class MachineBar extends StatelessWidget {
               active: ctrl.machinePanelOpen,
               onPressed: ctrl.toggleMachinePanel,
             ),
+            if (m.touchModes.length > 1) ...[
+              const SizedBox(width: 6),
+              PopupMenuButton<int>(
+                tooltip: '',
+                position: PopupMenuPosition.over,
+                itemBuilder: (_) => [
+                  for (var i = 0; i < m.touchModes.length; i++)
+                    PopupMenuItem<int>(
+                      value: i,
+                      height: 38,
+                      child: Row(children: [
+                        Icon(i == m.touchMode ? Icons.radio_button_checked : Icons.radio_button_off,
+                            size: 16, color: i == m.touchMode ? Studio.accent : Studio.textFaint),
+                        const SizedBox(width: 10),
+                        Text(m.touchModes[i], style: Studio.body),
+                      ]),
+                    ),
+                ],
+                onSelected: ctrl.setMachineTouchMode,
+                child: _chip(
+                  tooltip: 'Cosa fa il dito sul foglio',
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.touch_app_rounded, size: 17, color: m.touchMode > 0 ? Studio.accent : Studio.textDim),
+                    const SizedBox(width: 6),
+                    Text(m.touchModes[m.touchMode.clamp(0, m.touchModes.length - 1)], style: Studio.body),
+                  ]),
+                ),
+              ),
+            ],
             _sep(),
             Icon(Icons.photo_size_select_small_rounded, size: 18, color: Studio.textDim),
             SizedBox(

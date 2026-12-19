@@ -1,8 +1,12 @@
 import 'dart:math' as math;
 
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart';
 
 import 'util.dart';
+
+part 'motivi.dart';
 
 /// Macchine da disegno (oltre allo Spirografo): armonografo, disegnatore a
 /// dischi, tornio a rosetta, ellissografo e pantografo.
@@ -11,17 +15,39 @@ import 'util.dart';
 /// pixel del disegno vale un millimetro. Le figure si calcolano nel
 /// riferimento del foglio: dove nella macchina vera gira il foglio, qui gira
 /// il meccanismo attorno a esso.
-enum MachineKind { armonografo, dischi, rosetta, ellissografo, pantografo, oscilloscopio, rose, spirali, filo }
+enum MachineKind {
+  armonografo,
+  dischi,
+  rosetta,
+  ellissografo,
+  pantografo,
+  oscilloscopio,
+  rose,
+  spirali,
+  filo,
+  tassellature,
+  arabeschi,
+  nodi,
+  truchet,
+}
+
+/// Sezione dell'app in cui compare lo strumento.
+enum MachineFamily { macchine, curve, motivi }
 
 extension MachineKindInfo on MachineKind {
-  /// Curva matematica (sezione «Curve matematiche») invece di macchina meccanica.
-  bool get isCurve => index >= MachineKind.oscilloscopio.index;
+  MachineFamily get family => index >= MachineKind.tassellature.index
+      ? MachineFamily.motivi
+      : (index >= MachineKind.oscilloscopio.index ? MachineFamily.curve : MachineFamily.macchine);
 
   String get label => switch (this) {
         MachineKind.oscilloscopio => 'Oscilloscopio',
         MachineKind.rose => 'Rose matematiche',
         MachineKind.spirali => 'Spirali',
         MachineKind.filo => 'Filo e chiodi',
+        MachineKind.tassellature => 'Tassellature',
+        MachineKind.arabeschi => 'Arabeschi',
+        MachineKind.nodi => 'Nodi e intrecci',
+        MachineKind.truchet => 'Tessere di Truchet',
         MachineKind.armonografo => 'Armonografo',
         MachineKind.dischi => 'Disegnatore a dischi',
         MachineKind.rosetta => 'Tornio a rosetta',
@@ -39,6 +65,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'Rose classiche e di Maurer',
         MachineKind.spirali => 'Archimede, aurea, Fibonacci, girasole',
         MachineKind.filo => 'String art: cardioidi, stelle, parabole',
+        MachineKind.tassellature => 'Tessere a incastro alla Escher',
+        MachineKind.arabeschi => 'Stelle e intrecci geometrici',
+        MachineKind.nodi => 'Nastri intrecciati sopra e sotto',
+        MachineKind.truchet => 'Archi e linee: labirinti e onde',
       };
 
   String get docName => switch (this) {
@@ -51,6 +81,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'Rosa matematica',
         MachineKind.spirali => 'Spirale',
         MachineKind.filo => 'Filo e chiodi',
+        MachineKind.tassellature => 'Tassellatura',
+        MachineKind.arabeschi => 'Arabesco',
+        MachineKind.nodi => 'Nodo',
+        MachineKind.truchet => 'Truchet',
       };
 
   /// Cosa fa il trascinamento con la macchina bloccata.
@@ -64,6 +98,10 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'trascinando in cerchio avanza l\'angolo',
         MachineKind.spirali => 'trascinando in cerchio la spirale si svolge',
         MachineKind.filo => 'trascinando in cerchio si tende il filo da un chiodo all\'altro',
+        MachineKind.tassellature => 'trascinando in cerchio si tracciano i contorni delle tessere',
+        MachineKind.arabeschi => 'trascinando in cerchio si tracciano le linee',
+        MachineKind.nodi => 'trascinando in cerchio si traccia il nastro',
+        MachineKind.truchet => 'trascinando in cerchio si tracciano le linee delle tessere',
       };
 }
 
@@ -166,6 +204,10 @@ DrawingMachine createMachine(MachineKind k) => switch (k) {
       MachineKind.rose => RoseMatematiche(),
       MachineKind.spirali => Spirali(),
       MachineKind.filo => FiloChiodi(),
+      MachineKind.tassellature => Tassellature(),
+      MachineKind.arabeschi => Arabeschi(),
+      MachineKind.nodi => NodiIntrecci(),
+      MachineKind.truchet => TessereTruchet(),
     };
 
 abstract class DrawingMachine {
@@ -186,6 +228,52 @@ abstract class DrawingMachine {
   final Map<String, double> v = {};
   String presetName = '';
 
+  /// Foglio intero, in coordinate del disegno (per i motivi che lo riempiono).
+  Rect page = Rect.zero;
+
+  /// Modi del tocco con la macchina bloccata (il primo è sempre «traccia»).
+  List<String> get touchModes => const [];
+  int touchMode = 0;
+
+  /// Nel modo attuale il dito disegna a mano libera e il tratto si ripete.
+  bool get repeatMode => false;
+
+  /// Trasformazioni (matrici 4×4 del disegno) per ripetere il tratto a mano libera.
+  List<Float64List> repeatTransforms() => const [];
+
+  /// Modifica toccando (punti da trascinare, incroci, tessere): [mm] nel
+  /// riferimento della macchina, [tol] tolleranza in millimetri.
+  bool editBegin(Offset mm, double tol) => false;
+  void editMove(Offset mm) {}
+  void editEnd() {}
+
+  /// Linee già pronte (motivi): usate per le anteprime.
+  List<List<Offset>>? get directLines => null;
+
+  Offset toLocal(Offset doc) {
+    final d = (doc - center) / unit;
+    final c = math.cos(-rotation), s = math.sin(-rotation);
+    return Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
+  }
+
+  /// Rettangolo del foglio nel riferimento della macchina (mm), allargato di [margin].
+  Rect pageLocal([double margin = 0]) {
+    if (page.isEmpty) return Rect.fromCenter(center: Offset.zero, width: 240, height: 240).inflate(margin);
+    final pts = [page.topLeft, page.topRight, page.bottomLeft, page.bottomRight].map(toLocal).toList();
+    var r = Rect.fromPoints(pts[0], pts[1]);
+    for (final p in pts.skip(2)) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+    return r.inflate(margin);
+  }
+
+  /// Valore libero (punti delle tessere, interruzioni…), salvato con le impostazioni.
+  void setRaw(String key, double value) {
+    v[key] = value;
+    presetName = '';
+    changed();
+  }
+
   List<MachineParam> get params;
   List<MachinePreset> get presets;
 
@@ -199,7 +287,7 @@ abstract class DrawingMachine {
     }
     for (final e in p.v.entries) {
       final q = params.where((x) => x.key == e.key).firstOrNull;
-      if (q != null) v[e.key] = q.clampValue(e.value);
+      v[e.key] = q != null ? q.clampValue(e.value) : e.value;
     }
     presetName = p.name;
     t = 0;
