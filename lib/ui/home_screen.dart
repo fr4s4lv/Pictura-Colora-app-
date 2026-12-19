@@ -431,21 +431,25 @@ class _HomeScreenState extends State<HomeScreen> {
       MachineKind.centrifuga: [Color(0xFF4A2A2A), Color(0xFF2E1A1A)],
       MachineKind.lavagna: [Color(0xFF3A3A3A), Color(0xFF242424)],
     };
-    final machines = <_Action>[
-      _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
-          _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
-      for (final k in MachineKind.values.where((k) => k.family == MachineFamily.macchine))
-        _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
-            () => _new(tool: EditorTool.machine, machine: k),
-            machine: k, badge: 'Nuovo'),
-    ];
+    _Action strumento(MachineKind k) => _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
+        () => _new(tool: EditorTool.machine, machine: k),
+        machine: k);
     List<_Action> famiglia(MachineFamily f) => [
-          for (final k in MachineKind.values.where((k) => k.family == f))
-            _Action(k.label, k.subtitle, coloriMacchine[k]!, _ActionArt.machine,
-                () => _new(tool: EditorTool.machine, machine: k),
-                machine: k, badge: 'Nuovo'),
+          for (final k in MachineKind.values.where((k) => k.family == f)) strumento(k),
         ];
-    const altreFamiglie = [MachineFamily.curve, MachineFamily.motivi, MachineFamily.frattali, MachineFamily.tecniche];
+    final cartelle = <_Cartella>[
+      _Cartella(MachineFamily.macchine.label, 'Ruote, pendoli e leve', const [Color(0xFF4A3A2A), Color(0xFF2E241B)], [
+        _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
+            _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
+        ...famiglia(MachineFamily.macchine),
+      ]),
+      _Cartella(MachineFamily.curve.label, 'Onde, rose e spirali', const [Color(0xFF243F2A), Color(0xFF16281B)],
+          famiglia(MachineFamily.curve)),
+      _Cartella(MachineFamily.motivi.label, 'Mandala, tessere e intrecci', const [Color(0xFF3D2A4A), Color(0xFF241830)],
+          famiglia(MachineFamily.motivi)),
+      _Cartella(MachineFamily.frattali.label, 'Alberi, curve e fiocchi', const [Color(0xFF263A4A), Color(0xFF17232E)],
+          famiglia(MachineFamily.frattali)),
+    ];
     (int, int) avanzamento(String course) {
       final all = lessonsOfCourse(course);
       return (all.where((l) => app.settings.completedLessons.contains(l.id)).length, all.length);
@@ -480,19 +484,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
               ))),
+      ...famiglia(MachineFamily.tecniche),
     ];
-    Widget grid(List<_Action> list) => SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 230,
-              mainAxisExtent: 176,
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 14,
-            ),
-            delegate: SliverChildBuilderDelegate((ctx, i) => _ActionCard(action: list[i]), childCount: list.length),
-          ),
-        );
+    Widget grid(List<_Action> list) => _gridPiena([for (final a in list) _ActionCard(action: a)]);
     return Scaffold(
       backgroundColor: Studio.bgDeep,
       body: ZonaRilascio(
@@ -589,18 +583,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                  const SliverToBoxAdapter(child: _SectionTitle('Crea')),
+                  const SliverToBoxAdapter(child: _SectionTitle('Creazioni')),
                   grid(create),
-                  const SliverToBoxAdapter(child: _SectionTitle('Macchine da disegno')),
-                  grid(machines),
-                  for (final f in altreFamiglie) ...[
-                    SliverToBoxAdapter(child: _SectionTitle(f.label)),
-                    grid(famiglia(f)),
-                  ],
-                  const SliverToBoxAdapter(child: _SectionTitle('Impara')),
+                  const SliverToBoxAdapter(child: _SectionTitle('Apprendimento')),
                   grid(learn),
                   const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),
                   grid(colors),
+                  const SliverToBoxAdapter(child: _SectionTitle('Strumenti')),
+                  _gridPiena([for (final c in cartelle) _FolderCard(cartella: c)]),
                   SliverToBoxAdapter(
                     child: _SectionTitle('Le mie opere', trailing: items.isEmpty ? null : '${items.length}'),
                   ),
@@ -734,8 +724,21 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 22, 28, 12),
-      child: Row(children: [
+      padding: const EdgeInsets.fromLTRB(28, 26, 28, 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Container(
+          width: 5,
+          height: 22,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(3),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFB26B), Color(0xFFFF6F61), Color(0xFFC86BFF)],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
         Text(text, style: Studio.titolo(21)),
         if (trailing != null) ...[
           const SizedBox(width: 8),
@@ -745,6 +748,15 @@ class _SectionTitle extends StatelessWidget {
             child: Text(trailing!, style: TextStyle(color: Studio.textDim, fontSize: 12)),
           ),
         ],
+        const SizedBox(width: 14),
+        Expanded(
+          child: Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [Studio.ink(0x30), Studio.ink(0x00)]),
+            ),
+          ),
+        ),
       ]),
     );
   }
@@ -801,6 +813,17 @@ class _HoverCardState extends State<_HoverCard> {
                 offset: Offset(0, hover ? 10 : 5),
               ),
             ],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: RadialGradient(
+              center: const Alignment(-0.95, -1.15),
+              radius: 1.25,
+              colors: [
+                Colors.white.withValues(alpha: Studio.isLight ? (hover ? 0.42 : 0.32) : (hover ? 0.12 : 0.08)),
+                Colors.white.withValues(alpha: 0),
+              ],
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: widget.child,
@@ -1509,4 +1532,264 @@ class _PagePreview extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PagePreview old) => old.page != page;
+}
+
+
+/// Griglia con le file sempre piene: in ogni sezione si sceglie il numero di colonne
+/// che divide esattamente i riquadri, così sono tutti uguali e nessuna fila resta a metà.
+Widget _gridPiena(List<Widget> tiles, {double larghezza = 230, double altezza = 176}) =>
+    SliverLayoutBuilder(builder: (context, cons) {
+      const pad = 24.0, gap = 14.0;
+      final w = cons.crossAxisExtent - 2 * pad;
+      final n = tiles.length;
+      final maxCol = math.max(1, ((w + gap) / (larghezza + gap)).floor());
+      var c = 1;
+      for (var k = math.min(n, maxCol); k >= 1; k--) {
+        if (n % k == 0) {
+          c = k;
+          break;
+        }
+      }
+      // un numero che non si divide (5, 7…): meglio una fila incompleta che riquadri enormi
+      if (c == 1 && n > 3 && maxCol > 1) c = math.min(n, maxCol);
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: pad),
+        sliver: SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: c,
+            mainAxisExtent: altezza,
+            mainAxisSpacing: gap,
+            crossAxisSpacing: gap,
+          ),
+          delegate: SliverChildListDelegate(tiles),
+        ),
+      );
+    });
+
+/// Una cartella di strumenti nella home.
+class _Cartella {
+  final String titolo;
+  final String sottotitolo;
+  final List<Color> gradient;
+  final List<_Action> strumenti;
+  const _Cartella(this.titolo, this.sottotitolo, this.gradient, this.strumenti);
+}
+
+/// Miniatura di uno strumento, come un foglietto della pila.
+class _Foglietto extends StatelessWidget {
+  final _Action action;
+  final double w, h;
+  const _Foglietto(this.action, {this.w = 74, this.h = 60});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: Studio.tinte(action.gradient),
+        ),
+        border: Border.all(color: Studio.ink(0x2A)),
+        boxShadow: [
+          BoxShadow(color: Studio.palette.shadow, blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: action.machine != null
+            ? Center(child: MachinePreview(kind: action.machine!, size: h - 14, color: const Color(0xFF27407A)))
+            : CustomPaint(painter: _ActionArtPainter(action.art)),
+      ),
+    );
+  }
+}
+
+/// Riquadro-cartella: una pila di foglietti che al passaggio si apre a ventaglio.
+class _FolderCard extends StatefulWidget {
+  final _Cartella cartella;
+  const _FolderCard({required this.cartella});
+
+  @override
+  State<_FolderCard> createState() => _FolderCardState();
+}
+
+class _FolderCardState extends State<_FolderCard> {
+  bool hover = false;
+
+  void _apri() {
+    Navigator.of(context).push(PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, __, ___) => _CartellaScreen(cartella: widget.cartella),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+          child: child,
+        ),
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.cartella;
+    final pila = c.strumenti.take(3).toList().reversed.toList();
+    return MouseRegion(
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: _HoverCard(
+        onTap: _apri,
+        gradient: c.gradient,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Stack(children: [
+                Positioned.fill(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: hover ? 1 : 0),
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    builder: (context, v, _) => Stack(alignment: Alignment.center, children: [
+                      for (var i = 0; i < pila.length; i++)
+                        () {
+                          // 0 = dietro, l'ultimo = davanti
+                          final pos = pila.length == 1 ? 0.0 : i / (pila.length - 1) * 2 - 1;
+                          final dietro = (pila.length - 1 - i).toDouble();
+                          return Transform.translate(
+                            offset: Offset(pos * (10 + 26 * v), -dietro * (5 - 3 * v) + v * 2 * pos.abs()),
+                            child: Transform.rotate(
+                              angle: pos * (0.07 + 0.16 * v),
+                              child: _Foglietto(pila[i]),
+                            ),
+                          );
+                        }(),
+                    ]),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Studio.ink(0x22),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Studio.ink(0x22)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.layers_outlined, size: 13, color: Studio.textDim),
+                      const SizedBox(width: 4),
+                      Text('${c.strumenti.length}',
+                          style: TextStyle(color: Studio.text, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            Text(c.titolo, maxLines: 1, overflow: TextOverflow.ellipsis, style: Studio.titolo(16)),
+            const SizedBox(height: 3),
+            Text(c.sottotitolo,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// La cartella aperta: i riquadri degli strumenti escono dalla pila a ventaglio.
+class _CartellaScreen extends StatefulWidget {
+  final _Cartella cartella;
+  const _CartellaScreen({required this.cartella});
+
+  @override
+  State<_CartellaScreen> createState() => _CartellaScreenState();
+}
+
+class _CartellaScreenState extends State<_CartellaScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _a =
+      AnimationController(vsync: this, duration: Duration(milliseconds: 420 + 70 * widget.cartella.strumenti.length))
+        ..forward();
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.cartella;
+    final n = c.strumenti.length;
+    return Scaffold(
+      backgroundColor: Studio.bgDeep,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(center: const Alignment(-0.7, -1.1), radius: 1.6, colors: Studio.fondoPagina),
+        ),
+        child: SafeArea(
+          child: CustomScrollView(slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 18, 24, 6),
+                child: Row(children: [
+                  StudioIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Indietro',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Strumenti', style: TextStyle(color: Studio.textDim, fontSize: 13)),
+                      Text(c.titolo, style: Studio.titolo(30)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 0, 28, 16),
+                child: Text('${c.sottotitolo} · $n ${n == 1 ? 'strumento' : 'strumenti'}',
+                    style: TextStyle(color: Studio.textDim, fontSize: 14)),
+              ),
+            ),
+            _gridPiena([
+              for (var i = 0; i < n; i++)
+                AnimatedBuilder(
+                  animation: _a,
+                  builder: (context, child) {
+                    final start = (i * 0.09).clamp(0.0, 0.6);
+                    final v = Curves.easeOutBack
+                        .transform(((_a.value - start) / (1 - start) * 1.6).clamp(0.0, 1.0));
+                    final o = ((_a.value - start) / (1 - start) * 3).clamp(0.0, 1.0);
+                    return Opacity(
+                      opacity: o,
+                      child: Transform.translate(
+                        offset: Offset(-(1 - v) * 40 * (i % 4), -(1 - v) * 60),
+                        child: Transform.rotate(
+                          angle: (1 - v) * (i.isEven ? -0.18 : 0.14),
+                          child: Transform.scale(scale: 0.8 + 0.2 * v, child: child),
+                        ),
+                      ),
+                    );
+                  },
+                  child: _ActionCard(action: c.strumenti[i]),
+                ),
+            ]),
+            const SliverToBoxAdapter(child: SizedBox(height: 40)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

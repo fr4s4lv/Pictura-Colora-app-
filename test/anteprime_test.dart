@@ -162,9 +162,14 @@ void main() {
     await t.pumpWidget(_wrap(HomeScreen(app: app)));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await _shot(t, '01_galleria');
-    await t.ensureVisible(find.text('Macchine da disegno'));
+    await t.scrollUntilVisible(find.text('Macchine da disegno'), 300, scrollable: find.byType(Scrollable).first);
     await t.pump();
     await _shot(t, '01_galleria_macchine');
+    await t.tap(find.text('Macchine da disegno'));
+    await t.pump(const Duration(seconds: 2));
+    await _shot(t, '01_cartella_macchine');
+    await t.tap(find.byTooltip('Indietro'));
+    await t.pump(const Duration(seconds: 1));
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
     await t.pump();
 
@@ -577,6 +582,10 @@ void main() {
     await _shot(t, '70_cartella_disegni');
     await t.tap(find.text('Chiudi').last);
     await t.pumpAndSettle();
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await _shot(t, '31_chiaro_sezioni');
+    await t.drag(find.byType(CustomScrollView), const Offset(0, 500));
+    await t.pump();
     await t.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await _shot(t, '37_chiaro_opere');
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('c-${doc.id}'), app: app, doc: doc)));
