@@ -155,7 +155,7 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
     final c = _centro;
     if (c == null) return;
     if (disegna) {
-      final q = piegaNelloSpicchio(_locale(p), scena.spicchi);
+      final q = piegaNelloSpicchio(_locale(p), scena.spicchi, specchi: scena.specchi);
       if (q.distance > 1) return;
       final t = TrattoCaleido([q], scena.colore(coloreTratto), spessore);
       scena.tratti.add(t);
@@ -170,7 +170,7 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
     if (c == null) return;
     final t = _tratto;
     if (t != null) {
-      final q = piegaNelloSpicchio(_locale(p), scena.spicchi);
+      final q = piegaNelloSpicchio(_locale(p), scena.spicchi, specchi: scena.specchi);
       if (q.distance <= 1.0 && (q - t.pts.last).distance > 0.004) t.pts.add(q);
       return;
     }
@@ -564,13 +564,26 @@ class _CaleidoPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
     paintCaleido(canvas, c, r, s, rotazione: s.tubo, pixelRatio: dpr);
-    // velo di luce del vetro
+    // oculare: i bordi si scuriscono (vignettatura) e il vetro riflette un poco
     canvas.drawCircle(
         c,
         r,
         Paint()
-          ..shader = RadialGradient(colors: const [Color(0x00FFFFFF), Color(0x00FFFFFF), Color(0x33000000)], stops: const [0, 0.8, 1])
-              .createShader(Rect.fromCircle(center: c, radius: r)));
+          ..shader = RadialGradient(
+            colors: const [Color(0x00000000), Color(0x00000000), Color(0x55000000), Color(0xDD000000)],
+            stops: const [0, 0.72, 0.93, 1],
+          ).createShader(Rect.fromCircle(center: c, radius: r)));
+    canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r * 0.9),
+        3.6,
+        0.9,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.05
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0x12FFFFFF)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.03));
     canvas.restore();
   }
 
@@ -739,9 +752,25 @@ class _Comandi extends StatelessWidget {
         ],
         titolo('Specchi'),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final n in [6, 8, 10, 12, 16, 24])
-            ChoiceChip(label: Text('$n spicchi'), selected: s.spicchi == n, showCheckmark: false, onSelected: (_) => set(() => s.spicchi = n)),
+          ChoiceChip(
+              label: const Text('Due specchi: rosone'),
+              selected: s.specchi == 2,
+              showCheckmark: false,
+              onSelected: (_) => set(() => s.specchi = 2)),
+          ChoiceChip(
+              label: const Text('Tre specchi: tutto il campo'),
+              selected: s.specchi == 3,
+              showCheckmark: false,
+              onSelected: (_) => set(() => s.specchi = 3)),
         ]),
+        if (s.specchi == 2) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final n in [6, 8, 10, 12, 16, 24])
+              ChoiceChip(
+                  label: Text('$n spicchi'), selected: s.spicchi == n, showCheckmark: false, onSelected: (_) => set(() => s.spicchi = n)),
+          ]),
+        ],
         titolo('Colori'),
         SizedBox(
           height: 70,

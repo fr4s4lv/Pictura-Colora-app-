@@ -235,6 +235,16 @@ void main() {
       await t.pump(const Duration(milliseconds: 33));
     }
     await _shot(t, '52_caleidoscopio_luce');
+    for (final s in ['Controluce', 'Tre specchi: tutto il campo']) {
+      await t.ensureVisible(find.text(s).first);
+      await t.pump();
+      await t.tap(find.text(s).first);
+      await t.pump();
+    }
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 33));
+    }
+    await _shot(t, '52_caleidoscopio_tre_specchi');
     await t.tap(find.byTooltip('Caleidoscopio a tutto schermo'));
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 33));
