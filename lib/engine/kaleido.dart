@@ -502,12 +502,6 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
   final wpx = math.max(1, (box.width * scala).ceil()), hpx = math.max(1, (box.height * scala).ceil());
   final rec = PictureRecorder();
   final pc = Canvas(rec);
-  if (!contorni) {
-    // la cella è un po' fuori fuoco
-    final sigma = math.max(0.4, scala * 0.0018);
-    pc.saveLayer(Rect.fromLTWH(0, 0, wpx.toDouble(), hpx.toDouble()),
-        Paint()..imageFilter = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp));
-  }
   pc.scale(scala);
   pc.translate(-box.left, -box.top);
   if (tre) {
@@ -515,7 +509,6 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
     pc.scale(_triScala);
   }
   _cella(pc, s, contorni: contorni, rotazione: rotazione);
-  if (!contorni) pc.restore();
   final pic = rec.endRecording();
   final img = pic.toImageSync(wpx, hpx);
   pic.dispose();
