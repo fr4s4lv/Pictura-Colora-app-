@@ -9,6 +9,7 @@ import 'util.dart';
 part 'motivi.dart';
 part 'frattali.dart';
 part 'tecniche.dart';
+part 'mandala.dart';
 
 /// Macchine da disegno (oltre allo Spirografo): armonografo, disegnatore a
 /// dischi, tornio a rosetta, ellissografo e pantografo.
@@ -27,6 +28,7 @@ enum MachineKind {
   rose,
   spirali,
   filo,
+  mandala,
   tassellature,
   arabeschi,
   nodi,
@@ -55,7 +57,11 @@ extension MachineFamilyInfo on MachineFamily {
 extension MachineKindInfo on MachineKind {
   MachineFamily get family => switch (this) {
         MachineKind.oscilloscopio || MachineKind.rose || MachineKind.spirali || MachineKind.filo => MachineFamily.curve,
-        MachineKind.tassellature || MachineKind.arabeschi || MachineKind.nodi || MachineKind.truchet =>
+        MachineKind.mandala ||
+        MachineKind.tassellature ||
+        MachineKind.arabeschi ||
+        MachineKind.nodi ||
+        MachineKind.truchet =>
           MachineFamily.motivi,
         MachineKind.alberi || MachineKind.curveFrattali || MachineKind.fiocchi => MachineFamily.frattali,
         MachineKind.marmorizzazione || MachineKind.centrifuga || MachineKind.lavagna => MachineFamily.tecniche,
@@ -67,6 +73,7 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'Rose matematiche',
         MachineKind.spirali => 'Spirali',
         MachineKind.filo => 'Filo e chiodi',
+        MachineKind.mandala => 'Mandala',
         MachineKind.tassellature => 'Tassellature',
         MachineKind.arabeschi => 'Arabeschi',
         MachineKind.nodi => 'Nodi e intrecci',
@@ -94,6 +101,7 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'Rose classiche e di Maurer',
         MachineKind.spirali => 'Archimede, aurea, Fibonacci, girasole',
         MachineKind.filo => 'String art: cardioidi, stelle, parabole',
+        MachineKind.mandala => 'Anelli di petali, archi, punte e cuori',
         MachineKind.tassellature => 'Tessere a incastro alla Escher',
         MachineKind.arabeschi => 'Stelle e intrecci geometrici',
         MachineKind.nodi => 'Nastri intrecciati sopra e sotto',
@@ -116,6 +124,7 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'Rosa matematica',
         MachineKind.spirali => 'Spirale',
         MachineKind.filo => 'Filo e chiodi',
+        MachineKind.mandala => 'Mandala',
         MachineKind.tassellature => 'Tassellatura',
         MachineKind.arabeschi => 'Arabesco',
         MachineKind.nodi => 'Nodo',
@@ -139,6 +148,7 @@ extension MachineKindInfo on MachineKind {
         MachineKind.rose => 'trascinando in cerchio avanza l\'angolo',
         MachineKind.spirali => 'trascinando in cerchio la spirale si svolge',
         MachineKind.filo => 'trascinando in cerchio si tende il filo da un chiodo all\'altro',
+        MachineKind.mandala => 'trascinando in cerchio si tracciano gli anelli',
         MachineKind.tassellature => 'trascinando in cerchio si tracciano i contorni delle tessere',
         MachineKind.arabeschi => 'trascinando in cerchio si tracciano le linee',
         MachineKind.nodi => 'trascinando in cerchio si traccia il nastro',
@@ -251,6 +261,7 @@ DrawingMachine createMachine(MachineKind k) => switch (k) {
       MachineKind.rose => RoseMatematiche(),
       MachineKind.spirali => Spirali(),
       MachineKind.filo => FiloChiodi(),
+      MachineKind.mandala => MandalaCreator(),
       MachineKind.tassellature => Tassellature(),
       MachineKind.arabeschi => Arabeschi(),
       MachineKind.nodi => NodiIntrecci(),
@@ -283,6 +294,12 @@ abstract class DrawingMachine {
 
   /// Foglio intero, in coordinate del disegno (per i motivi che lo riempiono).
   Rect page = Rect.zero;
+
+  /// Pulsanti in cima alle regolazioni.
+  List<MachineAction> get panelActions => const [];
+
+  /// Pulsanti accanto al titolo di un gruppo di regolazioni.
+  List<MachineAction> groupActions(String group) => const [];
 
   /// Modi del tocco con la macchina bloccata (il primo è sempre «traccia»).
   List<String> get touchModes => const [];

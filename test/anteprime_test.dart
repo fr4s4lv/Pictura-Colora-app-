@@ -311,11 +311,29 @@ void main() {
         await t.tap(find.byTooltip('Figura completa all\'istante'));
         await t.pump();
       }
-      if (k == MachineKind.armonografo || k == MachineKind.rosetta) {
+      if (k == MachineKind.armonografo || k == MachineKind.rosetta || k == MachineKind.mandala) {
         await t.tap(find.byTooltip('Regolazioni della macchina'));
         await t.pump();
       }
       await _shot(t, '05_macchina_${k.name}');
+      if (k == MachineKind.mandala) {
+        for (final p in ['Sole', 'Rosone']) {
+          await t.tap(find.textContaining('Mandala ·').first);
+          await t.pumpAndSettle();
+          await t.tap(find.text(p).last);
+          await t.pumpAndSettle();
+          await t.tap(find.byTooltip('Figura completa all\'istante'));
+          await t.pump();
+          await _shot(t, '05_macchina_mandala_${p.toLowerCase()}');
+        }
+        await t.tap(find.text('Genera a caso'));
+        await t.pump();
+        await t.tap(find.byTooltip('Figura completa all\'istante'));
+        await t.pump();
+        await _shot(t, '05_macchina_mandala_caso');
+        await t.tap(find.byTooltip('Chiudi le regolazioni').first);
+        await t.pump();
+      }
       if (k == MachineKind.tassellature) {
         await t.tap(find.text('Traccia i contorni'));
         await t.pumpAndSettle();

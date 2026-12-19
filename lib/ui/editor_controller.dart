@@ -2099,6 +2099,12 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void machineAction(MachineAction a) {
+    stopMachineAnim();
+    a.run();
+    machineChanged();
+  }
+
   void setMachineParam(String key, double value) {
     stopMachineAnim();
     machine.set(key, value);

@@ -613,9 +613,14 @@ class MachinePanel extends StatelessWidget {
       if (vis != null && !vis(m.v)) continue;
       if (p.group != group) {
         group = p.group;
+        final acts = m.groupActions(group);
         children.add(Padding(
-          padding: const EdgeInsets.fromLTRB(2, 12, 2, 2),
-          child: Text(group.toUpperCase(), style: Studio.label),
+          padding: EdgeInsets.fromLTRB(2, acts.isEmpty ? 12 : 6, 2, acts.isEmpty ? 2 : 0),
+          child: Row(children: [
+            Expanded(child: Text(group.toUpperCase(), style: Studio.label)),
+            for (final a in acts)
+              StudioIconButton(icon: _actionIcon(a.icon), tooltip: a.label, size: 30, onPressed: () => ctrl.machineAction(a)),
+          ]),
         ));
       }
       children.add(_ParamRow(ctrl: ctrl, p: p));
@@ -632,6 +637,23 @@ class MachinePanel extends StatelessWidget {
             Expanded(child: Text('Regolazioni · ${m.kind.label}', style: Studio.title)),
             StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: ctrl.toggleMachinePanel),
           ]),
+          if (m.panelActions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, right: 6),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final a in m.panelActions)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: Studio.accent,
+                        side: BorderSide(color: Studio.ink(0x33)),
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: () => ctrl.machineAction(a),
+                    icon: Icon(_actionIcon(a.icon), size: 18),
+                    label: Text(a.label),
+                  ),
+              ]),
+            ),
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
             child: SingleChildScrollView(
@@ -644,6 +666,15 @@ class MachinePanel extends StatelessWidget {
     );
   }
 }
+
+IconData _actionIcon(String k) => switch (k) {
+      'aggiungi' => Icons.add_circle_outline_rounded,
+      'dado' => Icons.casino_outlined,
+      'su' => Icons.arrow_upward_rounded,
+      'giu' => Icons.arrow_downward_rounded,
+      'elimina' => Icons.delete_outline_rounded,
+      _ => Icons.circle_outlined,
+    };
 
 class _ParamRow extends StatelessWidget {
   final EditorController ctrl;

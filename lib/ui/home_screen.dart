@@ -423,6 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MachineKind.arabeschi: [Color(0xFF4A3A24), Color(0xFF2E2416)],
       MachineKind.nodi: [Color(0xFF24443F), Color(0xFF162A27)],
       MachineKind.truchet: [Color(0xFF44262A), Color(0xFF2A181B)],
+      MachineKind.mandala: [Color(0xFF3D2A4A), Color(0xFF241830)],
       MachineKind.alberi: [Color(0xFF2E4426), Color(0xFF1C2A17)],
       MachineKind.curveFrattali: [Color(0xFF263A4A), Color(0xFF17232E)],
       MachineKind.fiocchi: [Color(0xFF2A3E4F), Color(0xFF1A2632)],
