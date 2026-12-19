@@ -408,11 +408,6 @@ class _HomeScreenState extends State<HomeScreen> {
           const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
       _Action('Convertitore', 'Immagini da un formato all\'altro, anche SVG', const [Color(0xFF2E4A44), Color(0xFF1C302C)],
           _ActionArt.converter, () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConverterScreen()))),
-      _Action('Caleidoscopio', 'Vetri, specchi e colori', const [Color(0xFF2A2F4A), Color(0xFF1A1D30)],
-          _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
-              )),
-          badge: 'Nuovo'),
     ];
     const coloriMacchine = <MachineKind, List<Color>>{
       MachineKind.armonografo: [Color(0xFF4A3F2A), Color(0xFF2E271A)],
@@ -480,6 +475,10 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.patterns, () async {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PatternsScreen(app: app)));
       }),
+      _Action('Caleidoscopio', 'Vetri, specchi e colori', const [Color(0xFF2A2F4A), Color(0xFF1A1D30)],
+          _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
+              ))),
     ];
     Widget grid(List<_Action> list) => SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 24),

@@ -210,7 +210,7 @@ void main() {
     await t.pump();
 
     // Caleidoscopio
-    await t.ensureVisible(find.text('Caleidoscopio'));
+    await t.scrollUntilVisible(find.text('Caleidoscopio'), 300, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.text('Caleidoscopio'));
     for (var i = 0; i < 40; i++) {

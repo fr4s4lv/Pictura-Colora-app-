@@ -23,7 +23,7 @@ class ColoringPage {
 
 void _nessunDisegno(Canvas c, Size s) {}
 
-const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Cuccioli e animali', 'Stelle e cuori', 'Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e renne', 'Inverno e neve', 'Mare', 'Fiori, natura e paesaggi', 'Cuccioli e animali', 'Stelle e cuori', 'Pasqua e primavera', 'Carnevale', 'Halloween e autunno', 'Dinosauri', 'Natale e inverno', 'Estate', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
   ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
@@ -250,6 +250,54 @@ final List<ColoringPage> kColoringPages = [
   ColoringPage.immagine('Grande stella', 2048, 1612, 'Stelle e cuori', 'assets/teneri/stelle_18'),
   ColoringPage.immagine('Pianeti e stelle', 2048, 1566, 'Stelle e cuori', 'assets/teneri/stelle_19'),
   ColoringPage.immagine('Galassie', 2048, 1536, 'Stelle e cuori', 'assets/teneri/stelle_20'),
+  ColoringPage.immagine('Strega sulla scopa', 2048, 1478, 'Halloween e autunno', 'assets/teneri/halloween_01'),
+  ColoringPage.immagine('Scheletri ballerini', 2048, 1450, 'Halloween e autunno', 'assets/teneri/halloween_02'),
+  ColoringPage.immagine('Mostriciattoli e ragnatele', 2048, 1536, 'Halloween e autunno', 'assets/teneri/halloween_03'),
+  ColoringPage.immagine('Castello stregato', 2048, 1511, 'Halloween e autunno', 'assets/teneri/halloween_04'),
+  ColoringPage.immagine('Fantasmini e zucche', 1858, 2048, 'Halloween e autunno', 'assets/teneri/halloween_05'),
+  ColoringPage.immagine('Gattino stregone', 2048, 1974, 'Halloween e autunno', 'assets/teneri/halloween_06'),
+  ColoringPage.immagine('Pipistrello e casa stregata', 1732, 2048, 'Halloween e autunno', 'assets/teneri/halloween_07'),
+  ColoringPage.immagine('Dolcetto o scherzetto', 1762, 2048, 'Halloween e autunno', 'assets/teneri/halloween_08'),
+  ColoringPage.immagine('Festa in maschera', 2048, 1522, 'Carnevale', 'assets/teneri/carnevale_01'),
+  ColoringPage.immagine('Il carro del drago', 2048, 1569, 'Carnevale', 'assets/teneri/carnevale_02'),
+  ColoringPage.immagine('Maschere e trombette', 2048, 1513, 'Carnevale', 'assets/teneri/carnevale_03'),
+  ColoringPage.immagine('Pagliaccio e trampoliere', 2048, 1500, 'Carnevale', 'assets/teneri/carnevale_04'),
+  ColoringPage.immagine('Arlecchino e Colombina', 1585, 2048, 'Carnevale', 'assets/teneri/carnevale_05'),
+  ColoringPage.immagine('Pulcinella con la chitarra', 1581, 2048, 'Carnevale', 'assets/teneri/carnevale_06'),
+  ColoringPage.immagine('Maschere di carnevale', 1549, 2048, 'Carnevale', 'assets/teneri/carnevale_07'),
+  ColoringPage.immagine('Carnevale a Venezia', 1653, 2048, 'Carnevale', 'assets/teneri/carnevale_08'),
+  ColoringPage.immagine('Arlecchino', 2034, 2048, 'Carnevale', 'assets/teneri/carnevale_09'),
+  ColoringPage.immagine('Colombina', 2048, 2029, 'Carnevale', 'assets/teneri/carnevale_10'),
+  ColoringPage.immagine('Pulcinella', 1985, 2048, 'Carnevale', 'assets/teneri/carnevale_11'),
+  ColoringPage.immagine('Giullare con la maschera', 2048, 2014, 'Carnevale', 'assets/teneri/carnevale_12'),
+  ColoringPage.immagine('Coniglietto pittore', 2048, 1582, 'Pasqua e primavera', 'assets/teneri/pasqua_01'),
+  ColoringPage.immagine('Pulcino nell\'uovo', 2048, 1538, 'Pasqua e primavera', 'assets/teneri/pasqua_02'),
+  ColoringPage.immagine('Cesto di uova', 2048, 1635, 'Pasqua e primavera', 'assets/teneri/pasqua_03'),
+  ColoringPage.immagine('Agnellino e uova', 2048, 1466, 'Pasqua e primavera', 'assets/teneri/pasqua_04'),
+  ColoringPage.immagine('Uovo con il fiocco', 2048, 1509, 'Pasqua e primavera', 'assets/teneri/pasqua_05'),
+  ColoringPage.immagine('Coniglietto con l\'uovo', 2048, 1425, 'Pasqua e primavera', 'assets/teneri/pasqua_06'),
+  ColoringPage.immagine('Amici di Pasqua', 2048, 1475, 'Pasqua e primavera', 'assets/teneri/pasqua_07'),
+  ColoringPage.immagine('Coniglietti e cesto', 2048, 1425, 'Pasqua e primavera', 'assets/teneri/pasqua_08'),
+  ColoringPage.immagine('Pulcino e coniglietto nel cesto', 1833, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_09'),
+  ColoringPage.immagine('Coniglietto e uovo decorato', 1887, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_10'),
+  ColoringPage.immagine('Agnellino con la campanella', 1909, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_11'),
+  ColoringPage.immagine('Uovo tra i tulipani', 1935, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_12'),
+  ColoringPage.immagine('Coniglietto e paperella', 1661, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_13'),
+  ColoringPage.immagine('Rondini tra i fiori', 1696, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_14'),
+  ColoringPage.immagine('Uccellini che cantano', 1723, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_15'),
+  ColoringPage.immagine('Nido sul ramo fiorito', 1681, 2048, 'Pasqua e primavera', 'assets/teneri/pasqua_16'),
+  ColoringPage.immagine('Coniglietto e agnellino', 2048, 1551, 'Pasqua e primavera', 'assets/teneri/pasqua_17'),
+  ColoringPage.immagine('Rondini in volo', 2048, 1530, 'Pasqua e primavera', 'assets/teneri/pasqua_18'),
+  ColoringPage.immagine('Paperelle nello stagno', 2048, 1530, 'Pasqua e primavera', 'assets/teneri/pasqua_19'),
+  ColoringPage.immagine('Casetta di primavera', 2048, 1481, 'Pasqua e primavera', 'assets/teneri/pasqua_20'),
+  ColoringPage.immagine('Brachiosauro e triceratopo', 2048, 1533, 'Dinosauri', 'assets/teneri/dino_01'),
+  ColoringPage.immagine('Nido di pterodattili', 2048, 1527, 'Dinosauri', 'assets/teneri/dino_02'),
+  ColoringPage.immagine('Tirannosauro e stegosauro', 2048, 1538, 'Dinosauri', 'assets/teneri/dino_03'),
+  ColoringPage.immagine('Nel lago dei dinosauri', 2048, 1540, 'Dinosauri', 'assets/teneri/dino_04'),
+  ColoringPage.immagine('Brachiosauro al fiume', 1578, 2048, 'Dinosauri', 'assets/teneri/dino_05'),
+  ColoringPage.immagine('Pterodattili e nido', 1589, 2048, 'Dinosauri', 'assets/teneri/dino_06'),
+  ColoringPage.immagine('Dinosauri alla cascata', 1574, 2048, 'Dinosauri', 'assets/teneri/dino_07'),
+  ColoringPage.immagine('Plesiosauro e triceratopo', 1532, 2048, 'Dinosauri', 'assets/teneri/dino_08'),
 ];
 
 Paint _ink(double w) => Paint()
