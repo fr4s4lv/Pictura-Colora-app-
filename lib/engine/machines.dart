@@ -1224,12 +1224,12 @@ class Oscilloscopio extends DrawingMachine {
   List<MachineParam> get params => _params;
 
   static final List<MachinePreset> _presets = [
-    const MachinePreset('Otto 1:2', {'fx': 1, 'fy': 2, 'ph': 90, 'ax': 100, 'ay': 90, 'rep': 1}),
-    const MachinePreset('Trifoglio 3:2', {'fx': 3, 'fy': 2, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 1}),
+    const MachinePreset('Otto 1:2', {'fx': 1, 'fy': 2, 'ph': 0, 'ax': 100, 'ay': 90, 'rep': 1}),
+    const MachinePreset('Pesce 3:2', {'fx': 3, 'fy': 2, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 1}),
     const MachinePreset('Rete 5:4', {'fx': 5, 'fy': 4, 'ph': 45, 'ax': 100, 'ay': 100, 'rep': 1}),
-    const MachinePreset('Nastro 3:4 in deriva', {'fx': 3, 'fy': 4, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 18, 'dr': 10}),
-    const MachinePreset('Cilindro 1:1', {'fx': 1, 'fy': 1, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 36, 'dr': 5}),
-    const MachinePreset('Vortice 2:3', {'fx': 2, 'fy': 3, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 30, 'dr': 6, 'dm': 0.8}),
+    const MachinePreset('Nastro 3:4 in deriva', {'fx': 3, 'fy': 4, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 6, 'dr': 15}),
+    const MachinePreset('Trama 1:1', {'fx': 1, 'fy': 1, 'ph': 0, 'ax': 100, 'ay': 100, 'rep': 12, 'dr': 15}),
+    const MachinePreset('Vortice 2:3', {'fx': 2, 'fy': 3, 'ph': 90, 'ax': 100, 'ay': 100, 'rep': 12, 'dr': 15, 'dm': 0.7}),
     const MachinePreset('Pizzo 7:6', {'fx': 7, 'fy': 6, 'ph': 30, 'ax': 100, 'ay': 100, 'rep': 1}),
   ];
 
