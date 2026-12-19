@@ -231,8 +231,13 @@ void _vetro(Canvas c, Vetro v, Color col, double rotazioneLuce, {required bool l
             ..blendMode = blend
             ..shader = RadialGradient(
               center: Alignment(luce.dx * 0.15, luce.dy * 0.15),
-              colors: [_schiarisci(col, luminoso ? 0.55 : 0.3), col, _scurisci(col, 0.35), _scurisci(col, 0.75)],
-              stops: const [0, 0.45, 0.82, 1],
+              colors: [
+                _schiarisci(col, luminoso ? 0.6 : 0.3).withValues(alpha: 0.75),
+                col.withValues(alpha: 0.85),
+                _scurisci(col, 0.2),
+                _scurisci(col, 0.45)
+              ],
+              stops: const [0, 0.55, 0.88, 1],
             ).createShader(b));
       // la lente concentra la luce: punto chiaro dal lato opposto alla luce
       c.drawCircle(
