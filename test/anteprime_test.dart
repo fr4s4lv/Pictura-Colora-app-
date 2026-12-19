@@ -259,7 +259,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
 
     // Sfide e diario
-    await t.scrollUntilVisible(find.text('Sfide e diario'), 300, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Sfide e diario'), -300, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await _shot(t, '49_home_sfide');
     await t.tap(find.text('Sfide e diario'));
