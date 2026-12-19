@@ -37,10 +37,20 @@ class MachinePreviewPainter extends CustomPainter {
         final direct = m.directLines;
         if (direct != null) {
           // motivi: solo la parte centrale, per un'anteprima leggibile
-          return [
-            for (final l in direct)
-              if (l.every((p) => p.dx.abs() <= 75 && p.dy.abs() <= 75)) l,
-          ];
+          final out = <List<Offset>>[];
+          for (final l in direct) {
+            var run = <Offset>[];
+            for (final p in l) {
+              if (p.dx.abs() <= 75 && p.dy.abs() <= 75) {
+                run.add(p);
+              } else {
+                if (run.length > 1) out.add(run);
+                run = <Offset>[];
+              }
+            }
+            if (run.length > 1) out.add(run);
+          }
+          return out;
         }
         final out = <List<Offset>>[];
         var seg = -1;

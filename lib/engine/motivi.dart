@@ -796,9 +796,9 @@ class Arabeschi extends _Motivo {
   List<MachineParam> get params => _params;
 
   static final List<MachinePreset> _presets = [
-    const MachinePreset('Stelle a otto punte', {'griglia': 2, 'lato': 14, 'angolo': 67.5, 'stile': 1, 'larghezza': 2.2}),
-    const MachinePreset('Stelle a sei punte', {'griglia': 1, 'lato': 16, 'angolo': 60, 'stile': 1, 'larghezza': 2.2}),
-    const MachinePreset('Stelle e croci', {'griglia': 0, 'lato': 20, 'angolo': 67.5, 'stile': 1, 'larghezza': 2.4}),
+    const MachinePreset('Stelle a otto punte', {'griglia': 2, 'lato': 20, 'angolo': 67.5, 'stile': 1, 'larghezza': 2.6}),
+    const MachinePreset('Stelle a sei punte', {'griglia': 1, 'lato': 20, 'angolo': 60, 'stile': 1, 'larghezza': 2.6}),
+    const MachinePreset('Stelle e croci', {'griglia': 0, 'lato': 26, 'angolo': 67.5, 'stile': 1, 'larghezza': 2.8}),
     const MachinePreset('Stelle e esagoni', {'griglia': 3, 'lato': 14, 'angolo': 75, 'stile': 0}),
     const MachinePreset('Rosone a sedici punte',
         {'griglia': 4, 'punte': 16, 'anelli': 2, 'crescita': 1.5, 'raggio': 120, 'angolo': 65, 'stile': 0}),
@@ -806,7 +806,7 @@ class Arabeschi extends _Motivo {
         {'griglia': 4, 'punte': 10, 'anelli': 3, 'crescita': 1.5, 'raggio': 120, 'angolo': 70, 'stile': 1, 'larghezza': 2}),
     const MachinePreset('Rosone a dodici punte',
         {'griglia': 4, 'punte': 12, 'anelli': 2, 'crescita': 1.6, 'raggio': 120, 'angolo': 60, 'stile': 0}),
-    const MachinePreset('Stelle aperte', {'griglia': 2, 'lato': 14, 'angolo': 67.5, 'apertura': 0.3, 'stile': 2, 'larghezza': 1.6}),
+    const MachinePreset('Stelle aperte', {'griglia': 2, 'lato': 20, 'angolo': 67.5, 'apertura': 0.3, 'stile': 2, 'larghezza': 1.8}),
   ];
 
   @override
