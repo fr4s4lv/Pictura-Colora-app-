@@ -169,13 +169,18 @@ class Marmorizzazione extends DrawingMachine {
     final lam = g('morbido');
     final step = rr * 1.6;
     // gocce a griglia (con un po' di disordine), colori a giro
-    var k = 0;
-    for (var y = r.top + step / 2; y < r.bottom; y += step) {
-      for (var x = r.left + step / 2; x < r.right; x += step) {
-        final jx = (_hash01(k, 1, seed) - 0.5) * step * (schema == 1 ? 1.2 : 0.3);
-        final jy = (_hash01(k, 2, seed) - 0.5) * step * (schema == 1 ? 1.2 : 0.3);
-        final rad = schema == 1 ? rr * (0.6 + 0.9 * _hash01(k, 3, seed)) : rr;
-        drop(Offset(x + jx, y + jy), rad, pal[(k + (schema == 1 ? (_hash01(k, 4, seed) * pal.length).floor() : 0)) % pal.length]);
+    // il primo colore fa da fondo: le gocce usano gli altri
+    final inks = g('fondo') >= 0.5 && pal.length > 1 ? pal.sublist(1) : pal;
+    var k = 0, row = 0;
+    for (var y = r.top + step / 2; y < r.bottom; y += step, row++) {
+      var col = 0;
+      for (var x = r.left + step / 2; x < r.right; x += step, col++) {
+        final casuale = schema == 1 || schema == 5;
+        final jx = (_hash01(k, 1, seed) - 0.5) * step * (casuale ? 1.2 : 0.25);
+        final jy = (_hash01(k, 2, seed) - 0.5) * step * (casuale ? 1.2 : 0.25);
+        final rad = casuale ? rr * (0.6 + 0.9 * _hash01(k, 3, seed)) : rr;
+        final ci = casuale ? (_hash01(k, 4, seed) * inks.length).floor() : (schema == 4 ? col : row);
+        drop(Offset(x + jx, y + jy), rad, inks[ci % inks.length]);
         k++;
         if (k > 900) break;
       }
