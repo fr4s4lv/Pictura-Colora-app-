@@ -1650,7 +1650,9 @@ Widget _gridPiena(List<Widget> tiles, {double larghezza = 230, double altezza = 
       const pad = 24.0, gap = 14.0;
       final w = cons.crossAxisExtent - 2 * pad;
       final n = tiles.length;
-      final maxCol = math.max(1, ((w + gap) / (larghezza + gap)).floor());
+      // sul telefono bastano riquadri più stretti, così stanno in due per fila
+      final minimo = w < 700 ? 150.0 : larghezza;
+      final maxCol = math.max(1, ((w + gap) / (minimo + gap)).floor());
       var c = 1;
       for (var k = math.min(n, maxCol); k >= 1; k--) {
         if (n % k == 0) {
@@ -1665,7 +1667,7 @@ Widget _gridPiena(List<Widget> tiles, {double larghezza = 230, double altezza = 
         sliver: SliverGrid(
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: c,
-            mainAxisExtent: altezza,
+            mainAxisExtent: c == 1 && w < 700 ? altezza * 0.8 : altezza,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
           ),
