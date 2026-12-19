@@ -318,6 +318,8 @@ void main() {
       await _shot(t, '05_macchina_${k.name}');
       if (k == MachineKind.mandala) {
         for (final p in ['Sole', 'Rosone']) {
+          await t.tap(find.byTooltip('Annulla').first);
+          await t.pump();
           await t.tap(find.textContaining('Mandala ·').first);
           await t.pumpAndSettle();
           await t.tap(find.text(p).last);
@@ -326,6 +328,8 @@ void main() {
           await t.pump();
           await _shot(t, '05_macchina_mandala_${p.toLowerCase()}');
         }
+        await t.tap(find.byTooltip('Annulla').first);
+        await t.pump();
         await t.tap(find.text('Genera a caso'));
         await t.pump();
         await t.tap(find.byTooltip('Figura completa all\'istante'));

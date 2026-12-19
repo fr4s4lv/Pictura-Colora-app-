@@ -607,6 +607,24 @@ class MachinePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = ctrl.machine;
     final children = <Widget>[];
+    if (m.panelActions.isNotEmpty) {
+      children.add(Padding(
+              padding: const EdgeInsets.only(top: 6, right: 6),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final a in m.panelActions)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: Studio.accent,
+                        side: BorderSide(color: Studio.ink(0x33)),
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: () => ctrl.machineAction(a),
+                    icon: Icon(_actionIcon(a.icon), size: 18),
+                    label: Text(a.label),
+                  ),
+              ]),
+            ));
+    }
     String? group;
     for (final p in m.params) {
       final vis = p.visible;
@@ -637,23 +655,6 @@ class MachinePanel extends StatelessWidget {
             Expanded(child: Text('Regolazioni · ${m.kind.label}', style: Studio.title)),
             StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: ctrl.toggleMachinePanel),
           ]),
-          if (m.panelActions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, right: 6),
-              child: Wrap(spacing: 8, runSpacing: 6, children: [
-                for (final a in m.panelActions)
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: Studio.accent,
-                        side: BorderSide(color: Studio.ink(0x33)),
-                        minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 12)),
-                    onPressed: () => ctrl.machineAction(a),
-                    icon: Icon(_actionIcon(a.icon), size: 18),
-                    label: Text(a.label),
-                  ),
-              ]),
-            ),
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
             child: SingleChildScrollView(
