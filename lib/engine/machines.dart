@@ -423,6 +423,28 @@ abstract class DrawingMachine {
     final cc = crankCenter;
     final a = crankAngle(t);
     final knob = cc + Offset(math.cos(a), math.sin(a)) * crankRadius;
+    if (cc != Offset.zero) {
+      // volantino di lato, collegato al mandrino da una cinghia
+      final belt = Paint()
+        ..strokeWidth = math.max(1.4 * unit, 2 * px)
+        ..color = const Color(0x667A5A2A);
+      final d = cc.distance > 1e-6 ? cc / cc.distance : const Offset(1, 0);
+      final n = Offset(-d.dy, d.dx);
+      c.drawLine(map(n * 6), map(cc + n * (crankRadius + 3)), belt);
+      c.drawLine(map(-n * 6), map(cc - n * (crankRadius + 3)), belt);
+      c.drawCircle(map(cc), (crankRadius + 4) * unit, Paint()..color = const Color(0x40B8913A));
+      c.drawCircle(
+          map(cc),
+          (crankRadius + 4) * unit,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.6 * unit, 2 * px)
+            ..color = const Color(0xFF8A6A2A));
+      for (var i = 0; i < 4; i++) {
+        final sa = a + i * math.pi / 2 + math.pi / 4;
+        c.drawLine(map(cc), map(cc + Offset(math.cos(sa), math.sin(sa)) * (crankRadius + 3)), belt);
+      }
+    }
     // cerchio percorso dal pomello
     final track = Paint()
       ..style = PaintingStyle.stroke
@@ -851,13 +873,13 @@ class Armonografo extends DrawingMachine {
   }
 
   // --- pendoli da tirare, pesi sulle aste e pennino da abbassare
-  static const _R = 110.0;
+  static const _R = 72.0;
   static const _k = 0.35;
 
   Offset _riposo(String k) => switch (k) {
-        'x' => const Offset(-_R - 46, -_R * 0.35),
-        'y' => const Offset(_R * 0.35, _R + 46),
-        _ => const Offset(_R + 40, -_R - 20),
+        'x' => const Offset(-_R - 40, -_R * 0.35),
+        'y' => const Offset(_R * 0.35, _R + 40),
+        _ => const Offset(_R + 30, -_R - 10),
       };
 
   /// Testa del pendolo: ferma a riposo, spostata quanto oscilla.
@@ -1306,12 +1328,15 @@ class TornioRosetta extends DrawingMachine {
   double get _mandrino => g('R0') + (g('modo') == 1 ? g('e') : 0) + g('a') + 14;
 
   // --- manovella sul bordo del mandrino, maniglie per raggio, profondità ed eccentricità
+  // il volantino è di lato, come sul tornio vero: un giro = una passata
   @override
   bool get showCrank => true;
   @override
-  double get crankRadius => _mandrino + 10;
+  Offset get crankCenter => Offset(_mandrino + 26, _mandrino * 0.55);
   @override
-  double crankAngle(double t) => 2 * math.pi * (t - t.floor()) - math.pi / 2;
+  double get crankRadius => 16;
+  @override
+  double crankAngle(double t) => 2 * math.pi * (t - t.floor());
 
   @override
   List<MachineHandle> get handles {
