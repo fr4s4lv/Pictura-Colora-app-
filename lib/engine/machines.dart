@@ -424,14 +424,10 @@ abstract class DrawingMachine {
     final a = crankAngle(t);
     final knob = cc + Offset(math.cos(a), math.sin(a)) * crankRadius;
     if (cc != Offset.zero) {
-      // volantino di lato, collegato al mandrino da una cinghia
+      // volantino di lato, con le razze
       final belt = Paint()
         ..strokeWidth = math.max(1.4 * unit, 2 * px)
         ..color = const Color(0x667A5A2A);
-      final d = cc.distance > 1e-6 ? cc / cc.distance : const Offset(1, 0);
-      final n = Offset(-d.dy, d.dx);
-      c.drawLine(map(n * 6), map(cc + n * (crankRadius + 3)), belt);
-      c.drawLine(map(-n * 6), map(cc - n * (crankRadius + 3)), belt);
       c.drawCircle(map(cc), (crankRadius + 4) * unit, Paint()..color = const Color(0x40B8913A));
       c.drawCircle(
           map(cc),
@@ -1332,7 +1328,7 @@ class TornioRosetta extends DrawingMachine {
   @override
   bool get showCrank => true;
   @override
-  Offset get crankCenter => Offset(_mandrino + 26, _mandrino * 0.55);
+  Offset get crankCenter => const Offset(1, 1) * ((_mandrino + 24) / math.sqrt2);
   @override
   double get crankRadius => 16;
   @override
