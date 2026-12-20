@@ -322,6 +322,30 @@ Future<void> showSettingsDialog(BuildContext context, AppSettings st) {
                 ),
                 const SizedBox(height: 4),
                 const Divider(),
+                Text('Saluto', style: labelStyle),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Usare la posizione per mostrare la località'),
+                  subtitle: const Text('Il sistema chiede il permesso la prima volta'),
+                  value: st.localitaAuto,
+                  onChanged: (v) => upd(() => st.localitaAuto = v),
+                ),
+                TextFormField(
+                  initialValue: st.citta,
+                  decoration: const InputDecoration(
+                    labelText: 'Città',
+                    helperText: 'Usata se la posizione non è disponibile o è spenta',
+                    isDense: true,
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (v) {
+                    st.citta = v.trim();
+                    st.save();
+                  },
+                ),
+                const SizedBox(height: 8),
+                const Divider(),
                 Text('Penna e dita', style: labelStyle),
                 for (final m in PenMode.values)
                   RadioListTile<PenMode>(

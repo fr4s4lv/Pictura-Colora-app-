@@ -16,6 +16,19 @@ class PicturaNativo {
 
   static bool get disponibile => Platform.isIOS || Platform.isMacOS;
 
+  /// Nome della località attuale (chiede il permesso la prima volta); null se non disponibile.
+  static Future<String?> localita() async {
+    if (!disponibile) return null;
+    try {
+      final r = await _c.invokeMethod<String>('localita');
+      return (r == null || r.trim().isEmpty) ? null : r.trim();
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Fa scegliere una cartella (anche di iCloud Drive o di un altro servizio) e ne crea il segnalibro.
   static Future<CartellaScelta?> scegliCartella() async {
     if (!disponibile) return null;

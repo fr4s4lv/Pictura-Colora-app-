@@ -32,6 +32,7 @@ import 'converter_screen.dart';
 import 'kaleido_screen.dart';
 import 'machine_bar.dart';
 import 'theme.dart';
+import '../engine/localita.dart';
 import 'tool_glyphs.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -44,6 +45,33 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   AppServices get app => widget.app;
+
+  @override
+  void initState() {
+    super.initState();
+    _aggiornaLocalita();
+  }
+
+  /// Cerca la località una volta al giorno (se è permesso usare la posizione).
+  Future<void> _aggiornaLocalita({bool forza = false}) async {
+    final st = app.settings;
+    if (!st.localitaAuto) return;
+    final oggi = chiaveGiorno(DateTime.now());
+    if (!forza && st.localitaGiorno == oggi && st.localitaTrovata != null) return;
+    final nome = await trovaLocalita();
+    if (!mounted || nome == null) return;
+    setState(() {
+      st.localitaTrovata = nome;
+      st.localitaGiorno = oggi;
+    });
+    st.save();
+  }
+
+  String get _luogo {
+    final st = app.settings;
+    final auto = st.localitaAuto ? st.localitaTrovata : null;
+    return (auto ?? st.citta).trim();
+  }
 
   /// Ordine delle opere: per data (recenti prima) o per nome.
   bool _perNome = false;
@@ -557,8 +585,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Text('Pictura',
                                       style: Studio.titolo(38, color: Colors.white, style: FontStyle.italic)),
                                 ),
-                                Text('${_saluto(DateTime.now().hour)}. Disegna, colora, dipingi e impara.',
-                                    style: TextStyle(color: Studio.textDim, fontSize: 14)),
+                                Text(_saluto(DateTime.now().hour),
+                                    style: TextStyle(
+                                        color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
+                                ListenableBuilder(
+                                  listenable: app.settings,
+                                  builder: (context, _) {
+                                    final data = dataEstesa(DateTime.now());
+                                    final luogo = _luogo;
+                                    return Text(
+                                      luogo.isEmpty
+                                          ? '${data[0].toUpperCase()}${data.substring(1)}'
+                                          : '$luogo · $data',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: Studio.textDim, fontSize: 13.5),
+                                    );
+                                  },
+                                ),
                               ],
                             ),
                           ),
@@ -574,7 +618,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           StudioIconButton(
                             icon: Icons.tune_rounded,
                             tooltip: 'Impostazioni',
-                            onPressed: () => showSettingsDialog(context, app.settings),
+                            onPressed: () async {
+                              final prima = app.settings.localitaAuto;
+                              await showSettingsDialog(context, app.settings);
+                              if (!prima && app.settings.localitaAuto) _aggiornaLocalita(forza: true);
+                              if (mounted) setState(() {});
+                            },
                           ),
                         ],
                       ),

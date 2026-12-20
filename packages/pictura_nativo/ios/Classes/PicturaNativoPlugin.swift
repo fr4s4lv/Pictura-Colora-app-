@@ -6,6 +6,7 @@ import ImageIO
 
 public class PicturaNativoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   private var accessi: [URL] = []
+  private let localita = Localita()
   private var risultatoScelta: FlutterResult?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -18,6 +19,8 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDeleg
     let args = call.arguments as? [String: Any] ?? [:]
     let path = args["path"] as? String ?? ""
     switch call.method {
+    case "localita":
+      localita.trova { nome in result(nome) }
     case "scegliCartella":
       scegliCartella(result)
     case "apriSegnalibro":

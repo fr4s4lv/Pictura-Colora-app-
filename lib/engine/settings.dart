@@ -89,6 +89,16 @@ class AppSettings extends ChangeNotifier {
   String? cartellaSegnalibro;
   String? cartellaNome;
 
+  /// Saluto della home: località dalla posizione del dispositivo, città scritta
+  /// a mano (usata se la posizione non è disponibile) e ultima località trovata.
+  bool localitaAuto = true;
+  String citta = '';
+  String? localitaTrovata;
+  String? localitaGiorno;
+
+  /// Suggerimenti già mostrati (per esempio il gesto di ogni macchina).
+  Set<String> suggerimentiVisti = {};
+
   /// Lezioni del corso segnate come completate (per id).
   Set<String> completedLessons = {};
 
@@ -130,6 +140,12 @@ class AppSettings extends ChangeNotifier {
         s.cartellaPercorso = j['cartellaPercorso'] as String?;
         s.cartellaSegnalibro = j['cartellaSegnalibro'] as String?;
         s.cartellaNome = j['cartellaNome'] as String?;
+        s.localitaAuto = (j['localitaAuto'] as bool?) ?? true;
+        s.citta = (j['citta'] as String?) ?? '';
+        s.localitaTrovata = j['localitaTrovata'] as String?;
+        s.localitaGiorno = j['localitaGiorno'] as String?;
+        final sv = j['suggerimentiVisti'];
+        if (sv is List) s.suggerimentiVisti = {for (final x in sv) x.toString()};
         final sw = j['spiroWheels'], sr = j['spiroRings'];
         if (sw is List) s.spiroWheels = [for (final e in sw) if (e is Map) Map<String, dynamic>.from(e)];
         if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
@@ -197,6 +213,11 @@ class AppSettings extends ChangeNotifier {
         if (cartellaPercorso != null) 'cartellaPercorso': cartellaPercorso,
         if (cartellaSegnalibro != null) 'cartellaSegnalibro': cartellaSegnalibro,
         if (cartellaNome != null) 'cartellaNome': cartellaNome,
+        'localitaAuto': localitaAuto,
+        'citta': citta,
+        if (localitaTrovata != null) 'localitaTrovata': localitaTrovata,
+        if (localitaGiorno != null) 'localitaGiorno': localitaGiorno,
+        'suggerimentiVisti': suggerimentiVisti.toList(),
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
         'machinePresets': machinePresets,

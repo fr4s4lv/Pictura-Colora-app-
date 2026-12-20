@@ -23,6 +23,8 @@ dependencies:
   sensors_plus: ^6.1.1
   share_plus: ^10.1.4
   window_manager: ^0.4.3
+  geolocator_windows: ^0.2.3
+  geolocator_platform_interface: ^4.2.3
 
 dev_dependencies:
   flutter_test:

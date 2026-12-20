@@ -30,10 +30,13 @@ jobs:
             setbool "$f" com.apple.security.files.bookmarks.app-scope true
             setbool "$f" com.apple.security.network.client true
             setbool "$f" com.apple.security.personal-information.photos-library true
+            setbool "$f" com.apple.security.personal-information.location true
           done
           MPL=macos/Runner/Info.plist
           setstr "$MPL" NSPhotoLibraryUsageDescription "Pictura salva i disegni nella libreria Foto."
           setstr "$MPL" NSPhotoLibraryAddUsageDescription "Pictura salva i disegni nella libreria Foto."
+          setstr "$MPL" NSLocationUsageDescription "Pictura mostra nel saluto il nome della località in cui ti trovi."
+          setstr "$MPL" NSLocationWhenInUseUsageDescription "Pictura mostra nel saluto il nome della località in cui ti trovi."
           # Il salvataggio in Foto richiede macOS 11 o successivo.
           FT="$(dirname "$(dirname "$(command -v flutter)")")/packages/flutter_tools/templates/cocoapods/Podfile-macos"
           [ -f macos/Podfile ] || cp "$FT" macos/Podfile
@@ -43,6 +46,7 @@ jobs:
           setstr  "$PL" CFBundleDisplayName "Pictura"
           setstr  "$PL" NSPhotoLibraryUsageDescription "Pictura apre le immagini da colorare dalla libreria Foto."
           setstr  "$PL" NSPhotoLibraryAddUsageDescription "Pictura salva i disegni nella libreria Foto."
+          setstr  "$PL" NSLocationWhenInUseUsageDescription "Pictura mostra nel saluto il nome della località in cui ti trovi."
           setbool "$PL" UIFileSharingEnabled true
           setbool "$PL" LSSupportsOpeningDocumentsInPlace true
           sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Pictura/' macos/Runner/Configs/AppInfo.xcconfig

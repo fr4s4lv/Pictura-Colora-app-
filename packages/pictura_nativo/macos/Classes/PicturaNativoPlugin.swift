@@ -5,6 +5,7 @@ import ImageIO
 
 public class PicturaNativoPlugin: NSObject, FlutterPlugin {
   private var accessi: [URL] = []
+  private let localita = Localita()
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "pictura_nativo", binaryMessenger: registrar.messenger)
@@ -16,6 +17,8 @@ public class PicturaNativoPlugin: NSObject, FlutterPlugin {
     let args = call.arguments as? [String: Any] ?? [:]
     let path = args["path"] as? String ?? ""
     switch call.method {
+    case "localita":
+      localita.trova { nome in result(nome) }
     case "scegliCartella":
       scegliCartella(result)
     case "apriSegnalibro":
