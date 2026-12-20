@@ -771,8 +771,13 @@ class MachineHint extends StatefulWidget {
 }
 
 class _MachineHintState extends State<MachineHint> with SingleTickerProviderStateMixin {
+  // il gesto si ripete qualche volta, poi la mano si ferma
+  int _giri = 0;
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
-    ..repeat();
+    ..addStatusListener((st) {
+      if (st == AnimationStatus.completed && ++_giri < 4 && mounted) _a.forward(from: 0);
+    })
+    ..forward();
   int _tocchi = -1;
   MachineKind? _kind;
 
