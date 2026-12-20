@@ -139,10 +139,10 @@ extension MachineKindInfo on MachineKind {
 
   /// Cosa fa il trascinamento con la macchina bloccata.
   String get gesture => switch (this) {
-        MachineKind.armonografo => 'trascinando in cerchio scorre il tempo dei pendoli',
-        MachineKind.dischi => 'trascinando in cerchio si gira la manovella',
-        MachineKind.rosetta => 'trascinando in cerchio si gira il mandrino',
-        MachineKind.ellissografo => 'trascinando in cerchio si gira l\'asta',
+        MachineKind.armonografo => 'tirando un peso si lancia il pendolo; toccando il pennino verde si parte',
+        MachineKind.dischi => 'afferrando il pomello si gira la manovella',
+        MachineKind.rosetta => 'afferrando il pomello si gira il mandrino',
+        MachineKind.ellissografo => 'afferrando il pomello si gira l\'asta',
         MachineKind.pantografo => 'si ricalca con il cursore blu, la penna rossa copia in scala',
         MachineKind.oscilloscopio => 'trascinando in cerchio scorre il tempo del segnale',
         MachineKind.rose => 'trascinando in cerchio avanza l\'angolo',
@@ -347,6 +347,24 @@ abstract class DrawingMachine {
 
   /// Disegna manovella e maniglie sopra la macchina.
   void paintControls(Canvas c, double px, String? active, bool locked) {
+    if (!locked) {
+      // macchina libera: al centro il simbolo per spostarla
+      final p = center;
+      c.drawCircle(p, 22 * px, Paint()..color = const Color(0xCCF08A24));
+      final fr = Paint()
+        ..strokeWidth = 2.2 * px
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFFFFFF);
+      for (var i = 0; i < 4; i++) {
+        final d = Offset(math.cos(i * math.pi / 2), math.sin(i * math.pi / 2));
+        final n = Offset(-d.dy, d.dx);
+        final tip = p + d * 14 * px;
+        c.drawLine(p + d * 4 * px, tip, fr);
+        c.drawLine(tip, tip - d * 4 * px + n * 4 * px, fr);
+        c.drawLine(tip, tip - d * 4 * px - n * 4 * px, fr);
+      }
+      return;
+    }
     if (showCrank) _paintCrank(c, px);
     for (final h in handles) {
       final on = h.id == active;

@@ -1778,7 +1778,11 @@ class EditorController extends ChangeNotifier {
     }
   }
 
+  /// Quante volte si è toccata la macchina (per nascondere il suggerimento).
+  int machineTouches = 0;
+
   void _machineBegin(Offset d, double p) {
+    machineTouches++;
     _mWasRunning = _mTimer != null;
     stopMachineAnim();
     final m = machine;

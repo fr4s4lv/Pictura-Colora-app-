@@ -810,6 +810,8 @@ class _EditorScreenState extends State<EditorScreen> {
     return Stack(
       children: [
         Positioned.fill(child: CanvasView(ctrl: ctrl)),
+        if (ctrl.tool == EditorTool.machine)
+          Positioned(top: 76, left: 12, right: 12, child: Center(child: MachineHint(ctrl: ctrl))),
         Positioned(
           left: 12,
           top: 72,
@@ -957,6 +959,8 @@ class _EditorScreenState extends State<EditorScreen> {
     return Stack(
       children: [
         Positioned.fill(child: CanvasView(ctrl: ctrl)),
+        if (ctrl.tool == EditorTool.machine)
+          Positioned(top: 76, left: 12, right: 12, child: Center(child: MachineHint(ctrl: ctrl))),
         Positioned(
           left: 8,
           right: 8,

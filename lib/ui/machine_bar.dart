@@ -491,8 +491,8 @@ class MachineBar extends StatelessWidget {
             ],
             Tooltip(
               message: ctrl.machineLocked
-                  ? 'Bloccata: ${m.kind.gesture}'
-                  : 'Sbloccata: trascina per spostare la macchina sul foglio',
+                  ? 'Ferma sul foglio: ${m.kind.gesture}. Toccare per poterla spostare'
+                  : 'Si sposta: trascinare per spostare la macchina sul foglio. Toccare per fermarla',
               child: GestureDetector(
                 onTap: ctrl.toggleMachineLock,
                 child: AnimatedContainer(
@@ -507,7 +507,7 @@ class MachineBar extends StatelessWidget {
                     Icon(ctrl.machineLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
                         size: 17, color: ctrl.machineLocked ? Studio.text : Studio.accent),
                     const SizedBox(width: 6),
-                    Text(ctrl.machineLocked ? 'Bloccata' : 'Sbloccata',
+                    Text(ctrl.machineLocked ? 'Ferma' : 'Si sposta',
                         style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -758,4 +758,160 @@ class _ParamRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+/// Suggerimento della prima volta: una mano animata mostra il gesto della macchina.
+class MachineHint extends StatefulWidget {
+  final EditorController ctrl;
+  const MachineHint({super.key, required this.ctrl});
+
+  @override
+  State<MachineHint> createState() => _MachineHintState();
+}
+
+class _MachineHintState extends State<MachineHint> with SingleTickerProviderStateMixin {
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
+    ..repeat();
+  int _tocchi = -1;
+  MachineKind? _kind;
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  void _visto() {
+    final st = widget.ctrl.app.settings;
+    st.suggerimentiVisti.add('macchina_${widget.ctrl.machineKind.name}');
+    st.save();
+    if (mounted) setState(() {});
+  }
+
+  static String _testo(MachineKind k) => switch (k) {
+        MachineKind.armonografo =>
+          'Tirare il peso di un pendolo e lasciarlo andare. Poi toccare il pennino verde: i pendoli oscillano e disegnano da soli.',
+        MachineKind.dischi || MachineKind.rosetta || MachineKind.ellissografo =>
+          'Afferrare il pomello della manovella e girarlo: tutto si muove con la mano. Con uno slancio continua a girare per un po\'. I cerchi arancioni si spostano per regolare la macchina.',
+        MachineKind.pantografo =>
+          'Ricalcare con il cursore blu: la penna rossa copia in scala. Spostando i cerchi arancioni si cambiano la scala e la lunghezza dei bracci.',
+        _ => 'Trascinare in cerchio sul foglio: ${k.gesture}.',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.ctrl,
+      builder: (context, _) {
+        final c = widget.ctrl;
+        final k = c.machineKind;
+        if (_kind != k) {
+          _kind = k;
+          _tocchi = c.machineTouches;
+        }
+        final visto = c.app.settings.suggerimentiVisti.contains('macchina_${k.name}');
+        if (visto || k.family == MachineFamily.tecniche) return const SizedBox.shrink();
+        if (c.machineTouches > _tocchi + 2) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _visto());
+        }
+        final tira = k == MachineKind.armonografo;
+        return Container(
+          constraints: const BoxConstraints(maxWidth: 460),
+          padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+          decoration: BoxDecoration(
+            color: Studio.panelSolid,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Studio.ink(0x22)),
+            boxShadow: [BoxShadow(color: Studio.palette.shadow, blurRadius: 18, offset: const Offset(0, 6))],
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: AnimatedBuilder(
+                animation: _a,
+                builder: (context, _) => CustomPaint(painter: _ManoPainter(_a.value, tira, Studio.accent)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(_testo(k), style: TextStyle(color: Studio.text, fontSize: 13.5, height: 1.35))),
+            IconButton(
+              tooltip: 'Ho capito',
+              icon: Icon(Icons.close_rounded, size: 18, color: Studio.textDim),
+              onPressed: _visto,
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// Mano stilizzata: gira una manovella, oppure tira un peso e lo lascia.
+class _ManoPainter extends CustomPainter {
+  final double v;
+  final bool tira;
+  final Color accent;
+  _ManoPainter(this.v, this.tira, this.accent);
+
+  @override
+  void paint(Canvas c, Size size) {
+    final ct = Offset(size.width / 2, size.height / 2);
+    final linea = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..color = accent.withValues(alpha: 0.45);
+    Offset dito;
+    if (!tira) {
+      final r = size.width * 0.3;
+      c.drawCircle(ct, r, linea);
+      c.drawCircle(ct, 3, Paint()..color = const Color(0xFF5A4410));
+      final a = v * 2 * math.pi - math.pi / 2;
+      dito = ct + Offset(math.cos(a), math.sin(a)) * r;
+      c.drawLine(ct, dito, Paint()
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF8A6A2A));
+      c.drawCircle(dito, 6, Paint()..color = const Color(0xFFD9A54C));
+      // freccia del verso
+      final fa = a + 0.9;
+      final fp = ct + Offset(math.cos(fa), math.sin(fa)) * r;
+      c.drawCircle(fp, 2.4, Paint()..color = accent);
+    } else {
+      // il peso si tira a sinistra, poi oscilla smorzandosi
+      final riposo = ct + const Offset(4, 4);
+      double x;
+      if (v < 0.35) {
+        x = -18 * (v / 0.35);
+      } else {
+        final tt = (v - 0.35) / 0.65;
+        x = -18 * math.exp(-2.2 * tt) * math.cos(tt * 4 * math.pi);
+      }
+      final peso = riposo + Offset(x, 0);
+      c.drawLine(Offset(riposo.dx, 6), peso, linea);
+      c.drawCircle(peso, 7, Paint()..color = const Color(0xFFB8913A));
+      dito = v < 0.38 ? peso : peso + const Offset(-10, 16);
+      if (v >= 0.38) {
+        c.drawCircle(Offset(size.width - 10, size.height - 10), 7,
+            Paint()..color = const Color(0x552E7D32));
+      }
+    }
+    // la mano (un dito) sopra il pomello
+    final mano = Path()
+      ..addRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: dito + const Offset(5, 10), width: 11, height: 18),
+          const Radius.circular(5.5)));
+    c.drawPath(mano.shift(const Offset(1, 2)), Paint()..color = const Color(0x33000000));
+    c.drawPath(mano, Paint()..color = const Color(0xFFFFFFFF));
+    c.drawPath(
+        mano,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = const Color(0xFF555555));
+  }
+
+  @override
+  bool shouldRepaint(covariant _ManoPainter old) => old.v != v || old.tira != tira;
 }
