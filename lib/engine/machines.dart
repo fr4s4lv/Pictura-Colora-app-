@@ -274,6 +274,21 @@ DrawingMachine createMachine(MachineKind k) => switch (k) {
       MachineKind.lavagna => LavagnaManopole(),
     };
 
+/// Parte della macchina che si afferra e si sposta col dito o con la penna.
+class MachineHandle {
+  final String id;
+
+  /// Posizione nel riferimento della macchina (mm).
+  final Offset mm;
+
+  /// Valore mostrato accanto mentre la si sposta.
+  final String label;
+
+  /// Si tocca e basta (il pennino che parte o si ferma).
+  final bool tap;
+  const MachineHandle(this.id, this.mm, this.label, {this.tap = false});
+}
+
 abstract class DrawingMachine {
   MachineKind get kind;
 
@@ -300,6 +315,140 @@ abstract class DrawingMachine {
 
   /// Pulsanti accanto al titolo di un gruppo di regolazioni.
   List<MachineAction> groupActions(String group) => const [];
+
+  // ------------------------------------------------------------ manovella e maniglie
+
+  /// Il dito che gira attorno alla manovella fa avanzare il movimento.
+  bool get turnsByCrank => true;
+
+  /// Si disegna una manovella vera da afferrare.
+  bool get showCrank => false;
+
+  /// Perno della manovella nel riferimento della macchina (mm).
+  Offset get crankCenter => Offset.zero;
+
+  /// Lunghezza del braccio della manovella (mm).
+  double get crankRadius => 30;
+
+  /// Angolo del pomello per la posizione [t]: il pomello segue esattamente il dito.
+  double crankAngle(double t) => 2 * math.pi * t / crankPerTurn;
+
+  /// +1 se il pomello gira nello stesso verso in cui avanza [t], -1 al contrario.
+  double get crankSign => 1;
+
+  /// Parti da spostare con il dito.
+  List<MachineHandle> get handles => const [];
+
+  /// Sposta la maniglia [id] verso [mm] (riferimento della macchina).
+  void dragHandle(String id, Offset mm) {}
+
+  /// Inizio dello spostamento di una maniglia (per ricordare da dove si parte).
+  void handleBegin(String id) {}
+
+  /// Disegna manovella e maniglie sopra la macchina.
+  void paintControls(Canvas c, double px, String? active, bool locked) {
+    if (showCrank) _paintCrank(c, px);
+    for (final h in handles) {
+      final on = h.id == active;
+      final p = map(h.mm);
+      final r = (on ? 9.0 : 7.0) * px;
+      if (h.tap) {
+        // pennino: un bottone con il simbolo di avvio
+        c.drawCircle(p, 11 * px, Paint()..color = const Color(0x332E7D32));
+        c.drawCircle(
+            p,
+            11 * px,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6 * px
+              ..color = const Color(0xFF2E7D32));
+        final tri = Path()
+          ..moveTo(p.dx + 5 * px, p.dy)
+          ..lineTo(p.dx - 3 * px, p.dy - 5 * px)
+          ..lineTo(p.dx - 3 * px, p.dy + 5 * px)
+          ..close();
+        if (h.label == 'stop') {
+          c.drawRect(Rect.fromCenter(center: p, width: 8 * px, height: 8 * px), Paint()..color = const Color(0xFF2E7D32));
+        } else {
+          c.drawPath(tri.shift(Offset(14 * px, -14 * px)), Paint()..color = const Color(0xFF2E7D32));
+        }
+        continue;
+      }
+      c.drawCircle(p, r + 3 * px, Paint()..color = const Color(0x40F08A24));
+      c.drawCircle(p, r, Paint()..color = const Color(0xFFFFF4E6));
+      c.drawCircle(
+          p,
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (on ? 2.4 : 1.8) * px
+            ..color = const Color(0xFFF08A24));
+      c.drawCircle(p, 2.2 * px, Paint()..color = const Color(0xFFB85C00));
+      if (on && h.label.isNotEmpty) _bubble(c, h.label, p + Offset(0, -24 * px), px);
+    }
+  }
+
+  void _bubble(Canvas c, String text, Offset at, double px) {
+    final tp = TextPainter(
+      text: TextSpan(
+          text: text, style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: 13 * px, fontWeight: FontWeight.w700)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final box = Rect.fromCenter(center: at, width: tp.width + 16 * px, height: tp.height + 8 * px);
+    c.drawRRect(RRect.fromRectAndRadius(box.shift(Offset(0, 1.5 * px)), Radius.circular(8 * px)),
+        Paint()..color = const Color(0x55000000));
+    c.drawRRect(RRect.fromRectAndRadius(box, Radius.circular(8 * px)), Paint()..color = const Color(0xE6222222));
+    tp.paint(c, box.center - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  void _paintCrank(Canvas c, double px) {
+    final cc = crankCenter;
+    final a = crankAngle(t);
+    final knob = cc + Offset(math.cos(a), math.sin(a)) * crankRadius;
+    // cerchio percorso dal pomello
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1 * px
+      ..color = const Color(0x55B8913A);
+    const n = 48;
+    for (var i = 0; i < n; i += 2) {
+      final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
+      c.drawLine(map(cc + Offset(math.cos(a0), math.sin(a0)) * crankRadius),
+          map(cc + Offset(math.cos(a1), math.sin(a1)) * crankRadius), track);
+    }
+    // braccio della manovella
+    final pa = map(cc), pk = map(knob);
+    c.drawLine(
+        pa,
+        pk,
+        Paint()
+          ..strokeWidth = math.max(4 * unit, 6 * px)
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF8A6A2A));
+    c.drawLine(
+        pa,
+        pk,
+        Paint()
+          ..strokeWidth = math.max(1.2 * unit, 1.6 * px)
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0x88FFFFFF));
+    c.drawCircle(pa, math.max(3 * unit, 5 * px), Paint()..color = const Color(0xFF5A4410));
+    // pomello: legno tornito, con luce e ombra
+    final kr = math.max(5 * unit, 12 * px);
+    c.drawCircle(pk + Offset(0, 2 * px), kr, Paint()
+      ..color = const Color(0x66000000)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * px));
+    c.drawCircle(
+        pk,
+        kr,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.35, -0.4),
+            colors: const [Color(0xFFF3C97A), Color(0xFFB8762A), Color(0xFF6B3E12)],
+            stops: const [0, 0.6, 1],
+          ).createShader(Rect.fromCircle(center: pk, radius: kr)));
+    c.drawCircle(pk - Offset(kr * 0.3, kr * 0.35), kr * 0.22, Paint()..color = const Color(0x88FFFFFF));
+  }
 
   /// Modi del tocco con la macchina bloccata (il primo è sempre «traccia»).
   List<String> get touchModes => const [];
@@ -342,6 +491,9 @@ abstract class DrawingMachine {
 
   /// Esiste una figura completa da disegnare da sola.
   bool get autoDraw => true;
+
+  /// Il movimento sta andando da solo (animazione o volano).
+  bool inMoto = false;
 
   /// Torna all'inizio (o svuota, per le tecniche).
   void reset() => t = 0;
@@ -660,18 +812,131 @@ class Armonografo extends DrawingMachine {
     }
     final pen = local(t);
     // pendoli della penna: le teste si muovono con la loro oscillazione
-    final hx = Offset(-r - 46 + _osc('x', t) * 0.35, -r * 0.35) - tb;
-    final hy = Offset(r * 0.35, r + 46 + _osc('y', t) * 0.35) - tb;
+    final hx = _testa('x');
+    final hy = _testa('y');
     rod(c, hx, pen, 3, _acciaio, px, holeEvery: 10);
-    if (g('yA') > 0.5) rod(c, hy, pen, 3, _acciaio, px, holeEvery: 10);
-    for (final (h, k, name) in [(hx, 'x', 'X'), if (g('yA') > 0.5) (hy, 'y', 'Y')]) {
-      dot(c, h, 9 * unit, _ottone.withAlpha(90));
-      dot(c, h, 4 * unit, _ottone);
+    rod(c, hy, pen, 3, _acciaio, px, holeEvery: 10);
+    // pendolo della tavola: il suo peso, spostato quanto la tavola
+    final tt = _testa('t');
+    rod(c, _riposo('t'), tt, 2, _ottone, px);
+    for (final (h, k, name) in [(hx, 'x', 'X'), (hy, 'y', 'Y'), (tt, 't', 'Tavola')]) {
+      // asta graduata con il peso che ne regola la lunghezza
+      final (a0, a1) = _asta(k);
+      rod(c, a0, a1, 2.2, _acciaio, px, holeEvery: 7);
+      dot(c, h, 9 * unit, _ottone.withAlpha(g('${k}A') > 0.5 ? 110 : 45));
+      dot(c, h, 4 * unit, g('${k}A') > 0.5 ? _ottone : _ottone.withAlpha(110));
       if (viewScale * unit * 4 >= 6) {
-        label(c, '$name ${_num(g('${k}L'), 0)} cm', h + const Offset(0, 14), 4.2 * unit, const Color(0xFF7A5A12));
+        label(c, name, h + const Offset(0, -13), 4.2 * unit, const Color(0xFF7A5A12));
       }
     }
     penMark(c, pen, px);
+  }
+
+  // --- pendoli da tirare, pesi sulle aste e pennino da abbassare
+  static const _R = 110.0;
+  static const _k = 0.35;
+
+  Offset _riposo(String k) => switch (k) {
+        'x' => const Offset(-_R - 46, -_R * 0.35),
+        'y' => const Offset(_R * 0.35, _R + 46),
+        _ => const Offset(_R + 40, -_R - 20),
+      };
+
+  /// Testa del pendolo: ferma a riposo, spostata quanto oscilla.
+  Offset _testa(String k) {
+    final tb = _table(t);
+    return switch (k) {
+      'x' => _riposo('x') + Offset(_osc('x', t) * _k, 0) - tb,
+      'y' => _riposo('y') + Offset(0, _osc('y', t) * _k) - tb,
+      _ => _riposo('t') - tb * 0.6,
+    };
+  }
+
+  /// Asta graduata accanto a ogni pendolo (dall'alto in basso: da 10 a 150 cm).
+  (Offset, Offset) _asta(String k) {
+    final r = _riposo(k);
+    return switch (k) {
+      'y' => (r + const Offset(22, -28), r + const Offset(22, 28)),
+      _ => (r + const Offset(-22, -28), r + const Offset(-22, 28)),
+    };
+  }
+
+  Offset _peso(String k) {
+    final (a0, a1) = _asta(k);
+    return a0 + (a1 - a0) * ((g('${k}L') - 10) / 140).clamp(0.0, 1.0);
+  }
+
+  static const _rapporti = [
+    (1, 1), (2, 1), (3, 2), (4, 3), (5, 4), (5, 3), (3, 1), //
+    (1, 2), (2, 3), (3, 4), (4, 5), (3, 5), (1, 3),
+  ];
+
+  String _rapporto(String k) {
+    if (k == 'x') return '';
+    final r = math.sqrt(g('xL') / math.max(1, g('${k}L')));
+    for (final (p, q) in _rapporti) {
+      if ((r - p / q).abs() < 0.004) return ' · $p:$q';
+    }
+    return '';
+  }
+
+  @override
+  bool get turnsByCrank => false;
+
+  @override
+  List<MachineHandle> get handles => [
+        MachineHandle('x', _testa('x'), 'Pendolo X: lancio ${g('xA').round()} mm'),
+        MachineHandle('y', _testa('y'), 'Pendolo Y: lancio ${g('yA').round()} mm'),
+        MachineHandle('t', _testa('t'), 'Tavola: lancio ${g('tA').round()} mm'),
+        for (final (k, n) in [('x', 'X'), ('y', 'Y'), ('t', 'Tavola')])
+          MachineHandle('${k}L', _peso(k), '$n ${_num(g('${k}L'), 1)} cm${_rapporto(k)}'),
+        MachineHandle('penna', local(t), inMoto ? 'stop' : 'via', tap: true),
+      ];
+
+  @override
+  void dragHandle(String id, Offset mm) {
+    switch (id) {
+      case 'x':
+        final dx = (mm.dx - _riposo('x').dx) / _k;
+        v['xA'] = dx.abs().clamp(0, 120).roundToDouble();
+        v['xF'] = dx >= 0 ? 90 : 270;
+        t = 0;
+      case 'y':
+        final dy = (mm.dy - _riposo('y').dy) / _k;
+        v['yA'] = dy.abs().clamp(0, 120).roundToDouble();
+        v['yF'] = dy >= 0 ? 90 : 270;
+        t = 0;
+      case 't':
+        // la tavola si sposta al contrario del peso disegnato
+        final d = -(mm - _riposo('t')) / 0.6;
+        final ve = g('tV') * math.max(0.1, g('tE'));
+        final ax = d.dx, ay = d.dy / ve;
+        v['tA'] = math.sqrt(ax * ax + ay * ay).clamp(0, 120).roundToDouble();
+        v['tF'] = ((math.atan2(ax, ay) * 180 / math.pi) % 360).roundToDouble();
+        t = 0;
+      case 'xL':
+      case 'yL':
+      case 'tL':
+        final k = id[0];
+        final (a0, a1) = _asta(k);
+        final ab = a1 - a0;
+        final u = (((mm - a0).dx * ab.dx + (mm - a0).dy * ab.dy) / (ab.dx * ab.dx + ab.dy * ab.dy)).clamp(0.0, 1.0);
+        var l = 10 + 140 * u;
+        l = l.roundToDouble();
+        if (k != 'x') {
+          // si aggancia ai rapporti armonici con il pendolo X
+          for (final (p, q) in _rapporti) {
+            final cand = g('xL') * (q / p) * (q / p);
+            if (cand >= 10 && cand <= 150 && (cand - l).abs() < 2.5) {
+              l = (cand * 10).round() / 10;
+              break;
+            }
+          }
+        }
+        v[id] = l.clamp(10, 150).toDouble();
+    }
+    presetName = '';
+    changed();
   }
 }
 
@@ -775,6 +1040,62 @@ class DisegnatoreDischi extends DrawingMachine {
 
   @override
   double get crankPerTurn => 1;
+
+  // --- manovella e maniglie: tutto il meccanismo gira attorno al piatto
+  @override
+  bool get showCrank => true;
+  @override
+  double get crankSign => -1;
+  @override
+  double get crankRadius => rT + 16;
+  @override
+  double crankAngle(double t) => math.pi / 2 - 2 * math.pi * t;
+
+  Offset _w(Offset p) => rot(p, -2 * math.pi * t);
+  Offset _back(Offset p) => rot(p, 2 * math.pi * t);
+  Offset _dirBraccio(({Offset joint, Offset pen, bool ok}) lk, Offset pa) {
+    final arm = lk.joint - pa;
+    return arm.distance > 1e-6 ? arm / arm.distance : const Offset(1, 0);
+  }
+
+  @override
+  List<MachineHandle> get handles {
+    final th = 2 * math.pi * t;
+    final lk = _linkage(th);
+    final pa = pinA(th);
+    final dir = _dirBraccio(lk, pa);
+    return [
+      MachineHandle('aH', _w(pinA(th)), 'Disco sinistro: foro ${g('aH').round()}'),
+      MachineHandle('bH', _w(pinB(th)), 'Disco destro: foro ${g('bH').round()}'),
+      MachineHandle('snodo', _w(lk.joint), 'Bracci ${g('LA').round()} e ${g('LB').round()} mm'),
+      MachineHandle('E', _w(lk.joint + dir * (g('E') + 9)), 'Prolunga ${g('E').round()} mm'),
+    ];
+  }
+
+  @override
+  void dragHandle(String id, Offset mm) {
+    final th = 2 * math.pi * t;
+    final q = _back(mm);
+    switch (id) {
+      case 'aH':
+      case 'bH':
+        final teeth = id == 'aH' ? g('aT') : g('bT');
+        final cc = id == 'aH' ? cA : cB;
+        final r = (q - cc).distance;
+        final i = ((r - 3) / 2).round() + 1;
+        v[id] = i.clamp(1, holesOf(teeth)).toDouble();
+      case 'snodo':
+        v['LA'] = (((q - pinA(th)).distance / 5).round() * 5).clamp(60, 200).toDouble();
+        v['LB'] = (((q - pinB(th)).distance / 5).round() * 5).clamp(60, 200).toDouble();
+      case 'E':
+        final lk = _linkage(th);
+        final dir = _dirBraccio(lk, pinA(th));
+        final e = (q - lk.joint).dx * dir.dx + (q - lk.joint).dy * dir.dy - 9;
+        v['E'] = ((e / 5).round() * 5).clamp(0, 60).toDouble();
+    }
+    presetName = '';
+    changed();
+  }
 
   String? _problem;
   String _checked = '';
@@ -964,6 +1285,50 @@ class TornioRosetta extends DrawingMachine {
   @override
   String info() => 'Passata ${_split(t).$1 + 1}/$passes · ${(_split(t).$2 * 360).round()}°';
 
+  double get _mandrino => g('R0') + (g('modo') == 1 ? g('e') : 0) + g('a') + 14;
+
+  // --- manovella sul bordo del mandrino, maniglie per raggio, profondità ed eccentricità
+  @override
+  bool get showCrank => true;
+  @override
+  double get crankRadius => _mandrino + 10;
+  @override
+  double crankAngle(double t) => 2 * math.pi * (t - t.floor()) - math.pi / 2;
+
+  @override
+  List<MachineHandle> get handles {
+    final modo = g('modo').round();
+    return [
+      if (modo == 0) MachineHandle('R0', Offset(g('R0'), 0), 'Raggio di partenza ${g('R0').round()} mm'),
+      if (modo == 1) ...[
+        MachineHandle('R0', Offset(g('e') + g('R0'), 0), 'Raggio ${g('R0').round()} mm'),
+        MachineHandle('e', Offset(0, -g('e')), 'Eccentricità ${g('e').round()} mm'),
+      ],
+      if (modo == 2) ...[
+        MachineHandle('R0', Offset(g('R0'), 0), 'Raggio esterno ${g('R0').round()} mm'),
+        MachineHandle('rin', Offset(math.max(g('rin'), 4), 0), 'Raggio interno ${g('rin').round()} mm'),
+      ],
+      MachineHandle('a', Offset(-(14 + 6 + g('a') * 1.5), 0), 'Profondità ${_num(g('a'), 1)} mm'),
+    ];
+  }
+
+  @override
+  void dragHandle(String id, Offset mm) {
+    switch (id) {
+      case 'R0':
+        final base = g('modo') == 1 ? g('e') : 0.0;
+        v['R0'] = (mm.dx - base).round().clamp(10, 150).toDouble();
+      case 'e':
+        v['e'] = (-mm.dy).round().clamp(0, 100).toDouble();
+      case 'rin':
+        v['rin'] = mm.dx.round().clamp(0, math.min(120, g('R0') - 5).toInt()).toDouble();
+      case 'a':
+        v['a'] = (((-mm.dx - 20) / 1.5) * 2).round().clamp(0, 40) / 2;
+    }
+    presetName = '';
+    changed();
+  }
+
   @override
   void paintGuide(Canvas c, double px, double viewScale) {
     final (k, u) = _split(t);
@@ -1102,6 +1467,46 @@ class Ellissografo extends DrawingMachine {
     return 'Ellisse ${k + 1}/$count · ${_num(s.a * 2, 0)}×${_num(s.b * 2, 0)} mm · ${(u * 360).round()}°';
   }
 
+  // --- manovella sull'asta, maniglie sui due semiassi
+  @override
+  bool get showCrank => true;
+  @override
+  Offset get crankCenter => shape(_split(t).$1).off;
+  @override
+  double get crankRadius {
+    final sh = shape(_split(t).$1);
+    return math.max(sh.a, sh.b) + 16;
+  }
+
+  @override
+  double crankAngle(double t) {
+    final (k, u) = _split(t);
+    // l'angolo della manovella è quello che muove i cursori: il pomello segue il dito
+    return shape(k).r + 2 * math.pi * u;
+  }
+
+  @override
+  List<MachineHandle> get handles {
+    final k = _split(t).$1;
+    final sh = shape(k);
+    Offset f(Offset p) => sh.off + rot(p, sh.r);
+    return [
+      MachineHandle('a', f(Offset(-sh.a, 0)), 'Semiasse orizzontale ${_num(sh.a, 0)} mm'),
+      MachineHandle('b', f(Offset(0, sh.b)), 'Semiasse verticale ${_num(sh.b, 0)} mm'),
+    ];
+  }
+
+  @override
+  void dragHandle(String id, Offset mm) {
+    final k = _split(t).$1;
+    final sh = shape(k);
+    final q = rot(mm - sh.off, -sh.r);
+    if (id == 'a') v['a'] = (q.dx.abs().round() - k * g('da')).clamp(5, 160).roundToDouble();
+    if (id == 'b') v['b'] = (q.dy.abs().round() - k * g('db')).clamp(5, 160).roundToDouble();
+    presetName = '';
+    changed();
+  }
+
   @override
   void paintGuide(Canvas c, double px, double viewScale) {
     final (k, u) = _split(t);
@@ -1238,6 +1643,64 @@ class Pantografo extends DrawingMachine {
 
   @override
   String info() => 'Scala ${scaleLabel(scale)}${inverted ? ' capovolta' : ''} · bracci ${g('l').toInt()} mm';
+
+  @override
+  bool get turnsByCrank => false;
+
+  /// Snodi dei bracci (coordinate del disegno), con la copia diritta.
+  ({Offset apex, Offset dd, Offset outer, Offset inner})? _snodi() {
+    if (inverted) return null;
+    final p = center, q = penFor(tracer);
+    final l = g('l') * unit;
+    final outer = scale >= 1 ? q : tracer;
+    final inner = scale >= 1 ? tracer : q;
+    final d = (outer - p).distance;
+    final kk = d > 1e-6 ? (inner - p).distance / d : 0.0;
+    final h = math.sqrt(math.max(l * l - d * d / 4, 0));
+    final u = d > 1e-6 ? (outer - p) / d : const Offset(1, 0);
+    final apex = p + u * (d / 2) + Offset(-u.dy, u.dx) * h;
+    return (apex: apex, dd: p + (apex - p) * kk, outer: outer, inner: inner);
+  }
+
+  @override
+  List<MachineHandle> get handles {
+    ensurePlaced();
+    final sn = _snodi();
+    if (sn == null) return const [];
+    return [
+      MachineHandle('scala', toLocal(sn.dd), 'Scala ${scaleLabel(scale)}'),
+      MachineHandle('l', toLocal(sn.apex), 'Bracci ${g('l').toInt()} mm'),
+    ];
+  }
+
+  @override
+  void dragHandle(String id, Offset mm) {
+    final sn = _snodi();
+    if (sn == null) return;
+    final doc = map(mm);
+    if (id == 'scala') {
+      final bar = sn.apex - center;
+      final len2 = bar.dx * bar.dx + bar.dy * bar.dy;
+      if (len2 < 1e-6) return;
+      final u = (((doc - center).dx * bar.dx + (doc - center).dy * bar.dy) / len2).clamp(0.05, 1.0);
+      final grande = scale >= 1;
+      var best = scale;
+      var err = double.infinity;
+      for (final s in kScale) {
+        if (grande ? s < 1 : s > 1) continue;
+        final pos = grande ? 1 / s : s;
+        if ((pos - u).abs() < err) {
+          err = (pos - u).abs();
+          best = s;
+        }
+      }
+      v['s'] = best;
+    } else if (id == 'l') {
+      v['l'] = (((doc - center).distance / unit / 10).round() * 10).clamp(100, 400).toDouble();
+    }
+    presetName = '';
+    changed();
+  }
 
   @override
   void paintGuide(Canvas c, double px, double viewScale) {

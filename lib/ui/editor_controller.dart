@@ -97,6 +97,18 @@ class EditorController extends ChangeNotifier {
   bool machinePanelOpen = false;
   double? _mLastAngle;
   Timer? _mTimer;
+
+  /// Maniglia afferrata (id) e se il tocco è rimasto fermo (per i tocchi sul pennino).
+  String? machineHandleActive;
+  bool _mHandleTap = false;
+  bool _mWasRunning = false;
+  Offset _mHandleDown = Offset.zero;
+
+  /// Perno della manovella sul foglio, durante il gesto.
+  Offset _mPivot = Offset.zero;
+
+  /// Ultimi passi del dito (tempo in ms, angolo) per il volano.
+  final List<(int, double)> _mGiri = [];
   Offset? _mDragStart;
   Offset? _mCenterStart;
   int _mSegment = 0;
@@ -940,6 +952,7 @@ class EditorController extends ChangeNotifier {
     _spiroDragStart = null;
     _mLastAngle = null;
     _mDragStart = null;
+    machineHandleActive = null;
     _mRepeat = false;
     _mDirect = false;
     if (_mEditing) {
@@ -1766,6 +1779,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void _machineBegin(Offset d, double p) {
+    _mWasRunning = _mTimer != null;
     stopMachineAnim();
     final m = machine;
     m.ink = color;
@@ -1773,6 +1787,27 @@ class EditorController extends ChangeNotifier {
       _mDragStart = d;
       _mCenterStart = m.center;
       _mTracerStart = m is Pantografo ? m.tracer : null;
+      return;
+    }
+    // una maniglia vicina al tocco: la più vicina vince
+    final loc = m.toLocal(d);
+    final tol = 26 / scale / m.unit;
+    MachineHandle? presa;
+    var best = tol;
+    for (final h in m.handles) {
+      final dd = (h.mm - loc).distance;
+      if (dd <= best) {
+        best = dd;
+        presa = h;
+      }
+    }
+    if (presa != null) {
+      machineHandleActive = presa.id;
+      _mHandleTap = presa.tap;
+      _mHandleDown = d;
+      if (!presa.tap) m.handleBegin(presa.id);
+      repaint.ping();
+      notifyListeners();
       return;
     }
     if (m is Pantografo) {
@@ -1810,12 +1845,15 @@ class EditorController extends ChangeNotifier {
       repaint.ping();
       return;
     }
+    if (!m.turnsByCrank) return;
     if (m.problem != null) {
       notifyListeners();
       return;
     }
     if (m.t >= m.total - 1e-9) m.t = m.total;
-    _mLastAngle = math.atan2(d.dy - m.center.dy, d.dx - m.center.dx);
+    _mPivot = m.map(m.crankCenter);
+    _mGiri.clear();
+    _mLastAngle = (d - _mPivot).distance < 14 / scale ? null : math.atan2(d.dy - _mPivot.dy, d.dx - _mPivot.dx);
     _mSegment = m.segment(m.t);
     current = _newSpiroStroke();
     _addMachinePoint();
@@ -1855,6 +1893,16 @@ class EditorController extends ChangeNotifier {
       repaint.ping();
       return;
     }
+    final hid = machineHandleActive;
+    if (hid != null) {
+      if ((d - _mHandleDown).distance * scale > 8) _mHandleTap = false;
+      if (!m.handles.any((h) => h.id == hid && h.tap)) {
+        m.dragHandle(hid, m.toLocal(d));
+        _notifySoon();
+      }
+      repaint.ping();
+      return;
+    }
     if (m is Pantografo) {
       final cur = current;
       if (cur == null) return;
@@ -1865,9 +1913,16 @@ class EditorController extends ChangeNotifier {
       repaint.ping();
       return;
     }
+    if (current == null) return;
+    // vicino al perno l'angolo non ha senso: si aspetta che il dito si allontani
+    if ((d - _mPivot).distance < 14 / scale) {
+      _mLastAngle = null;
+      return;
+    }
+    final a = math.atan2(d.dy - _mPivot.dy, d.dx - _mPivot.dx);
     final last = _mLastAngle;
+    _mLastAngle = a;
     if (last == null) return;
-    final a = math.atan2(d.dy - m.center.dy, d.dx - m.center.dx);
     var da = a - last;
     while (da > math.pi) {
       da -= 2 * math.pi;
@@ -1875,9 +1930,60 @@ class EditorController extends ChangeNotifier {
     while (da < -math.pi) {
       da += 2 * math.pi;
     }
-    _mLastAngle = a;
-    _machineAdvance(da / (2 * math.pi) * m.crankPerTurn);
+    final ora = DateTime.now().millisecondsSinceEpoch;
+    _mGiri.add((ora, da));
+    _mGiri.removeWhere((e) => ora - e.$1 > 120);
+    _machineAdvance(da / (2 * math.pi) * m.crankPerTurn * m.crankSign);
   }
+
+  /// Velocità del dito sulla manovella negli ultimi istanti (radianti al secondo).
+  double _velocitaManovella() {
+    if (_mGiri.length < 2) return 0;
+    final ora = DateTime.now().millisecondsSinceEpoch;
+    if (ora - _mGiri.last.$1 > 60) return 0;
+    final span = math.max(16, ora - _mGiri.first.$1);
+    final tot = _mGiri.fold<double>(0, (a, e) => a + e.$2);
+    return tot / span * 1000;
+  }
+
+  /// Lasciata la manovella con slancio, il volano la fa girare ancora un po'.
+  bool _volano() {
+    final m = machine;
+    if (!m.showCrank) return false;
+    var w = _velocitaManovella();
+    _mGiri.clear();
+    if (w.abs() < 2.5 || current == null) return false;
+    w = w.clamp(-25.0, 25.0).toDouble();
+    var prima = DateTime.now().microsecondsSinceEpoch;
+    m.inMoto = true;
+    _mTimer = Timer.periodic(const Duration(milliseconds: 16), (tm) {
+      final ora = DateTime.now().microsecondsSinceEpoch;
+      final dt = ((ora - prima) / 1e6).clamp(0.0, 0.05).toDouble();
+      prima = ora;
+      _machineAdvance(w * dt / (2 * math.pi) * machine.crankPerTurn * machine.crankSign);
+      w *= math.exp(-2.2 * dt);
+      final fine = machine.t >= machine.total - 1e-9 || machine.t <= 1e-9;
+      if (w.abs() < 0.35 || fine) {
+        tm.cancel();
+        _mTimer = null;
+        _finishMachine();
+      }
+    });
+    return true;
+  }
+
+  /// Il pennino dell'armonografo: si abbassa e si parte, oppure si alza.
+  void machinePenToggle() {
+    if (_mTimer != null) {
+      stopMachineAnim();
+      return;
+    }
+    final m = machine;
+    if (m.t >= m.total - 1e-6) m.t = 0;
+    machineDrawAll();
+  }
+
+  bool get machineRunning => _mTimer != null;
 
   /// Fa avanzare (o tornare indietro) il movimento, disegnando con la penna.
   /// Quando la macchina passa a un'altra passata la penna si alza.
@@ -1954,7 +2060,19 @@ class EditorController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final hid = machineHandleActive;
+    if (hid != null) {
+      machineHandleActive = null;
+      if (_mHandleTap && !_mWasRunning) machinePenToggle();
+      repaint.ping();
+      notifyListeners();
+      return;
+    }
     _mLastAngle = null;
+    if (_volano()) {
+      notifyListeners();
+      return;
+    }
     _commitMachineStroke();
     _flushMachineBatch();
     repaint.ping();
@@ -1987,6 +2105,7 @@ class EditorController extends ChangeNotifier {
       _finishMachine();
       return;
     }
+    m.inMoto = true;
     final ticks = (m.total / m.crankPerTurn * 24).clamp(120, 600).toDouble();
     final perTick = m.total / ticks;
     var done = 0.0;
@@ -2052,6 +2171,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void _finishMachine() {
+    machine.inMoto = false;
     _commitMachineStroke();
     _flushMachineBatch();
     repaint.ping();

@@ -398,6 +398,7 @@ class CanvasPainter extends CustomPainter {
       canvas.save();
       c.applyView(canvas);
       c.machine.paintGuide(canvas, 1 / c.scale, c.scale);
+      c.machine.paintControls(canvas, 1 / c.scale, c.machineHandleActive, c.machineLocked);
       canvas.restore();
     }
     _paintCursor(canvas);
