@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -31,8 +32,9 @@ Future<void> main() async {
   }
   final app = await AppServices.init();
   Studio.apply(app.settings.themeMode, WidgetsBinding.instance.platformDispatcher.platformBrightness);
-  await loadPlates();
   runApp(PicturaApp(app: app));
+  // le tavole dei corsi servono solo nelle lezioni: si caricano dopo, senza far aspettare
+  unawaited(loadPlates());
 }
 
 class PicturaApp extends StatefulWidget {

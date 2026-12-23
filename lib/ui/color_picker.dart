@@ -215,15 +215,17 @@ class ColorDot extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         width: size,
         height: size,
-        margin: const EdgeInsets.all(2.5),
+        margin: const EdgeInsets.all(2.6),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(size * 0.3),
+          borderRadius: BorderRadius.circular(size * 0.28),
           border: Border.all(
-            color: selected ? Colors.white : Studio.ink(0x26),
-            width: selected ? 2.5 : 1,
+            color: selected ? Colors.white : Studio.ink(0x30),
+            width: selected ? 3 : 1,
           ),
-          boxShadow: selected ? const [BoxShadow(color: Color(0x80000000), blurRadius: 6)] : null,
+          boxShadow: selected
+              ? [const BoxShadow(color: Color(0x99000000), blurRadius: 6), BoxShadow(color: Studio.accent, spreadRadius: 2)]
+              : null,
         ),
       ),
     );
@@ -231,10 +233,12 @@ class ColorDot extends StatelessWidget {
 }
 
 /// Spettro completo: 12 tinte × 9 luminosità, più i grigi.
+/// Una riga per tinta, dal chiaro allo scuro: così i quadretti stanno in 9 colonne e sono grandi.
 final PaletteGroup kSpectrum = PaletteGroup('Spettro', [
-  for (final l in [0.90, 0.80, 0.70, 0.60, 0.50, 0.40, 0.30, 0.22, 0.14])
-    for (var h = 0; h < 12; h++) HSLColor.fromAHSL(1, h * 30.0, l > 0.85 ? 0.7 : 0.82, l).toColor().toARGB32(),
-  for (var g = 0; g < 12; g++) HSLColor.fromAHSL(1, 0, 0, 1 - g / 11).toColor().toARGB32(),
+  for (var h = 0; h < 12; h++)
+    for (final l in [0.90, 0.80, 0.70, 0.60, 0.50, 0.40, 0.30, 0.22, 0.14])
+      HSLColor.fromAHSL(1, h * 30.0, l > 0.85 ? 0.7 : 0.82, l).toColor().toARGB32(),
+  for (var g = 0; g < 9; g++) HSLColor.fromAHSL(1, 0, 0, 1 - g / 8).toColor().toARGB32(),
 ]);
 
 /// Tavolozze con schede (spettro, gruppi predefiniti, tavolozze personali) e colori recenti.
@@ -321,7 +325,7 @@ class _PaletteTabsState extends State<PaletteTabs> {
         const SizedBox(height: 8),
         if (identical(g, kSpectrum))
           LayoutBuilder(builder: (context, cons) {
-            final sw = (cons.maxWidth / 12 - 5.6).clamp(10.0, 40.0);
+            final sw = (cons.maxWidth / 9 - 5.2).clamp(14.0, 44.0);
             return Wrap(children: [
               for (final v in g.colors)
                 ColorDot(color: Color(v), size: sw, selected: v == cur, onTap: () => widget.onPick(Color(v))),
@@ -702,7 +706,7 @@ class _ColorPanelState extends State<ColorPanel> {
           current: widget.color,
           recent: const [],
           onPick: widget.onPick,
-          swatch: 24,
+          swatch: 34,
           settings: widget.settings,
         );
         break;

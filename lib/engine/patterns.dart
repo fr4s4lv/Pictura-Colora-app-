@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -92,7 +93,65 @@ class PatternDef {
       this.res = kPatternTile});
 
   bool get colored => file != null || multi != null;
+
+  /// Senza scelta, i motivi a più colori e quelli da foto si mostrano con i colori originali.
+  bool get originaleDiBase => colored;
 }
+
+/// Colori originali dei motivi a un colore: (colore del disegno, colore del fondo).
+const Map<String, (int, int)> _originaliMono = {
+  'righe': (0xFF2B4C7E, 0xFFFFFFFF), 'righe_sottili': (0xFFD1495B, 0xFFFFF4E6),
+  'diagonali': (0xFF2E8B74, 0xFFE8F6F1), 'quadretti': (0xFF3D6FB6, 0xFFFFFFFF),
+  'scacchi': (0xFF262626, 0xFFFFFFFF), 'pois': (0xFFE63946, 0xFFFFF1E6),
+  'puntini': (0xFF264653, 0xFFF4F1DE), 'rombi': (0xFF7B4FA0, 0xFFF1E9F7),
+  'zigzag': (0xFFF4A261, 0xFFFFFFFF), 'esagoni': (0xFFE0A526, 0xFFFFF3C4),
+  'tratteggio': (0xFF555555, 0xFFFFFFFF), 'onde': (0xFF1D70A2, 0xFFCDE8F6),
+  'legno': (0xFFD9A066, 0xFF8B5A2B), 'marmo': (0xFFF4F2EE, 0xFF8A8A8A),
+  'pietra': (0xFFBDB6AA, 0xFF6F695F), 'sabbia': (0xFFF0DDB0, 0xFFC09A5F),
+  'nuvole': (0xFFFFFFFF, 0xFF6FA8DC), 'acqua': (0xFF9FD8F0, 0xFF1F7FB5),
+  'pelliccia': (0xFFD9B48C, 0xFF7A4E2B), 'foglie': (0xFF3E8E41, 0xFFDDF0D2),
+  'erba': (0xFF9BD46A, 0xFF3C8D2F), 'squame': (0xFF2A9D8F, 0xFFBDEDE6),
+  'mattoni': (0xFFB5523B, 0xFFD8D2C8), 'piastrelle': (0xFF4A90C2, 0xFFFFFFFF),
+  'jeans': (0xFF7FA1C9, 0xFF2F4F7F), 'maglia': (0xFFB23A48, 0xFFE58C96),
+  'tartan': (0xFF1F5E3B, 0xFFB8D8BE), 'juta': (0xFFD3BC8D, 0xFF8C6A3E),
+  'kraft': (0xFFCDA678, 0xFF9C7246), 'stelle': (0xFFF2C14E, 0xFF2B2D6E),
+  'cuori': (0xFFE63973, 0xFFFFE3EC), 'fiori': (0xFFE76F51, 0xFFFFF3E0),
+  'stelle_semplici': (0xFFFFC94D, 0xFF5B3FA6), 'cuoricini': (0xFFFF6FA5, 0xFFFFFFFF),
+  'fiorellini': (0xFF6FB043, 0xFFFFFDF2), 'maiolica': (0xFF1F5FA8, 0xFFF7F3E8),
+  'spirali': (0xFF8E44AD, 0xFFF3E5F5), 'triangoli': (0xFF00897B, 0xFFE0F2F1),
+};
+
+/// Colore con cui i motivi a più colori mostrano il loro aspetto originale.
+const Map<String, int> _originaliMulti = {
+  'glitter': 0xFF8E5CD9, 'glitter_arcobaleno': 0xFF8E5CD9, 'coriandoli': 0xFFE84A7F,
+  'cielo_stellato': 0xFF1A237E, 'prato': 0xFF7CC36A, 'cuori_colorati': 0xFFE84A7F,
+  'pois_colorati': 0xFF4FC3F7, 'mosaico': 0xFF26A69A, 'sirena': 0xFF26C6DA,
+  'stelle_colorate': 0xFF7E57C2, 'stelle_oro': 0xFF3949AB, 'stelline': 0xFF5C6BC0,
+  'cuori_grandi': 0xFFEC407A, 'cuori_pastello': 0xFFF48FB1, 'margherite': 0xFF8BC34A,
+  'rose': 0xFFE57373, 'ciliegio': 0xFFF48FB1, 'fiori_misti': 0xFFFFB74D,
+  'fiocchi': 0xFF5C8FD6, 'abeti': 0xFFB71C1C, 'bastoncini': 0xFFE53935,
+  'palline': 0xFF1B5E20, 'agrifoglio': 0xFFC62828, 'zenzero': 0xFFC62828,
+  'regali': 0xFFC62828, 'stelle_natale': 0xFF1B5E20, 'damasco': 0xFF7B1E3A,
+  'damasco_scuro': 0xFF1F3A5F, 'damasco_oro': 0xFF2A3F6B, 'broccato': 0xFF6A1B3A,
+  'cachemire': 0xFF8E2C2C, 'azulejos': 0xFF1565C0, 'marocchino': 0xFF00796B,
+  'art_deco': 0xFF1F4E5F, 'ikat': 0xFF8E3B46, 'patchwork': 0xFFC0392B,
+  'terrazzo': 0xFFE57373, 'scozzese': 0xFF1F4E79, 'buffalo': 0xFFC62828,
+  'vichy': 0xFFE53935, 'pied_de_poule': 0xFF333333, 'galles': 0xFF1F4E79,
+  'tweed': 0xFF7B6B52, 'spina_pesce': 0xFF6B6B6B, 'harris': 0xFF6D4C41,
+  'argyle_colorato': 0xFF3949AB, 'nordico': 0xFFB71C1C, 'stelle_alpine': 0xFF2E7D32,
+  'cuori_tirolesi': 0xFFC62828, 'nastro_tirolese': 0xFF1F4E79, 'bavarese': 0xFF1E88E5,
+  'punto_croce': 0xFFC62828, 'genziane': 0xFF3F51B5, 'limoni': 0xFF26A69A,
+  'ciliegie': 0xFFE53935, 'fragole': 0xFFFFCA28, 'tropicale': 0xFF184D3B,
+  'fogliame_barocco': 0xFF5D1F2E, 'damasco_perle': 0xFF9575CD, 'damasco_rete': 0xFF4DB6AC,
+  'cuori_ricamati': 0xFFC62828, 'patchwork_tirolese': 0xFFC62828,
+  'natale_acquerello': 0xFFC62828, 'renne': 0xFFC62828, 'bosco_natale': 0xFF1A3A5F,
+};
+
+/// Motivi a più colori che non dipendono dal colore scelto: «col mio colore» li tinge.
+const Set<String> _fissi = {
+  'arcobaleno', 'righe_arcobaleno', 'onde_arcobaleno', 'oro', 'argento', 'tartan_natale',
+  'royal_stewart', 'black_watch', 'macleod', 'leopardo', 'zebra', 'stelle_losanghe',
+};
 
 // ---------------------------------------------------------------- disegno
 
@@ -603,7 +662,9 @@ class PatternSpec {
   final double scale;
   final double angle;
   final PatternSecond second;
-  const PatternSpec(this.id, {this.scale = 1, this.angle = 0, this.second = PatternSecond.auto});
+  /// null: come scelto per quel motivo nella libreria.
+  final bool? originale;
+  const PatternSpec(this.id, {this.scale = 1, this.angle = 0, this.second = PatternSecond.auto, this.originale});
 }
 
 class PatternLibrary {
@@ -616,6 +677,40 @@ class PatternLibrary {
 
   List<PatternDef> get all => [...kBuiltInPatterns, ...custom];
 
+  /// Per ogni motivo, se usarlo con i colori originali (true) o con il colore scelto (false).
+  /// È la mappa delle impostazioni: chi la cambia poi salva.
+  Map<String, bool> modi = {};
+
+  bool originale(String id) => modi[id] ?? def(id)?.originaleDiBase ?? false;
+
+  Color _mainOriginale(PatternDef d) => Color(_originaliMulti[d.id] ??
+      switch (d.family) {
+        PatternFamily.natale || PatternFamily.tirolesi => 0xFFC62828,
+        PatternFamily.damascati => 0xFF7B1E3A,
+        PatternFamily.tessuti => 0xFF1F4E79,
+        PatternFamily.frutta => 0xFF8BC34A,
+        _ => 0xFFE84A7F,
+      });
+
+  /// Tinge un motivo a più colori con le sfumature di [main] (chiari e scuri restano).
+  static ui.ColorFilter _tinta(Color main) {
+    final hsl = _hsl(main);
+    final scuro = _fromHsl(hsl[0], hsl[1], (hsl[2] - 0.36).clamp(0.05, 0.6), 1);
+    final chiaro = _fromHsl(hsl[0], hsl[1], (hsl[2] + 0.36).clamp(0.45, 0.97), 1);
+    double ch(double v) => v * 255;
+    const wr = 0.2126, wg = 0.7152, wb = 0.0722;
+    List<double> riga(double a, double b) {
+      final k = b - a;
+      return [k * wr, k * wg, k * wb, 0, ch(a)];
+    }
+    return ui.ColorFilter.matrix([
+      ...riga(scuro.r, chiaro.r),
+      ...riga(scuro.g, chiaro.g),
+      ...riga(scuro.b, chiaro.b),
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
   PatternDef? def(String id) {
     for (final d in all) {
       if (d.id == id) return d;
@@ -623,23 +718,35 @@ class PatternLibrary {
     return null;
   }
 
-  ui.Image? tile(String id) => _tiles[id];
+  ui.Image? tile(String id) => _tiles[id] ?? _lazy(id);
+
+  /// Mattonella di un motivo vettoriale, disegnata la prima volta che serve.
+  ui.Image? _lazy(String id) {
+    final d = def(id);
+    final draw = d?._draw;
+    if (d == null || draw == null) return null;
+    final th = (kPatternTile * d.aspect).round();
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, kPatternTile * 1.0, th * 1.0));
+    c.drawRect(Rect.fromLTWH(0, 0, kPatternTile * 1.0, th * 1.0), Paint()..color = const Color(0xFF000000));
+    draw(c, kPatternTile.toDouble(), Paint()..color = const Color(0xFFFFFFFF));
+    final pic = rec.endRecording();
+    final img = pic.toImageSync(kPatternTile, th);
+    pic.dispose();
+    return _tiles[id] = img;
+  }
+
+  bool _avviata = false;
 
   Future<void> init({Directory? dataDir}) async {
-    if (_tiles.isNotEmpty) return;
-    for (final d in kBuiltInPatterns) {
-      final draw = d._draw;
-      if (draw == null) continue;
-      final th = (kPatternTile * d.aspect).round();
-      _tiles[d.id] = await renderImage(kPatternTile, th, (c) {
-        c.drawRect(Rect.fromLTWH(0, 0, kPatternTile * 1.0, th * 1.0), Paint()..color = const Color(0xFF000000));
-        draw(c, kPatternTile.toDouble(), Paint()..color = const Color(0xFFFFFFFF));
-      });
-    }
-    final raw = await compute(_allNoise, 0);
-    for (final d in kBuiltInPatterns.where((d) => d.noise >= 0)) {
-      _tiles[d.id] = await imageFromRgba(raw[d.noise]!, kPatternTile, kPatternTile);
-    }
+    if (_avviata) return;
+    _avviata = true;
+    // i motivi naturali (a pixel) si calcolano in sottofondo; quelli vettoriali quando servono
+    unawaited(compute(_allNoise, 0).then((raw) async {
+      for (final d in kBuiltInPatterns.where((d) => d.noise >= 0)) {
+        _tiles[d.id] = await imageFromRgba(raw[d.noise]!, kPatternTile, kPatternTile);
+      }
+    }));
     if (dataDir != null) {
       _dir = Directory('${dataDir.path}/motivi');
       if (await _dir!.exists()) {
@@ -748,16 +855,23 @@ class PatternLibrary {
 
   Paint? paint(PatternSpec spec, Color main) {
     final d = def(spec.id);
-    final img = d?.multi != null ? _multiTile(d!, main) : _tiles[spec.id];
-    if (d == null || img == null) return null;
+    if (d == null) return null;
+    final orig = spec.originale ?? originale(spec.id);
+    final fisso = d.file != null || _fissi.contains(d.id);
+    final img = d.multi != null ? _multiTile(d, orig || fisso ? _mainOriginale(d) : main) : tile(spec.id);
+    if (img == null) return null;
     final s = spec.scale * d.size / img.width;
     final a = spec.angle * math.pi / 180;
     final ca = math.cos(a) * s, sa = math.sin(a) * s;
     final m = Float64List.fromList([ca, sa, 0, 0, -sa, ca, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     final p = Paint()
       ..shader = ui.ImageShader(img, ui.TileMode.repeated, ui.TileMode.repeated, m, filterQuality: ui.FilterQuality.medium);
-    if (!d.colored) {
-      final b = secondColor(d, spec.second, main);
+    if (d.colored) {
+      if (!orig && fisso) p.colorFilter = _tinta(main);
+    } else {
+      final o = _originaliMono[d.id];
+      if (orig) main = Color(o?.$1 ?? 0xFF3A6EA5);
+      final b = orig ? Color(o?.$2 ?? 0xFFFFFFFF) : secondColor(d, spec.second, main);
       double ch(double v) => v * 255;
       final k = [
         (ch(main.r) - ch(b.r)) / 255, (ch(main.g) - ch(b.g)) / 255,

@@ -320,6 +320,19 @@ class EditorController extends ChangeNotifier {
 
   void setColor(Color c) {
     color = c;
+    // un tratto che si sta disegnando da solo (spirografo, macchine) cambia colore da qui in poi
+    final cur = current;
+    if (cur != null && cur.color.toARGB32() != c.toARGB32() && (_spiroTimer != null || _mTimer != null)) {
+      if (_mTimer != null) {
+        _commitMachineStroke();
+        current = _newSpiroStroke();
+        _addMachinePoint();
+      } else {
+        _finishSpiroStroke();
+        current = _newSpiroStroke();
+        _addSpiroPoint();
+      }
+    }
     app.settings.lastColor = c.toARGB32();
     _saveSettingsSoon();
     recent.removeWhere((x) => x.toARGB32() == c.toARGB32());
@@ -354,6 +367,13 @@ class EditorController extends ChangeNotifier {
     if (scale != null) st.patternScale = scale;
     if (angle != null) st.patternAngle = angle;
     if (second != null) st.patternSecond = second.name;
+    _saveSettingsSoon();
+    notifyListeners();
+  }
+
+  /// Motivo corrente con i colori originali o con il colore scelto.
+  void setPatternOriginale(bool orig) {
+    app.settings.motiviModi[app.settings.patternId] = orig;
     _saveSettingsSoon();
     notifyListeners();
   }
@@ -996,6 +1016,14 @@ class EditorController extends ChangeNotifier {
 
   Future<void> fillAt(Offset d, {BrushPreset? asBrush, Offset? gradTo}) async {
     final st = app.settings;
+    // tutto ciò che decide l'aspetto si fissa nell'istante del tocco: il calcolo della zona
+    // può richiedere un attimo e intanto si può già aver scelto un altro colore
+    final col = color;
+    final spec = patternSpec;
+    final usaMotivo = brushUsesPattern;
+    final stile0 = fillStyle;
+    final grad = coloriSfumatura();
+    final tipoSf = sfTipo;
     busy = true;
     notifyListeners();
     try {
@@ -1010,24 +1038,24 @@ class EditorController extends ChangeNotifier {
       if (r == null || _disposed) return;
       final FillStyle style;
       if (b == null) {
-        style = fillStyle;
+        style = stile0;
       } else {
-        style = brushUsesPattern
+        style = usaMotivo
             ? FillStyle.pattern
             : (b.texture != TextureKind.none ? FillStyle.texture : FillStyle.solid);
       }
       final fillTex = TextureKind.values.firstWhere((k) => k.name == st.fillTexture, orElse: () => TextureKind.crayon);
       final op = FillOp(
         region: r,
-        color: color,
+        color: col,
         opacity: b == null ? st.fillOpacity : opacityOf(b),
         style: style,
         texture: b?.texture ?? (style == FillStyle.solid || style == FillStyle.pattern ? TextureKind.none : fillTex),
         origin: d,
         blend: b?.blend ?? BlendMode.srcOver,
-        pattern: style == FillStyle.pattern ? PatternLibrary.instance.paint(patternSpec, color) : null,
-        gradColors: style == FillStyle.gradient ? coloriSfumatura() : null,
-        gradTipo: style == FillStyle.linear ? TipoSfumatura.lineare : sfTipo,
+        pattern: style == FillStyle.pattern ? PatternLibrary.instance.paint(spec, col) : null,
+        gradColors: style == FillStyle.gradient ? grad : null,
+        gradTipo: style == FillStyle.linear ? TipoSfumatura.lineare : tipoSf,
         gradTo: gradTo,
       );
       doc.commit(op, app.textures, _afterCommit);

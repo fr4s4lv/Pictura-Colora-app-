@@ -806,7 +806,7 @@ class ColorDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 262,
+      width: MediaQuery.sizeOf(context).width >= 700 ? 304 : 262,
       child: StudioPanel(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
         child: SingleChildScrollView(
@@ -1549,17 +1549,28 @@ class PatternPicker extends StatelessWidget {
               border: Border.all(color: on ? Studio.accent : Studio.line, width: on ? 2.5 : 1),
             ),
             clipBehavior: Clip.antiAlias,
-            child: CustomPaint(painter: PatternSwatchPainter(d.id, ctrl.color, spec.second, spec.angle)),
+            child: CustomPaint(
+                painter: PatternSwatchPainter(d.id, ctrl.color, spec.second, spec.angle, lib.originale(d.id))),
           ),
         ),
       );
     }
 
     final families = PatternFamily.values.where((f) => f != PatternFamily.personali || lib.custom.isNotEmpty);
+    final orig = lib.originale(spec.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (sel != null) ...[
+          const SizedBox(height: 4),
+          Text('COLORI DEL MOTIVO', style: Studio.label),
+          const SizedBox(height: 5),
+          Wrap(spacing: 5, runSpacing: 5, children: [
+            _SmallChip(label: 'Col mio colore', selected: !orig, onTap: () => ctrl.setPatternOriginale(false)),
+            _SmallChip(label: 'Colori originali', selected: orig, onTap: () => ctrl.setPatternOriginale(true)),
+          ]),
+        ],
         for (final fam in families) ...[
           const SizedBox(height: 6),
           Text(fam.label.toUpperCase(), style: Studio.label),
@@ -1591,7 +1602,7 @@ class PatternPicker extends StatelessWidget {
           display: '${spec.angle.round()}°',
           onChanged: (v) => ctrl.setPattern(angle: v),
         ),
-        if (sel != null && !sel.colored) ...[
+        if (sel != null && !sel.colored && !orig) ...[
           const SizedBox(height: 4),
           Text('SECONDO COLORE', style: Studio.label),
           const SizedBox(height: 5),
@@ -1610,7 +1621,8 @@ class PatternSwatchPainter extends CustomPainter {
   final Color color;
   final PatternSecond second;
   final double angle;
-  PatternSwatchPainter(this.id, this.color, this.second, this.angle);
+  final bool originale;
+  PatternSwatchPainter(this.id, this.color, this.second, this.angle, [this.originale = false]);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1620,13 +1632,13 @@ class PatternSwatchPainter extends CustomPainter {
     if (d == null) return;
     // Anteprima: la mattonella occupa circa metà del riquadro (un quarto per i motivi grandi).
     final scale = (d.file != null ? size.width * 1.2 : size.width * (d.multi != null ? 0.9 : 0.75)) / d.size;
-    final p = lib.paint(PatternSpec(id, scale: scale, angle: angle, second: second), color);
+    final p = lib.paint(PatternSpec(id, scale: scale, angle: angle, second: second, originale: originale), color);
     if (p != null) canvas.drawRect(Offset.zero & size, p);
   }
 
   @override
   bool shouldRepaint(covariant PatternSwatchPainter old) =>
-      old.id != id || old.color != color || old.second != second || old.angle != angle;
+      old.id != id || old.color != color || old.second != second || old.angle != angle || old.originale != originale;
 }
 
 

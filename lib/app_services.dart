@@ -24,6 +24,7 @@ class AppServices {
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
     await PatternLibrary.instance.init(dataDir: dir);
+    PatternLibrary.instance.modi = settings.motiviModi;
     final locale = Directory('${dir.path}/opere');
     final store = ArtworkStore(locale);
     final cartella = CartellaDisegni(settings, store, locale);
@@ -37,6 +38,7 @@ class AppServices {
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
     await PatternLibrary.instance.init(dataDir: dir);
+    PatternLibrary.instance.modi = settings.motiviModi;
     final locale = Directory('${dir.path}/opere');
     final store = ArtworkStore(locale);
     await store.init();
