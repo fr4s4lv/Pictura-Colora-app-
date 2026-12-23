@@ -11,6 +11,7 @@ import 'util.dart';
 
 part 'patterns_extra.dart';
 part 'patterns_ricchi.dart';
+part 'patterns_allegri.dart';
 
 /// Motivi (pattern) per il secchiello e per i pennelli.
 ///
@@ -20,10 +21,11 @@ part 'patterns_ricchi.dart';
 
 const int kPatternTile = 256;
 
-enum PatternFamily { colorati, natale, damascati, tessuti, tirolesi, frutta, geometrici, naturali, materiali, decorativi, personali }
+enum PatternFamily { allegri, colorati, natale, damascati, tessuti, tirolesi, frutta, geometrici, naturali, materiali, decorativi, personali }
 
 extension PatternFamilyInfo on PatternFamily {
   String get label => switch (this) {
+        PatternFamily.allegri => 'Allegri: animali, feste e forme',
         PatternFamily.colorati => 'Colorati e glitter',
         PatternFamily.natale => 'Natale',
         PatternFamily.damascati => 'Damascati e ornamenti',
@@ -209,6 +211,7 @@ final List<PatternDef> kBuiltInPatterns = [
   ...kMorePatterns,
   ...kExtraPatterns,
   ...kRichPatterns,
+  ...kAllegriPatterns,
   // ------------------------------------------------------------ geometrici
   PatternDef('righe', 'Righe', PatternFamily.geometrici, (c, t, ink) {
     c.drawRect(Rect.fromLTWH(0, 0, t, t / 2), ink);
@@ -684,6 +687,7 @@ class PatternLibrary {
   bool originale(String id) => modi[id] ?? def(id)?.originaleDiBase ?? false;
 
   Color _mainOriginale(PatternDef d) => Color(_originaliMulti[d.id] ??
+      _originaliAllegri[d.id] ??
       switch (d.family) {
         PatternFamily.natale || PatternFamily.tirolesi => 0xFFC62828,
         PatternFamily.damascati => 0xFF7B1E3A,
