@@ -685,8 +685,8 @@ final List<PatternDef> kExtraPatterns = [
   // --------------------------------------- frutta, foglie e animalier
   PatternDef('limoni', 'Limoni', PatternFamily.frutta, null, size: 220, multi: (c, w, h, main) {
     _bg(c, w, h, _tint(main, 0.94, sat: 0.4));
-    _scatter(c, w, h, 401, 7, (p, u, r) {
-      final s = 16 + u * 8;
+    _scatter(c, w, h, 401, 12, (p, u, r) {
+      final s = 13 + u * 6;
       final a = r.nextDouble() * 6;
       c.save();
       c.translate(p.dx, p.dy);
@@ -700,7 +700,7 @@ final List<PatternDef> kExtraPatterns = [
       c.drawOval(Rect.fromCenter(center: Offset(-s * 0.35, -s * 0.32), width: s * 0.4, height: s * 0.18), Paint()..color = const Color(0x99FFFFFF));
       c.restore();
     });
-    _scatter(c, w, h, 402, 6, (p, u, r) {
+    _scatter(c, w, h, 402, 10, (p, u, r) {
       for (var i = 0; i < 5; i++) {
         final a = i * 2 * math.pi / 5;
         c.drawCircle(p + Offset(math.cos(a), math.sin(a)) * 4, 3.4, Paint()..color = const Color(0xFFFFFFFF));
@@ -710,8 +710,8 @@ final List<PatternDef> kExtraPatterns = [
   }),
   PatternDef('ciliegie', 'Ciliegie', PatternFamily.frutta, null, size: 190, multi: (c, w, h, main) {
     _bg(c, w, h, _tint(main, 0.94, sat: 0.4));
-    _scatter(c, w, h, 411, 8, (p, u, r) {
-      final s = 9 + u * 5;
+    _scatter(c, w, h, 411, 13, (p, u, r) {
+      final s = 8 + u * 4;
       final top = p + Offset(s * 0.4, -s * 3);
       for (final dx in [-1.0, 1.0]) {
         final b = p + Offset(dx * s * 1.1, 0);
@@ -726,8 +726,8 @@ final List<PatternDef> kExtraPatterns = [
   }),
   PatternDef('fragole', 'Fragole', PatternFamily.frutta, null, size: 190, multi: (c, w, h, main) {
     _bg(c, w, h, _tint(main, 0.94, sat: 0.4));
-    _scatter(c, w, h, 421, 8, (p, u, r) {
-      final s = 12 + u * 7;
+    _scatter(c, w, h, 421, 14, (p, u, r) {
+      final s = 10 + u * 6;
       c.save();
       c.translate(p.dx, p.dy);
       c.rotate((r.nextDouble() - 0.5) * 0.9);
