@@ -8,6 +8,7 @@ import 'package:pictura_nativo/pictura_nativo.dart';
 
 import 'settings.dart';
 import 'store.dart';
+import 'tempi.dart';
 
 enum StatoCartella { dispositivo, collegata, nonRaggiungibile }
 
@@ -55,10 +56,17 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
       // dentro alcuni contenitori la cartella può non rispondere: non si aspetta all'infinito
       final r = await _apri().timeout(const Duration(seconds: 6), onTimeout: () => null);
       if (r != null) {
-        await store.usaRadice(r);
+        // i disegni si leggono in sottofondo: la home compare subito e si riempie appena pronti
         stato = StatoCartella.collegata;
-        _avviaControllo();
-        unawaited(aggiorna());
+        store.root = r;
+        unawaited(() async {
+          final sw = Stopwatch()..start();
+          await store.usaRadice(r);
+          kTempiAvvio.add(('Lettura dei disegni (in sottofondo)', sw.elapsedMilliseconds));
+          _avviaControllo();
+          notifyListeners();
+          unawaited(aggiorna());
+        }());
         return;
       }
       stato = StatoCartella.nonRaggiungibile;

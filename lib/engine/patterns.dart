@@ -501,22 +501,16 @@ final List<PatternDef> kBuiltInPatterns = [
   // Versioni della prima serie, con fondo bianco.
   PatternDef('stelle_semplici', 'Stelle semplici', PatternFamily.decorativi, (c, t, ink) {
     _wrap(c, t, (dx, dy) {
-      c.drawPath(_star(Offset(t / 4, t / 4), t / 7, t / 16, 5, -math.pi / 2), ink);
-      c.drawPath(_star(Offset(t * 3 / 4, t * 3 / 4), t / 8, t / 19, 5, -math.pi / 2), ink);
-      c.drawPath(_star(Offset(t * 3 / 4, t / 4), t / 11, t / 26, 5, -math.pi / 2 + 0.3), ink);
-      c.drawPath(_star(Offset(t / 4, t * 3 / 4), t / 10, t / 24, 5, -math.pi / 2 - 0.25), ink);
-      c.drawCircle(Offset(t / 2, t / 2), t / 34, ink);
-      c.drawCircle(Offset.zero, t / 34, ink);
+      for (final (p, k) in _griglia3(t)) {
+        c.drawPath(_star(p, t / (k ? 9.5 : 12.5), t / (k ? 22 : 29), 5, -math.pi / 2 + (k ? 0 : 0.3)), ink);
+      }
     });
   }, size: 80, second: PatternSecond.bianco),
   PatternDef('cuoricini', 'Cuoricini', PatternFamily.decorativi, (c, t, ink) {
     _wrap(c, t, (dx, dy) {
-      c.drawPath(_heart(Offset(t / 4, t / 4), t / 7), ink);
-      c.drawPath(_heart(Offset(t * 3 / 4, t * 3 / 4), t / 7), ink);
-      c.drawPath(_heart(Offset(t * 3 / 4, t / 4), t / 10), ink);
-      c.drawPath(_heart(Offset(t / 4, t * 3 / 4), t / 10), ink);
-      c.drawCircle(Offset(t / 2, t / 2), t / 34, ink);
-      c.drawCircle(Offset.zero, t / 34, ink);
+      for (final (p, k) in _griglia3(t)) {
+        c.drawPath(_heart(p, t / (k ? 9 : 12)), ink);
+      }
     });
   }, size: 80, second: PatternSecond.bianco),
   PatternDef('fiorellini', 'Fiorellini', PatternFamily.decorativi, (c, t, ink) {
@@ -529,8 +523,9 @@ final List<PatternDef> kBuiltInPatterns = [
     }
 
     _wrap(c, t, (dx, dy) {
-      flower(Offset(t / 4, t / 4), t / 12);
-      flower(Offset(t * 3 / 4, t * 3 / 4), t / 14);
+      for (final (p, k) in _griglia3(t)) {
+        flower(p, t / (k ? 17 : 21));
+      }
     });
   }, size: 90, second: PatternSecond.bianco),
   PatternDef('maiolica', 'Maiolica', PatternFamily.decorativi, (c, t, ink) {
@@ -1154,8 +1149,15 @@ final List<PatternDef> kColorPatterns = [
     final rnd = math.Random(41);
     const cols = [Color(0xFFE91E63), Color(0xFFFF5252), Color(0xFFAB47BC), Color(0xFFFF80AB), Color(0xFFFF7043), Color(0xFFF06292)];
     final items = [
-      for (var i = 0; i < 11; i++)
-        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 16 + rnd.nextDouble() * 16, cols[rnd.nextInt(cols.length)], (rnd.nextDouble() - 0.5) * 0.8),
+      for (var j = 0; j < 4; j++)
+        for (var i = 0; i < 4; i++)
+          (
+            Offset((i + 0.5 + (j.isOdd ? 0.5 : 0) + (rnd.nextDouble() - 0.5) * 0.5) * w / 4,
+                (j + 0.5 + (rnd.nextDouble() - 0.5) * 0.5) * h / 4),
+            13 + rnd.nextDouble() * 12,
+            cols[rnd.nextInt(cols.length)],
+            (rnd.nextDouble() - 0.5) * 0.8
+          ),
     ];
     _wrap2(c, w, h, () {
       for (final (o, r, col, rot) in items) {
@@ -1240,9 +1242,31 @@ Color _shade(Color main, double dl) {
 }
 
 /// Oggetti sparsi a caso (sempre gli stessi per lo stesso seme) che si ripetono senza tagli.
+/// Nove posti per mattonella, sfalsati in diagonale (la mattonella si ripete senza giunture);
+/// il secondo valore alterna elementi grandi e piccoli.
+List<(Offset, bool)> _griglia3(double t) => [
+      for (var j = 0; j < 3; j++)
+        for (var i = 0; i < 3; i++)
+          (Offset(((i + j / 3 + 0.5) / 3 % 1) * t, (j + 0.5) / 3 * t), (i + j).isEven),
+    ];
+
 void _scatter(Canvas c, double w, double h, int seed, int n, void Function(Offset o, double u, math.Random r) draw) {
+  // griglia invisibile, sfalsata, con ogni elemento un po' spostato dal suo posto:
+  // l'aspetto resta «sparso a mano», ma senza grumi, buchi o sovrapposizioni
   final rnd = math.Random(seed);
-  final items = [for (var i = 0; i < n; i++) (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), rnd.nextDouble(), rnd.nextInt(1 << 30))];
+  final nx = math.max(1, math.sqrt(n * w / h).round());
+  final ny = math.max(1, (n / nx).ceil());
+  final ny2 = ny.isOdd && ny > 1 ? ny + 1 : ny;
+  final items = [
+    for (var j = 0; j < ny2; j++)
+      for (var i = 0; i < nx; i++)
+        (
+          Offset((i + 0.5 + (j.isOdd ? 0.5 : 0) + (rnd.nextDouble() - 0.5) * 0.55) * w / nx,
+              (j + 0.5 + (rnd.nextDouble() - 0.5) * 0.55) * h / ny2),
+          rnd.nextDouble(),
+          rnd.nextInt(1 << 30)
+        ),
+  ];
   _wrap2(c, w, h, () {
     for (final (o, u, sd) in items) {
       draw(o, u, math.Random(sd));

@@ -6,6 +6,7 @@ import 'engine/settings.dart';
 import 'engine/patterns.dart';
 import 'engine/store.dart';
 import 'engine/sync_folder.dart';
+import 'engine/tempi.dart';
 import 'engine/textures.dart';
 
 class AppServices {
@@ -19,7 +20,7 @@ class AppServices {
   AppServices._(this.textures, this.settings, this.store, this.cartella);
 
   /// Quanto ha richiesto ogni passo dell'avvio (millisecondi), da mostrare nelle impostazioni.
-  static final List<(String, int)> tempiAvvio = [];
+  static final List<(String, int)> tempiAvvio = kTempiAvvio;
 
   static Future<AppServices> init() async {
     tempiAvvio.clear();
@@ -42,7 +43,7 @@ class AppServices {
     final store = ArtworkStore(locale);
     final cartella = CartellaDisegni(settings, store, locale);
     await cartella.avvia();
-    passo('Disegni e cartella');
+    passo('Apertura della cartella');
     return AppServices._(textures, settings, store, cartella);
   }
 
