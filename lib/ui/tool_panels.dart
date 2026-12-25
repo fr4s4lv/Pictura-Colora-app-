@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/brushes.dart';
+import '../engine/named_colors.dart';
 import '../engine/patterns.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
@@ -819,6 +820,13 @@ class ColorDock extends StatelessWidget {
                   Text('COLORE', style: Studio.label),
                   const Spacer(),
                   StudioIconButton(
+                    icon: Icons.colorize_rounded,
+                    tooltip: 'Prendere un colore dal disegno',
+                    size: 30,
+                    active: ctrl.tool == EditorTool.picker,
+                    onPressed: ctrl.contagocceAlVolo,
+                  ),
+                  StudioIconButton(
                     icon: Icons.keyboard_double_arrow_right_rounded,
                     tooltip: 'Riduci',
                     size: 30,
@@ -826,6 +834,7 @@ class ColorDock extends StatelessWidget {
                   ),
                 ],
               ),
+              _NomeColore(ctrl: ctrl),
               ColorPanel(
                 color: ctrl.color,
                 recent: ctrl.recent,
@@ -1719,5 +1728,64 @@ class _SfumaturaOptions extends StatelessWidget {
       Text('Toccare una zona per riempirla; oppure trascinare dentro la zona per decidere direzione e lunghezza della sfumatura.',
           style: TextStyle(color: Studio.textDim, fontSize: 11.5)),
     ]);
+  }
+}
+
+
+/// Sotto il titolo del pannello dei colori: il nome del colore più vicino e il pulsante
+/// per tenerlo nella propria tavolozza.
+class _NomeColore extends StatelessWidget {
+  final EditorController ctrl;
+  const _NomeColore({required this.ctrl});
+
+  static int? _ultimo;
+  static NamedColor? _nome;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = ctrl.color.toARGB32();
+    if (_ultimo != v) {
+      _ultimo = v;
+      _nome = coloreVicino(v);
+    }
+    final n = _nome;
+    final hex = '#${(v & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    final tenuto = ctrl.app.settings.palettes.any((p) => p.name == 'I miei colori' && p.colors.contains(v));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 2, 4, 8),
+      child: Row(children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: ctrl.color,
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: Studio.ink(0x30)),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(n == null ? hex : 'Simile a: ${n.name}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Studio.text, fontSize: 12.5)),
+            Text(n == null ? '' : '${n.code.isEmpty ? '' : '${n.code} · '}$hex',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Studio.textDim, fontSize: 11)),
+          ]),
+        ),
+        StudioIconButton(
+          icon: tenuto ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
+          tooltip: tenuto ? 'Già nella tavolozza «I miei colori»' : 'Aggiungere alla tavolozza «I miei colori»',
+          size: 30,
+          onPressed: tenuto
+              ? null
+              : () {
+                  ctrl.aggiungiAllaTavolozza();
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    const SnackBar(content: Text('Aggiunto alla tavolozza «I miei colori»'), duration: Duration(seconds: 2)),
+                  );
+                },
+        ),
+      ]),
+    );
   }
 }

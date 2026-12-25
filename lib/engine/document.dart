@@ -11,6 +11,7 @@ import 'paper.dart';
 import 'stroke.dart';
 import 'textures.dart';
 import 'guides.dart';
+import 'ricetta.dart';
 import 'timelapse.dart';
 import 'util.dart';
 
@@ -67,6 +68,9 @@ class _Snap {
 class CanvasDocument {
   /// Registrazione del disegno per «Rivedi il disegno».
   final Timelapse timelapse = Timelapse();
+
+  /// Strumenti, pennelli e colori usati (per «Come l'ho fatto»).
+  final Ricetta ricetta = Ricetta();
 
   /// Guide sul foglio (griglia, prospettiva).
   Guide guide = Guide();

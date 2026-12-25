@@ -4298,3 +4298,25 @@ const List<ColorCatalog> kCatalogs = [
   ColorCatalog('Munsell', 'Notazione tinta valore/croma (solo tinte riproducibili a schermo)', kMunsell),
   ColorCatalog('Colori web (CSS)', 'Colori con nome dello standard W3C, con traduzione', kCss),
 ];
+
+
+/// Il colore con nome più vicino a [argb] fra i nomi italiani, i pigmenti e i RAL.
+/// Distanza «redmean», che segue abbastanza bene quella che vede l'occhio.
+NamedColor? coloreVicino(int argb) {
+  final r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+  NamedColor? best;
+  var bd = double.infinity;
+  for (final lista in const [kItalian, kArtist, kRal]) {
+    for (final c in lista) {
+      final r2 = (c.argb >> 16) & 0xFF, g2 = (c.argb >> 8) & 0xFF, b2 = c.argb & 0xFF;
+      final rm = (r + r2) / 2;
+      final dr = (r - r2).toDouble(), dg = (g - g2).toDouble(), db = (b - b2).toDouble();
+      final d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+  }
+  return best;
+}

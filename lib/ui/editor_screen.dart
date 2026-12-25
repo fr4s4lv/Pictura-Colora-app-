@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../app_services.dart';
 import '../engine/brushes.dart';
+import '../engine/colori_immagine.dart';
 import '../engine/document.dart';
 import '../engine/image_formats.dart';
 import '../engine/lessons.dart';
@@ -32,6 +33,7 @@ import 'layers_panel.dart';
 import 'machine_bar.dart';
 import '../engine/machines.dart';
 import 'reference.dart';
+import 'ricetta_sheet.dart';
 import 'theme.dart';
 import 'tool_panels.dart';
 
@@ -309,6 +311,22 @@ class _EditorScreenState extends State<EditorScreen> {
         ctrl.insertFloating(img,
             at: Offset(doc.width - img.width / 2 - doc.width * 0.05, doc.height - img.height / 2 - doc.height * 0.05));
         break;
+      case 'ricetta':
+        final img = await doc.compositeImage(maxSide: 360);
+        final cols = await coloriPrincipali(img);
+        img.dispose();
+        if (!mounted) return;
+        await showRicetta(
+          context,
+          titolo: ctrl.app.store.items.where((m) => m.id == doc.id).firstOrNull?.name ?? 'questo disegno',
+          ricetta: doc.ricetta,
+          coloriImmagine: cols,
+          settings: ctrl.app.settings,
+          onRiusa: ctrl.riusaVoce,
+          onColore: ctrl.setColor,
+          onRivedi: doc.timelapse.frames.isEmpty ? null : () => _menu('replay', context),
+        );
+        break;
       case 'replay':
         await doc.timelapse.idle();
         if (!mounted) return;
@@ -388,6 +406,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _item('save', Icons.save_alt_rounded, 'Esporta (immagine, SVG, PDF…)'),
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
+          _item('ricetta', Icons.receipt_long_rounded, 'Come l\'ho fatto'),
           _item('anim', Icons.animation_rounded, ctrl.doc.animazione ? 'Torna al disegno con i livelli' : 'Animazione (fotogrammi)'),
           const PopupMenuDivider(),
           _item('adjust', Icons.tune_rounded, 'Regola i colori del livello…'),

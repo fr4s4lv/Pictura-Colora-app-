@@ -32,7 +32,11 @@ import 'converter_screen.dart';
 import 'kaleido_screen.dart';
 import 'machine_bar.dart';
 import 'theme.dart';
+import '../engine/colori_immagine.dart';
 import '../engine/localita.dart';
+import '../engine/ricetta.dart';
+import '../engine/util.dart';
+import 'ricetta_sheet.dart';
 import 'tool_glyphs.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -393,6 +397,21 @@ class _HomeScreenState extends State<HomeScreen> {
         break;
       case 'duplicate':
         await app.store.duplicate(m);
+        break;
+      case 'ricetta':
+        final dir = app.store.dirOf(m.id);
+        final r = await Ricetta.leggi(dir);
+        var cols = <int>[];
+        try {
+          final f = app.store.thumbFile(m.id);
+          if (await f.exists()) {
+            final img = await decodeImageBytes(await f.readAsBytes());
+            cols = await coloriPrincipali(img);
+            img.dispose();
+          }
+        } catch (_) {}
+        if (!mounted) return;
+        await showRicetta(context, titolo: m.name, ricetta: r, coloriImmagine: cols, settings: app.settings);
         break;
       case 'folder':
         await _spostaIn(m);
@@ -1650,6 +1669,7 @@ class _ArtCard extends StatelessWidget {
                       _item('open', Icons.open_in_new_rounded, 'Apri'),
                       _item('rename', Icons.drive_file_rename_outline_rounded, 'Rinomina'),
                       _item('duplicate', Icons.copy_rounded, 'Duplica'),
+                      _item('ricetta', Icons.receipt_long_rounded, 'Come l\'ho fatto'),
                       _item('folder', Icons.drive_file_move_outline, 'Sposta in cartella…'),
                       _item('export', Icons.ios_share_rounded, 'Esporta immagine'),
                       const PopupMenuDivider(),

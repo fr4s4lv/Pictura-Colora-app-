@@ -24,6 +24,7 @@ import '../engine/symmetry.dart';
 import '../engine/timelapse.dart';
 import '../engine/textures.dart';
 import '../engine/patterns.dart';
+import '../engine/ricetta.dart';
 import 'reference.dart';
 
 enum EditorTool { brush, fill, picker, spiro, select, machine }
@@ -514,7 +515,7 @@ class EditorController extends ChangeNotifier {
     }
     await doc.idle();
     final img = doc.layers[doc.active].image.clone();
-    doc.commit(AdjustOp(img, r.matrice), app.textures, _afterCommit);
+    _commit(AdjustOp(img, r.matrice), app.textures, _afterCommit);
     repaint.ping();
     notifyListeners();
   }
@@ -877,7 +878,7 @@ class EditorController extends ChangeNotifier {
           final op = anteprimaTimbro;
           anteprimaTimbro = null;
           _timbroStart = null;
-          if (op != null) doc.commit(_sym(op), app.textures, _afterCommit);
+          if (op != null) _commit(_sym(op), app.textures, _afterCommit);
           repaint.ping();
           break;
         }
@@ -934,7 +935,7 @@ class EditorController extends ChangeNotifier {
         repaint.ping();
         return; // un tocco non disegna forme
       }
-      doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
+      _commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
       repaint.ping();
       return;
     }
@@ -951,12 +952,12 @@ class EditorController extends ChangeNotifier {
       }
       _registra(n);
       s.disposeCache();
-      doc.commit(_sym(StrokeOp(n)), app.textures, _afterCommit);
+      _commit(_sym(StrokeOp(n)), app.textures, _afterCommit);
       repaint.ping();
       return;
     }
     _registra(s);
-    doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
+    _commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
     repaint.ping();
   }
 
@@ -1059,7 +1060,7 @@ class EditorController extends ChangeNotifier {
         gradTipo: style == FillStyle.linear ? TipoSfumatura.lineare : tipoSf,
         gradTo: gradTo,
       );
-      doc.commit(op, app.textures, _afterCommit);
+      _commit(op, app.textures, _afterCommit);
       repaint.ping();
     } finally {
       busy = false;
@@ -1067,9 +1068,42 @@ class EditorController extends ChangeNotifier {
     }
   }
 
+  /// Strumento a cui tornare dopo un colore preso col contagocce del pannello dei colori.
+  EditorTool? _dopoContagocce;
+
+  /// Contagocce «al volo»: si tocca il disegno, si prende il colore e si torna allo strumento di prima.
+  void contagocceAlVolo() {
+    if (tool == EditorTool.picker) return;
+    _dopoContagocce = tool;
+    selectTool(EditorTool.picker);
+  }
+
   Future<void> pickAt(Offset d) async {
     final c = await doc.colorAt(d);
-    if (c != null && !_disposed) setColor(c);
+    if (c == null || _disposed) return;
+    setColor(c);
+    final prima = _dopoContagocce;
+    if (prima != null) {
+      _dopoContagocce = null;
+      selectTool(prima);
+    }
+    notifyListeners();
+  }
+
+  /// Aggiunge il colore attuale alla tavolozza «I miei colori» (la crea se manca).
+  bool aggiungiAllaTavolozza() {
+    final st = app.settings;
+    var p = st.palettes.where((p) => p.name == 'I miei colori').firstOrNull;
+    if (p == null) {
+      p = UserPalette('I miei colori', []);
+      st.palettes.add(p);
+    }
+    final v = color.toARGB32();
+    if (p.colors.contains(v)) return false;
+    p.colors.add(v);
+    st.save();
+    notifyListeners();
+    return true;
   }
 
   // --- Selezione e trasforma
@@ -1203,7 +1237,7 @@ class EditorController extends ChangeNotifier {
     if (f.isNoop) {
       f.dispose();
     } else {
-      doc.commit(f, app.textures, _afterCommit);
+      _commit(f, app.textures, _afterCommit);
     }
     repaint.ping();
     notifyListeners();
@@ -1261,7 +1295,7 @@ class EditorController extends ChangeNotifier {
     final path = f.path;
     final wasCopy = f.copy;
     f.dispose();
-    if (!wasCopy) doc.commit(ErasePathOp(path), app.textures, _afterCommit);
+    if (!wasCopy) _commit(ErasePathOp(path), app.textures, _afterCommit);
     repaint.ping();
     notifyListeners();
   }
@@ -1406,7 +1440,7 @@ class EditorController extends ChangeNotifier {
 
   void clearAll() {
     stopSpiroAnim();
-    doc.commit(ClearOp(), app.textures, _afterCommit);
+    _commit(ClearOp(), app.textures, _afterCommit);
     repaint.ping();
   }
 
@@ -1553,7 +1587,7 @@ class EditorController extends ChangeNotifier {
     current = null;
     if (s != null && s.points.length > 1) {
       _registra(s);
-      doc.commit(StrokeOp(s), app.textures, _afterCommit);
+      _commit(StrokeOp(s), app.textures, _afterCommit);
     }
     repaint.ping();
   }
@@ -1589,7 +1623,7 @@ class EditorController extends ChangeNotifier {
     current = null;
     if (s != null && s.points.length > 1) {
       _registra(s);
-      doc.commit(StrokeOp(s), app.textures, _afterCommit);
+      _commit(StrokeOp(s), app.textures, _afterCommit);
     }
     repaint.ping();
     if (!_disposed) notifyListeners();
@@ -1715,6 +1749,115 @@ class EditorController extends ChangeNotifier {
   Offset? _mTracerStart;
   DateTime _mNotified = DateTime(2000);
 
+  /// Passa l'operazione al documento annotandola nella ricetta del disegno.
+  void _commit(PaintOp op, BrushTextures tex, void Function() onDone) {
+    try {
+      _annota(op);
+    } catch (_) {}
+    doc.commit(op, tex, onDone);
+  }
+
+  void _annota(PaintOp op) {
+    final r = doc.ricetta;
+    final col = color.toARGB32();
+    String pct(double v) => '${(v * 100).round()}%';
+    if (op is ClearOp || op is ErasePathOp) return;
+    if (op is AdjustOp) {
+      r.annota('regolazione', 'regolazione', 'Regolazione dei colori', 'luminosità, contrasto, tinta', {});
+      return;
+    }
+    if (op is StampOp) {
+      r.annota('timbro', 'timbro', 'Timbri', '', {}, colore: col);
+      return;
+    }
+    if (op is FillOp) {
+      switch (fillStyle) {
+        case FillStyle.pattern:
+          final spec = patternSpec;
+          final d = PatternLibrary.instance.def(spec.id);
+          final orig = PatternLibrary.instance.originale(spec.id);
+          r.annota('motivo_${spec.id}_$orig', 'motivo', 'Secchiello con motivo «${d?.name ?? spec.id}»',
+              '${orig ? 'colori originali' : 'col colore scelto'} · scala ${pct(spec.scale)}',
+              {'motivo': spec.id, 'originale': orig, 'scala': spec.scale},
+              colore: orig ? null : col);
+        case FillStyle.gradient:
+        case FillStyle.linear:
+          final lin = fillStyle == FillStyle.linear;
+          final tipo = lin ? 'lineare' : sfTipo.name;
+          r.annota('sfumatura_$tipo', 'sfumatura', 'Secchiello con sfumatura',
+              lin ? 'sfumatura lineare (trascinando)' : 'sfumatura ${sfTipo.name}, centrata dove si tocca',
+              {'riempimento': fillStyle.name, 'sfumatura': sfTipo.name}, colore: col);
+        default:
+          r.annota('secchiello_${fillStyle.name}', 'secchiello', 'Secchiello', 'colore pieno', {'riempimento': fillStyle.name},
+              colore: col);
+      }
+      return;
+    }
+    if (tool == EditorTool.spiro) {
+      final g = spiro;
+      r.annota('spiro_${g.wheelTeeth}_${g.hole}', 'spirografo', 'Spirografo',
+          'ruota ${g.wheelName ?? '${g.wheelTeeth} denti'} · foro ${g.hole}', {'denti': g.wheelTeeth, 'foro': g.hole},
+          colore: col);
+      return;
+    }
+    if (tool == EditorTool.machine) {
+      final m = machine;
+      r.annota('macchina_${m.kind.name}_${m.presetName}', 'macchina', m.kind.label,
+          m.presetName.isEmpty ? 'regolazioni personali' : 'modello «${m.presetName}»', {'macchina': m.kind.name},
+          colore: col);
+      return;
+    }
+    final b = brush;
+    final sz = size, op_ = opacity;
+    if (b.eraser) {
+      r.annota('gomma_${b.id}', 'gomma', b.name, 'dimensione ${sz.round()}', {'pennello': b.id, 'dimensione': sz});
+      return;
+    }
+    final conMotivo = brushUsesPattern;
+    final mot = conMotivo ? PatternLibrary.instance.def(patternSpec.id)?.name : null;
+    r.annota(
+        'pennello_${b.id}_${sz.round()}_${(op_ * 100).round()}${conMotivo ? '_${patternSpec.id}' : ''}',
+        'pennello',
+        b.name,
+        'dimensione ${sz.round()} · opacità ${pct(op_)}${mot != null ? ' · con motivo «$mot»' : ''}',
+        {'pennello': b.id, 'dimensione': sz, 'opacita': op_, if (conMotivo) 'motivo': patternSpec.id},
+        colore: col);
+  }
+
+  /// Riprende una voce della ricetta: stesso pennello con le stesse regolazioni, stesso riempimento…
+  void riusaVoce(VoceRicetta v) {
+    final x = v.dati;
+    switch (v.tipo) {
+      case 'pennello':
+      case 'gomma':
+        selectBrush(brushById(x['pennello'] as String));
+        if (x['dimensione'] is num) size = (x['dimensione'] as num).toDouble();
+        if (x['opacita'] is num) opacity = (x['opacita'] as num).toDouble();
+        if (x['motivo'] is String) {
+          setPattern(id: x['motivo'] as String);
+          setPatternBrush(true);
+        }
+      case 'motivo':
+        selectTool(EditorTool.fill);
+        setFillStyle(FillStyle.pattern);
+        setPattern(id: x['motivo'] as String, scale: (x['scala'] as num?)?.toDouble());
+        if (x['originale'] is bool) setPatternOriginale(x['originale'] as bool);
+      case 'sfumatura':
+      case 'secchiello':
+        selectTool(EditorTool.fill);
+        final fs = FillStyle.values.where((f) => f.name == x['riempimento']).firstOrNull;
+        if (fs != null) setFillStyle(fs);
+        final st = TipoSfumatura.values.where((t) => t.name == x['sfumatura']).firstOrNull;
+        if (st != null) sfTipo = st;
+      case 'spirografo':
+        selectTool(EditorTool.spiro);
+      case 'macchina':
+        final k = MachineKind.values.where((k) => k.name == x['macchina']).firstOrNull;
+        if (k != null) selectMachine(k);
+    }
+    notifyListeners();
+  }
+
   void selectMachine(MachineKind k) {
     stopMachineAnim();
     stopSpiroAnim();
@@ -1793,7 +1936,7 @@ class EditorController extends ChangeNotifier {
     final ops = <PaintOp>[for (final s in _batchAll) StrokeOp(s)];
     _batchAll.clear();
     machineBatch.clear();
-    doc.commit(ops.length == 1 ? ops.first : GroupOp(ops), app.textures, _afterCommit);
+    _commit(ops.length == 1 ? ops.first : GroupOp(ops), app.textures, _afterCommit);
     final img = machineBatchImage;
     machineBatchImage = null;
     img?.dispose();
@@ -2068,7 +2211,7 @@ class EditorController extends ChangeNotifier {
       current = null;
       if (s != null && s.points.isNotEmpty) {
         _registra(s);
-        doc.commit(SymmetricOp(StrokeOp(s), machine.repeatTransforms()), app.textures, _afterCommit);
+        _commit(SymmetricOp(StrokeOp(s), machine.repeatTransforms()), app.textures, _afterCommit);
       }
       repaint.ping();
       notifyListeners();
@@ -2087,7 +2230,7 @@ class EditorController extends ChangeNotifier {
       current = null;
       if (s != null && s.points.length > 1) {
         _registra(s);
-        doc.commit(StrokeOp(s), app.textures, _afterCommit);
+        _commit(StrokeOp(s), app.textures, _afterCommit);
       }
       repaint.ping();
       notifyListeners();
@@ -2234,7 +2377,7 @@ class EditorController extends ChangeNotifier {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
     m.paintResult(c);
-    doc.commit(PictureOp(rec.endRecording()), app.textures, _afterCommit);
+    _commit(PictureOp(rec.endRecording()), app.textures, _afterCommit);
     m.reset();
     repaint.ping();
     notifyListeners();

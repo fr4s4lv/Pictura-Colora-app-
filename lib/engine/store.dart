@@ -399,6 +399,7 @@ class ArtworkStore extends ChangeNotifier {
       await linesFile.delete();
     }
     if (d.timelapse.dirty) await d.timelapse.save(File('${dir.path}/timelapse.bin'));
+    if (d.ricetta.dirty) await d.ricetta.save(File('${dir.path}/ricetta.json'));
     final thumb = await d.compositeImage(maxSide: 420);
     await thumbFile(d.id).writeAsBytes(await encodePng(thumb), flush: true);
     thumb.dispose();
@@ -514,6 +515,7 @@ class ArtworkStore extends ChangeNotifier {
     d.challenge = m.challenge;
     d.rev = m.rev;
     await d.timelapse.load(File('${dir.path}/timelapse.bin'));
+    await d.ricetta.load(File('${dir.path}/ricetta.json'));
     await d.rebuildPaper(tex);
     return d;
   }
@@ -538,7 +540,7 @@ class ArtworkStore extends ChangeNotifier {
     await dst.create(recursive: true);
     await for (final e in src.list()) {
       final name = e.uri.pathSegments.last;
-      if (e is File && (name.endsWith('.png') || name == 'timelapse.bin')) await e.copy('${dst.path}/$name');
+      if (e is File && (name.endsWith('.png') || name == 'timelapse.bin' || name == 'ricetta.json')) await e.copy('${dst.path}/$name');
     }
     final copy = ArtworkMeta.fromJson(m.toJson()..['id'] = id);
     copy.name = '${m.name} (copia)';
