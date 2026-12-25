@@ -30,11 +30,52 @@ Future<void> main() async {
       await windowManager.focus();
     });
   }
+  // subito una schermata con il logo: il resto si prepara mentre la si guarda
+  runApp(const _Avvio());
+  final inizio = DateTime.now();
   final app = await AppServices.init();
+  AppServices.tempiAvvio.add(('Totale', DateTime.now().difference(inizio).inMilliseconds));
   Studio.apply(app.settings.themeMode, WidgetsBinding.instance.platformDispatcher.platformBrightness);
   runApp(PicturaApp(app: app));
   // le tavole dei corsi servono solo nelle lezioni: si caricano dopo, senza far aspettare
   unawaited(loadPlates());
+}
+
+/// Schermata d'apertura, finché i servizi non sono pronti.
+class _Avvio extends StatelessWidget {
+  const _Avvio();
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(-0.6, -0.9),
+            radius: 1.5,
+            colors: [Color(0xFF2E2A34), Color(0xFF17151B)],
+          ),
+        ),
+        alignment: Alignment.center,
+        child: const Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Pictura',
+              style: TextStyle(
+                  color: Color(0xFFF4EEE6),
+                  fontSize: 44,
+                  fontFamily: 'serif',
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.none)),
+          SizedBox(height: 18),
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFFF08A24)),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 class PicturaApp extends StatefulWidget {

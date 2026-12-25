@@ -18,17 +18,31 @@ class AppServices {
 
   AppServices._(this.textures, this.settings, this.store, this.cartella);
 
+  /// Quanto ha richiesto ogni passo dell'avvio (millisecondi), da mostrare nelle impostazioni.
+  static final List<(String, int)> tempiAvvio = [];
+
   static Future<AppServices> init() async {
+    tempiAvvio.clear();
+    final sw = Stopwatch()..start();
+    void passo(String nome) {
+      tempiAvvio.add((nome, sw.elapsedMilliseconds));
+      sw.reset();
+    }
+
     final dir = await _dataDir();
     if (!await dir.exists()) await dir.create(recursive: true);
     final settings = await AppSettings.load(dir);
+    passo('Impostazioni');
     final textures = await BrushTextures.create();
+    passo('Trame dei pennelli');
     await PatternLibrary.instance.init(dataDir: dir);
-    PatternLibrary.instance.modi = settings.motiviModi;
+    PatternLibrary.instance.originali = settings.motiviOriginali;
+    passo('Motivi');
     final locale = Directory('${dir.path}/opere');
     final store = ArtworkStore(locale);
     final cartella = CartellaDisegni(settings, store, locale);
     await cartella.avvia();
+    passo('Disegni e cartella');
     return AppServices._(textures, settings, store, cartella);
   }
 
@@ -38,7 +52,7 @@ class AppServices {
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
     await PatternLibrary.instance.init(dataDir: dir);
-    PatternLibrary.instance.modi = settings.motiviModi;
+    PatternLibrary.instance.originali = settings.motiviOriginali;
     final locale = Directory('${dir.path}/opere');
     final store = ArtworkStore(locale);
     await store.init();

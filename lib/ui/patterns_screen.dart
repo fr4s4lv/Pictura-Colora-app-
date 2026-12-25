@@ -36,7 +36,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
           height: 420,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: CustomPaint(painter: _BigPatternPainter(d.id, color)),
+            child: CustomPaint(painter: _BigPatternPainter(d.id, color, widget.app.settings.motiviOriginali)),
           ),
         ),
         actions: [
@@ -91,7 +91,19 @@ class _PatternsScreenState extends State<PatternsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 10, 28, 4),
               child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text('COLORE', style: Studio.label),
+                for (final (orig, nome) in [(true, 'Colori originali'), (false, 'Col colore scelto')])
+                  ChoiceChip(
+                    label: Text(nome),
+                    selected: widget.app.settings.motiviOriginali == orig,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() {
+                      widget.app.settings.motiviOriginali = orig;
+                      PatternLibrary.instance.originali = orig;
+                      widget.app.settings.save();
+                    }),
+                  ),
+                if (!widget.app.settings.motiviOriginali) Text('COLORE', style: Studio.label),
+                if (!widget.app.settings.motiviOriginali)
                 for (final c in _quick)
                   GestureDetector(
                     onTap: () => setState(() => color = c),
@@ -140,7 +152,9 @@ class _PatternsScreenState extends State<PatternsScreen> {
                               boxShadow: [BoxShadow(color: Studio.palette.shadow, blurRadius: 8, offset: const Offset(0, 3))],
                             ),
                             clipBehavior: Clip.antiAlias,
-                            child: CustomPaint(painter: PatternSwatchPainter(d.id, color, PatternSecond.auto, 0)),
+                            child: CustomPaint(
+                                painter: PatternSwatchPainter(
+                                    d.id, color, PatternSecond.auto, 0, widget.app.settings.motiviOriginali)),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -166,7 +180,8 @@ class _PatternsScreenState extends State<PatternsScreen> {
 class _BigPatternPainter extends CustomPainter {
   final String id;
   final Color color;
-  _BigPatternPainter(this.id, this.color);
+  final bool originale;
+  _BigPatternPainter(this.id, this.color, this.originale);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -175,10 +190,10 @@ class _BigPatternPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = Studio.paper);
     if (d == null) return;
     // circa due ripetizioni e mezza in larghezza
-    final p = lib.paint(PatternSpec(id, scale: size.width / 2.5 / d.size), color);
+    final p = lib.paint(PatternSpec(id, scale: size.width / 2.5 / d.size, originale: originale), color);
     if (p != null) canvas.drawRect(Offset.zero & size, p);
   }
 
   @override
-  bool shouldRepaint(covariant _BigPatternPainter old) => old.id != id || old.color != color;
+  bool shouldRepaint(covariant _BigPatternPainter old) => old.id != id || old.color != color || old.originale != originale;
 }

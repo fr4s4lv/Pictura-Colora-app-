@@ -96,8 +96,8 @@ class AppSettings extends ChangeNotifier {
   String? localitaTrovata;
   String? localitaGiorno;
 
-  /// Motivi con i colori originali (true) o con il colore scelto (false), per id.
-  Map<String, bool> motiviModi = {};
+  /// Motivi con i colori originali (true) o con il colore scelto (false).
+  bool motiviOriginali = true;
 
   /// Suggerimenti già mostrati (per esempio il gesto di ogni macchina).
   Set<String> suggerimentiVisti = {};
@@ -147,8 +147,7 @@ class AppSettings extends ChangeNotifier {
         s.citta = (j['citta'] as String?) ?? '';
         s.localitaTrovata = j['localitaTrovata'] as String?;
         s.localitaGiorno = j['localitaGiorno'] as String?;
-        final mm = j['motiviModi'];
-        if (mm is Map) s.motiviModi = {for (final e in mm.entries) e.key.toString(): e.value == true};
+        s.motiviOriginali = (j['motiviOriginali'] as bool?) ?? true;
         final sv = j['suggerimentiVisti'];
         if (sv is List) s.suggerimentiVisti = {for (final x in sv) x.toString()};
         final sw = j['spiroWheels'], sr = j['spiroRings'];
@@ -223,7 +222,7 @@ class AppSettings extends ChangeNotifier {
         if (localitaTrovata != null) 'localitaTrovata': localitaTrovata,
         if (localitaGiorno != null) 'localitaGiorno': localitaGiorno,
         'suggerimentiVisti': suggerimentiVisti.toList(),
-        'motiviModi': motiviModi,
+        'motiviOriginali': motiviOriginali,
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
         'machinePresets': machinePresets,

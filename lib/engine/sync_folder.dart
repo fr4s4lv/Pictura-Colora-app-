@@ -52,7 +52,8 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
       if (stato == StatoCartella.collegata) await PicturaNativo.scaricaCartella(dir.path);
     };
     if (scelta) {
-      final r = await _apri();
+      // dentro alcuni contenitori la cartella può non rispondere: non si aspetta all'infinito
+      final r = await _apri().timeout(const Duration(seconds: 6), onTimeout: () => null);
       if (r != null) {
         await store.usaRadice(r);
         stato = StatoCartella.collegata;

@@ -1562,9 +1562,9 @@ class PatternPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (sel != null) ...[
+        ...[
           const SizedBox(height: 4),
-          Text('COLORI DEL MOTIVO', style: Studio.label),
+          Text('MOSTRA I MOTIVI', style: Studio.label),
           const SizedBox(height: 5),
           Wrap(spacing: 5, runSpacing: 5, children: [
             _SmallChip(label: 'Col mio colore', selected: !orig, onTap: () => ctrl.setPatternOriginale(false)),
@@ -1621,8 +1621,8 @@ class PatternSwatchPainter extends CustomPainter {
   final Color color;
   final PatternSecond second;
   final double angle;
-  final bool originale;
-  PatternSwatchPainter(this.id, this.color, this.second, this.angle, [this.originale = false]);
+  final bool? originale;
+  PatternSwatchPainter(this.id, this.color, this.second, this.angle, [this.originale]);
 
   @override
   void paint(Canvas canvas, Size size) {

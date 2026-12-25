@@ -322,6 +322,15 @@ Future<void> showSettingsDialog(BuildContext context, AppSettings st) {
                 ),
                 const SizedBox(height: 4),
                 const Divider(),
+                Text('Tempi di avvio', style: labelStyle),
+                Text(
+                  AppServices.tempiAvvio.isEmpty
+                      ? 'Non disponibili'
+                      : AppServices.tempiAvvio.map((e) => '${e.$1}: ${(e.$2 / 1000).toStringAsFixed(1)} s').join('\n'),
+                  style: TextStyle(color: Studio.textDim, fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 8),
+                const Divider(),
                 Text('Saluto', style: labelStyle),
                 SwitchListTile(
                   dense: true,

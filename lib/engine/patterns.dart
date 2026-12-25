@@ -696,11 +696,30 @@ class PatternLibrary {
 
   List<PatternDef> get all => [...kBuiltInPatterns, ...custom];
 
-  /// Per ogni motivo, se usarlo con i colori originali (true) o con il colore scelto (false).
-  /// È la mappa delle impostazioni: chi la cambia poi salva.
-  Map<String, bool> modi = {};
+  /// Tutti i motivi con i colori originali (true) o con il colore scelto (false).
+  bool originali = true;
 
-  bool originale(String id) => modi[id] ?? def(id)?.originaleDiBase ?? false;
+  bool originale(String id) => originali;
+
+  /// Mattonelle già colorate (il colore è «cotto» nell'immagine: niente filtri sul pennello,
+  /// che su iPad lasciavano sottili righe bianche fra una mattonella e l'altra).
+  final Map<String, ui.Image> _cotte = {};
+
+  ui.Image _cuoci(String key, ui.Image img, ui.ColorFilter filtro) {
+    final hit = _cotte.remove(key);
+    if (hit != null) return _cotte[key] = hit;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()));
+    c.drawImage(img, Offset.zero, Paint()..colorFilter = filtro);
+    final pic = rec.endRecording();
+    final out = pic.toImageSync(img.width, img.height);
+    pic.dispose();
+    _cotte[key] = out;
+    while (_cotte.length > 64) {
+      _cotte.remove(_cotte.keys.first);
+    }
+    return out;
+  }
 
   Color _mainOriginale(PatternDef d) => Color(_originaliMulti[d.id] ??
       _originaliAllegri[d.id] ??
@@ -878,32 +897,33 @@ class PatternLibrary {
     if (d == null) return null;
     final orig = spec.originale ?? originale(spec.id);
     final fisso = d.file != null || _fissi.contains(d.id);
-    final img = d.multi != null ? _multiTile(d, orig || fisso ? _mainOriginale(d) : main) : tile(spec.id);
+    var img = d.multi != null ? _multiTile(d, orig || fisso ? _mainOriginale(d) : main) : tile(spec.id);
     if (img == null) return null;
+    if (d.colored) {
+      if (!orig && fisso) img = _cuoci('${d.id}|t|${main.toARGB32()}', img, _tinta(main));
+    } else {
+      final o = _originaliMono[d.id];
+      final ink = orig ? Color(o?.$1 ?? 0xFF3A6EA5) : main;
+      final b = orig ? Color(o?.$2 ?? 0xFFFFFFFF) : secondColor(d, spec.second, main);
+      double ch(double v) => v * 255;
+      final k = [
+        (ch(ink.r) - ch(b.r)) / 255, (ch(ink.g) - ch(b.g)) / 255,
+        (ch(ink.b) - ch(b.b)) / 255, (ch(ink.a) - ch(b.a)) / 255,
+      ];
+      final filtro = ui.ColorFilter.matrix([
+        k[0], 0, 0, 0, ch(b.r), //
+        k[1], 0, 0, 0, ch(b.g),
+        k[2], 0, 0, 0, ch(b.b),
+        k[3], 0, 0, 0, ch(b.a),
+      ]);
+      img = _cuoci('${d.id}|m|${ink.toARGB32()}|${b.toARGB32()}', img, filtro);
+    }
     final s = spec.scale * d.size / img.width;
     final a = spec.angle * math.pi / 180;
     final ca = math.cos(a) * s, sa = math.sin(a) * s;
     final m = Float64List.fromList([ca, sa, 0, 0, -sa, ca, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     final p = Paint()
       ..shader = ui.ImageShader(img, ui.TileMode.repeated, ui.TileMode.repeated, m, filterQuality: ui.FilterQuality.medium);
-    if (d.colored) {
-      if (!orig && fisso) p.colorFilter = _tinta(main);
-    } else {
-      final o = _originaliMono[d.id];
-      if (orig) main = Color(o?.$1 ?? 0xFF3A6EA5);
-      final b = orig ? Color(o?.$2 ?? 0xFFFFFFFF) : secondColor(d, spec.second, main);
-      double ch(double v) => v * 255;
-      final k = [
-        (ch(main.r) - ch(b.r)) / 255, (ch(main.g) - ch(b.g)) / 255,
-        (ch(main.b) - ch(b.b)) / 255, (ch(main.a) - ch(b.a)) / 255,
-      ];
-      p.colorFilter = ui.ColorFilter.matrix([
-        k[0], 0, 0, 0, ch(b.r), //
-        k[1], 0, 0, 0, ch(b.g),
-        k[2], 0, 0, 0, ch(b.b),
-        k[3], 0, 0, 0, ch(b.a),
-      ]);
-    }
     return p;
   }
 }

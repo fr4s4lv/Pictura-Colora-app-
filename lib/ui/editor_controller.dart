@@ -373,7 +373,8 @@ class EditorController extends ChangeNotifier {
 
   /// Motivo corrente con i colori originali o con il colore scelto.
   void setPatternOriginale(bool orig) {
-    app.settings.motiviModi[app.settings.patternId] = orig;
+    app.settings.motiviOriginali = orig;
+    PatternLibrary.instance.originali = orig;
     _saveSettingsSoon();
     notifyListeners();
   }
