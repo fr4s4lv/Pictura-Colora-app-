@@ -1,0 +1,60 @@
+
+::group::✅ Passing tests
+✅ anteprime
+Disegno a immagine: 2048×1965
+Caleidoscopio: Disegna
+Caleidoscopio: 8 spicchi
+Caleidoscopio: Tramonto
+Caleidoscopio: Notte
+Mandala: 0 annullamenti
+Mandala: 2 annullamenti
+Mandala: 2 annullamenti
+
+Warning: A call to tap() with finder "Found 1 widget with widget matching predicate: [
+  RawTooltip-[LabeledGlobalKey<RawTooltipState>#31312]("Secchiello", hover delay: 0:00:00.500000, touch delay: 0:00:01.500000, dismiss delay: 0:00:00.100000, triggerMode: TooltipTriggerMode.longPress, enableFeedback: true, positionDelegate: Closure: (TooltipPositionContext) => Offset from Function '_getDefaultPositionDelegate@1957220820':., state: RawTooltipState#7539b(ticker inactive)),
+]" derived an Offset (Offset(50.0, 546.5)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: _RenderLayoutSurrogateProxyBox#0b09a relayoutBoundary=up32
+The hit test result at that offset is: HitTestResult(RenderPointerListener#91478@Offset(50.0, 546.5), RenderSemanticsGestureHandler#919c0@Offset(50.0, 546.5), RenderStack#04293@Offset(50.0, 546.5), RenderStack#35446@Offset(50.0, 546.5), _RenderLayoutBuilder#c5134@Offset(50.0, 546.5), RenderPadding#1099d@Offset(50.0, 546.5), RenderCustomMultiChildLayoutBox#c5ca7@Offset(50.0, 546.5), _RenderInkFeatures#3f0bd@Offset(50.0, 546.5), RenderPhysicalModel#54946@Offset(50.0, 546.5), RenderSemanticsAnnotations#4b3e4@Offset(50.0, 546.5), RenderSemanticsAnnotations#11650@Offset(50.0, 546.5), RenderSemanticsAnnotations#857f3@Offset(50.0, 546.5), RenderRepaintBoundary#73ad3@Offset(50.0, 546.5), RenderIgnorePointer#d4421@Offset(50.0, 546.5), _RenderSnapshotWidget#cef44@Offset(50.0, 546.5), _RenderSnapshotWidget#ace4b@Offset(50.0, 546.5), _RenderSnapshotWidget#981a8@Offset(50.0, 546.5), _RenderSnapshotWidget#0260a@Offset(50.0, 546.5), RenderRepaintBoundary#98801@Offset(50.0, 546.5), RenderSemanticsAnnotations#4988a@Offset(50.0, 546.5), RenderOffstage#835f5@Offset(50.0, 546.5), RenderSemanticsAnnotations#9c852@Offset(50.0, 546.5), _RenderTheater#96f5d@Offset(50.0, 546.5), RenderAbsorbPointer#b617f@Offset(50.0, 546.5), RenderPointerListener#a76c6@Offset(50.0, 546.5), RenderSemanticsAnnotations#a2852@Offset(50.0, 546.5), RenderSemanticsAnnotations#2c32d@Offset(50.0, 546.5), RenderSemanticsAnnotations#8fad6@Offset(50.0, 546.5), RenderSemanticsAnnotations#0ef57@Offset(50.0, 546.5), RenderTapRegionSurface#81c85@Offset(50.0, 546.5), RenderSemanticsAnnotations#5e859@Offset(50.0, 546.5), RenderSemanticsAnnotations#9d850@Offset(50.0, 546.5), RenderRepaintBoundary#6be50@Offset(50.0, 546.5), HitTestEntry<HitTestTarget>#cc0b1(_ReusableRenderView#e9ab2), HitTestEntry<HitTestTarget>#a175b(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2164:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1946:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1079:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Pictura-Colora-app-/Pictura-Colora-app-/test/anteprime_test.dart:687:13)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with widget matching predicate (ignoring all but first): [
+  Tooltip("Matite · Matita colorata", position: above, dependencies: [InheritedCupertinoTheme, _InheritedTheme, _LocalizationsScope-[GlobalKey#bbdca]], state: TooltipState#c30a9),
+]" derived an Offset (Offset(50.0, 173.5)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: _RenderLayoutSurrogateProxyBox#be3e2 relayoutBoundary=up32
+The hit test result at that offset is: HitTestResult(RenderPointerListener#ecee4@Offset(50.0, 173.5), RenderSemanticsGestureHandler#fe616@Offset(50.0, 173.5), RenderStack#a90b2@Offset(50.0, 173.5), RenderStack#35446@Offset(50.0, 173.5), _RenderLayoutBuilder#c5134@Offset(50.0, 173.5), RenderPadding#1099d@Offset(50.0, 173.5), RenderCustomMultiChildLayoutBox#c5ca7@Offset(50.0, 173.5), _RenderInkFeatures#3f0bd@Offset(50.0, 173.5), RenderPhysicalModel#54946@Offset(50.0, 173.5), RenderSemanticsAnnotations#4b3e4@Offset(50.0, 173.5), RenderSemanticsAnnotations#11650@Offset(50.0, 173.5), RenderSemanticsAnnotations#857f3@Offset(50.0, 173.5), RenderRepaintBoundary#73ad3@Offset(50.0, 173.5), RenderIgnorePointer#d4421@Offset(50.0, 173.5), _RenderSnapshotWidget#cef44@Offset(50.0, 173.5), _RenderSnapshotWidget#ace4b@Offset(50.0, 173.5), _RenderSnapshotWidget#981a8@Offset(50.0, 173.5), _RenderSnapshotWidget#0260a@Offset(50.0, 173.5), RenderRepaintBoundary#98801@Offset(50.0, 173.5), RenderSemanticsAnnotations#4988a@Offset(50.0, 173.5), RenderOffstage#835f5@Offset(50.0, 173.5), RenderSemanticsAnnotations#9c852@Offset(50.0, 173.5), _RenderTheater#96f5d@Offset(50.0, 173.5), RenderAbsorbPointer#b617f@Offset(50.0, 173.5), RenderPointerListener#a76c6@Offset(50.0, 173.5), RenderSemanticsAnnotations#a2852@Offset(50.0, 173.5), RenderSemanticsAnnotations#2c32d@Offset(50.0, 173.5), RenderSemanticsAnnotations#8fad6@Offset(50.0, 173.5), RenderSemanticsAnnotations#0ef57@Offset(50.0, 173.5), RenderTapRegionSurface#81c85@Offset(50.0, 173.5), RenderSemanticsAnnotations#5e859@Offset(50.0, 173.5), RenderSemanticsAnnotations#9d850@Offset(50.0, 173.5), RenderRepaintBoundary#6be50@Offset(50.0, 173.5), HitTestEntry<HitTestTarget>#d327f(_ReusableRenderView#e9ab2), HitTestEntry<HitTestTarget>#d6f37(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2164:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1946:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1079:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Pictura-Colora-app-/Pictura-Colora-app-/test/anteprime_test.dart:726:15)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+SVG foto: 4501 kB
+JPEG dal convertitore: 300×225, luminosità media 0.86
+Formati: SVG 15 kB · TIFF 1054 kB (600×450) · BMP 791 kB · PSD 91 kB 600×450 livelli 2 · ORA 42 kB
+Fotogrammi registrati: 20
+::endgroup::
+
+🎉 1 test passed.
