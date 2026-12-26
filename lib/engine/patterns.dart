@@ -830,10 +830,7 @@ class PatternLibrary {
     if (i < 0 || j < 0 || j >= custom.length) return;
     final d = custom.removeAt(i);
     custom.insert(j, d);
-    final cartella = _dir;
-    if (cartella != null) {
-      await File('${cartella.path}/ordine.json').writeAsString(jsonEncode([for (final e in custom) e.id]), flush: true);
-    }
+    await _scriviOrdine();
   }
 
   /// Crea un motivo da una foto: un quadrato centrale ripetuto a specchio
@@ -877,8 +874,155 @@ class PatternLibrary {
         size: mirror ? 300 : 600, file: f.path);
     custom.add(d);
     _tiles[d.id] = img;
+    final sh = _condivisa;
+    if (sh != null) {
+      try {
+        if (!await sh.exists()) await sh.create(recursive: true);
+        await f.copy('${sh.path}/$name.png');
+        await _scriviOrdine();
+      } catch (_) {}
+    }
     return d;
   }
+
+  // --- motivi da foto condivisi nella cartella dei disegni (sottocartella «Motivi»)
+
+  Directory? _condivisa;
+  bool _sincronizzando = false;
+
+  String _nomeFile(String id) => '${id.replaceFirst('foto_', '')}.png';
+
+  Future<Map<String, String>> _leggiMappa(File f) async {
+    try {
+      if (await f.exists()) {
+        final j = jsonDecode(await f.readAsString());
+        if (j is Map) return {for (final e in j.entries) e.key.toString(): e.value.toString()};
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  Future<List<String>> _leggiLista(File f) async {
+    try {
+      if (await f.exists()) return (jsonDecode(await f.readAsString()) as List).map((e) => e.toString()).toList();
+    } catch (_) {}
+    return [];
+  }
+
+  Future<void> _scriviOrdine() async {
+    final j = jsonEncode([for (final e in custom) e.id]);
+    for (final d in [_dir, _condivisa]) {
+      if (d == null) continue;
+      try {
+        if (await d.exists()) await File('${d.path}/ordine.json').writeAsString(j, flush: true);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _scriviNomi() async {
+    for (final d in [_dir, _condivisa]) {
+      if (d == null) continue;
+      try {
+        if (await d.exists()) await File('${d.path}/nomi.json').writeAsString(jsonEncode(_nomi), flush: true);
+      } catch (_) {}
+    }
+  }
+
+  /// Mette in comune i motivi da foto con la cartella dei disegni [radice]:
+  /// quelli che mancano là vi si copiano, quelli che mancano qui si prendono;
+  /// nomi, ordine ed eliminazioni fatti su un dispositivo valgono anche sugli altri.
+  /// Restituisce true se è cambiato qualcosa nei motivi di questo dispositivo.
+  Future<bool> sincronizza(Directory radice) async {
+    final locale = _dir;
+    if (locale == null || _sincronizzando) return false;
+    _sincronizzando = true;
+    var cambiato = false;
+    try {
+      final sh = Directory('${radice.path}${Platform.pathSeparator}Motivi');
+      _condivisa = sh;
+      if (!await sh.exists()) await sh.create(recursive: true);
+      if (!await locale.exists()) await locale.create(recursive: true);
+      final eliminati = (await _leggiLista(File('${sh.path}/eliminati.json'))).toSet();
+      // eliminati altrove: via anche qui
+      for (final d in [...custom]) {
+        if (eliminati.contains(d.id)) {
+          custom.removeWhere((e) => e.id == d.id);
+          _tiles.remove(d.id)?.dispose();
+          try {
+            await File(d.file!).delete();
+          } catch (_) {}
+          cambiato = true;
+        }
+      }
+      // da qui alla cartella
+      for (final d in custom) {
+        final dest = File('${sh.path}/${_nomeFile(d.id)}');
+        if (!await dest.exists() && d.file != null) {
+          try {
+            await File(d.file!).copy(dest.path);
+          } catch (_) {}
+        }
+      }
+      // dalla cartella a qui
+      final nomiLa = await _leggiMappa(File('${sh.path}/nomi.json'));
+      final files = sh.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+      for (final f in files) {
+        final base = f.uri.pathSegments.last.replaceAll('.png', '');
+        final id = 'foto_$base';
+        if (eliminati.contains(id) || custom.any((e) => e.id == id)) continue;
+        try {
+          final bytes = await f.readAsBytes();
+          final img = await decodeImageBytes(bytes);
+          final mio = File('${locale.path}/$base.png');
+          await mio.writeAsBytes(bytes, flush: true);
+          custom.add(PatternDef(id, nomiLa[id] ?? _nomi[id] ?? 'Motivo ${custom.length + 1}', PatternFamily.personali,
+              null,
+              size: img.width >= 600 ? 600 : 300, file: mio.path));
+          _tiles[id] = img;
+          cambiato = true;
+        } catch (_) {
+          // non ancora scaricato: si riproverà
+        }
+      }
+      // nomi: quelli della cartella sono i più recenti
+      for (final e in nomiLa.entries) {
+        if (_nomi[e.key] != e.value) {
+          _nomi[e.key] = e.value;
+          final i = custom.indexWhere((d) => d.id == e.key);
+          if (i >= 0) {
+            final d = custom[i];
+            custom[i] = PatternDef(d.id, e.value, d.family, null, size: d.size, file: d.file);
+            cambiato = true;
+          }
+        }
+      }
+      // ordine: quello della cartella, con in fondo i motivi che non conosce
+      final ord = await _leggiLista(File('${sh.path}/ordine.json'));
+      if (ord.isNotEmpty) {
+        final prima = [for (final d in custom) d.id].join(',');
+        final orig = [...custom];
+        int pos(PatternDef d) {
+          final i = ord.indexOf(d.id);
+          return i < 0 ? ord.length + orig.indexOf(d) : i;
+        }
+
+        custom.sort((a, b) => pos(a).compareTo(pos(b)));
+        if ([for (final d in custom) d.id].join(',') != prima) cambiato = true;
+      }
+      // si riscrive solo se serve, per non far ripartire ogni volta la sincronizzazione della cartella
+      final nomiCambiati = _nomi.length != nomiLa.length || _nomi.entries.any((e) => nomiLa[e.key] != e.value);
+      if (nomiCambiati) await _scriviNomi();
+      if ([for (final d in custom) d.id].join(',') != ord.join(',')) await _scriviOrdine();
+    } catch (_) {
+    } finally {
+      _sincronizzando = false;
+    }
+    return cambiato;
+  }
+
+  /// La cartella dei disegni non è più collegata: i motivi restano solo su questo dispositivo.
+  void scollega() => _condivisa = null;
 
   /// Nomi dati ai motivi da foto (id → nome), salvati in motivi/nomi.json.
   final Map<String, String> _nomi = {};
@@ -889,8 +1033,7 @@ class PatternLibrary {
     final d = custom[i];
     custom[i] = PatternDef(d.id, nome.trim(), d.family, null, size: d.size, file: d.file);
     _nomi[id] = nome.trim();
-    final dir = _dir;
-    if (dir != null) await File('${dir.path}/nomi.json').writeAsString(jsonEncode(_nomi), flush: true);
+    await _scriviNomi();
   }
 
   Future<void> remove(String id) async {
@@ -901,6 +1044,17 @@ class PatternLibrary {
     try {
       await File(d!.file!).delete();
     } catch (_) {}
+    final sh = _condivisa;
+    if (sh != null) {
+      try {
+        final f = File('${sh.path}/${_nomeFile(id)}');
+        if (await f.exists()) await f.delete();
+        final el = File('${sh.path}/eliminati.json');
+        final lista = await _leggiLista(el);
+        if (!lista.contains(id)) await el.writeAsString(jsonEncode([...lista, id]), flush: true);
+      } catch (_) {}
+    }
+    await _scriviOrdine();
   }
 
   Color secondColor(PatternDef d, PatternSecond s, Color main) {

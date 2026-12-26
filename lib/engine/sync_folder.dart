@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pictura_nativo/pictura_nativo.dart';
 
+import 'patterns.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'tempi.dart';
@@ -63,6 +64,7 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
           final sw = Stopwatch()..start();
           await store.usaRadice(r);
           kTempiAvvio.add(('Lettura dei disegni (in sottofondo)', sw.elapsedMilliseconds));
+          await PatternLibrary.instance.sincronizza(r);
           _avviaControllo();
           notifyListeners();
           unawaited(aggiorna());
@@ -126,6 +128,7 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
     await settings.save();
     await store.usaRadice(r);
     stato = StatoCartella.collegata;
+    await PatternLibrary.instance.sincronizza(r);
     _avviaControllo();
     notifyListeners();
     unawaited(aggiorna());
@@ -143,6 +146,7 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
     settings.cartellaSegnalibro = null;
     settings.cartellaNome = null;
     await settings.save();
+    PatternLibrary.instance.scollega();
     await store.usaRadice(locale);
     stato = StatoCartella.dispositivo;
     inArrivo = 0;
@@ -160,6 +164,7 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
     }
     await store.usaRadice(r);
     stato = StatoCartella.collegata;
+    await PatternLibrary.instance.sincronizza(r);
     _avviaControllo();
     notifyListeners();
     unawaited(aggiorna());
@@ -178,6 +183,7 @@ class CartellaDisegni extends ChangeNotifier with WidgetsBindingObserver {
       }
       inArrivo = await PicturaNativo.scaricaCartella(store.root.path);
       await store.aggiornaSeCambiato();
+      await PatternLibrary.instance.sincronizza(store.root);
       ultimoControllo = DateTime.now();
     } catch (_) {
       // si riproverà al prossimo controllo
