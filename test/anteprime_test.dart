@@ -250,6 +250,18 @@ void main() {
       await t.pump(const Duration(milliseconds: 33));
     }
     await _shot(t, '52_caleidoscopio_tre_specchi');
+    for (final (stile, nome) in [('Luce', '52_caleidoscopio_stile_luce'), ('Arcobaleno', '52_caleidoscopio_stile_arcobaleno')]) {
+      await t.ensureVisible(find.widgetWithText(ChoiceChip, stile));
+      await t.pump();
+      await t.tap(find.widgetWithText(ChoiceChip, stile));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+      }
+      await _shot(t, nome);
+    }
+    await t.ensureVisible(find.widgetWithText(ChoiceChip, 'Vetri'));
+    await t.tap(find.widgetWithText(ChoiceChip, 'Vetri'));
+    await t.pump();
     await t.tap(find.byTooltip('Caleidoscopio a tutto schermo'));
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 33));

@@ -2,12 +2,22 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart' show Alignment, HSLColor, LinearGradient, RadialGradient;
+import 'package:flutter/painting.dart' show Alignment, HSLColor, HSVColor, LinearGradient, RadialGradient;
 
 /// Caleidoscopio: vetri colorati in una cella rotonda che cadono e si rimescolano
 /// quando si gira il tubo; due specchi a V li moltiplicano in [spicchi] settori.
 
 enum FormaVetri { vetri, perline, misti }
+
+/// Come si vedono i vetri: vetro colorato, luce che si somma, nastri arcobaleno.
+enum StileCaleido {
+  vetri('Vetri'),
+  luce('Luce'),
+  arcobaleno('Arcobaleno');
+
+  final String label;
+  const StileCaleido(this.label);
+}
 
 enum FondoCaleido {
   controluce('Controluce', Color(0xFFFBF5E6), true),
@@ -51,6 +61,10 @@ class ScenaCaleido {
 
   /// 2: due specchi a V (rosone); 3: tre specchi a triangolo (motivo su tutto il campo).
   int specchi;
+  StileCaleido stile = StileCaleido.vetri;
+
+  /// Quantità di dettagli fini (fili, scintille, trama) negli stili «Luce» e «Arcobaleno», da 0 a 1.
+  double ricchezza = 0.6;
   double tubo = 0; // rotazione del tubo
   final List<Vetro> vetri = [];
   final List<TrattoCaleido> tratti = [];
@@ -71,7 +85,9 @@ class ScenaCaleido {
   ScenaCaleido copia() {
     final s = ScenaCaleido(
         palette: palette, spicchi: spicchi, forma: forma, fondo: fondo, quanti: 0, seed: seed, specchi: specchi)
-      ..tubo = tubo;
+      ..tubo = tubo
+      ..stile = stile
+      ..ricchezza = ricchezza;
     s.vetri
       ..clear()
       ..addAll(vetri.map((v) => v.copy()));
@@ -378,6 +394,14 @@ void _cella(Canvas c, ScenaCaleido s, {required bool contorni, double rotazione 
     ..strokeWidth = 0.006
     ..strokeJoin = StrokeJoin.round
     ..color = const Color(0xFF111111);
+  if (!contorni && s.stile == StileCaleido.luce) {
+    _cellaLuce(c, s);
+    return;
+  }
+  if (!contorni && s.stile == StileCaleido.arcobaleno) {
+    _cellaArcobaleno(c, s);
+    return;
+  }
   if (!contorni) _smerigliato(c, s.fondo);
   final lum = s.fondo.luminoso;
   if (!contorni && !lum) {
@@ -420,6 +444,138 @@ void _cella(Canvas c, ScenaCaleido s, {required bool contorni, double rotazione 
       path.lineTo(q.dx, q.dy);
     }
     c.drawPath(path, p);
+  }
+}
+
+// --- stile «Luce»: forme luminose che si sommano dove si incrociano
+
+Color _fondoScuro(ScenaCaleido s) => s.fondo.luminoso ? const Color(0xFF07040F) : _scurisci(s.fondo.color, 0.35);
+
+void _cellaLuce(Canvas c, ScenaCaleido s) {
+  final bg = _fondoScuro(s);
+  c.drawCircle(
+      Offset.zero,
+      1.3,
+      Paint()
+        ..shader = RadialGradient(colors: [_schiarisci(bg, 0.06), bg]).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.3)));
+  final ric = s.ricchezza.clamp(0.0, 1.0);
+  final scint = <Offset>[];
+  for (final v in s.vetri) {
+    final col = s.colore(v.colorIdx);
+    final chiaro = _schiarisci(col, 0.25);
+    final r = v.r * 1.7;
+    c.save();
+    c.translate(v.p.dx, v.p.dy);
+    c.rotate(v.a);
+    Paint luce(Color k, double a, {double w = 0, double blur = 0, bool fill = false}) {
+      final p = Paint()
+        ..blendMode = BlendMode.plus
+        ..color = k.withValues(alpha: a)
+        ..style = fill ? PaintingStyle.fill : PaintingStyle.stroke
+        ..strokeWidth = w
+        ..strokeCap = StrokeCap.round;
+      if (blur > 0) p.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+      return p;
+    }
+
+    final sel = (v.colorIdx >> 3) % 4;
+    switch (v.shape == 1 ? 1 : (v.shape == 3 ? 2 : sel % 3)) {
+      case 0: // petalo: velo pieno e bordo acceso
+        final rect = Rect.fromCenter(center: Offset.zero, width: r * 2.2, height: r * 0.6);
+        c.drawOval(rect, luce(col, 0.22, blur: r * 0.15, fill: true));
+        c.drawOval(rect, luce(col, 0.45, w: 0.02, blur: 0.012));
+        c.drawOval(rect, luce(chiaro, 0.9, w: 0.0045));
+        scint.add(_app([math.cos(v.a), math.sin(v.a), -math.sin(v.a), math.cos(v.a), v.p.dx, v.p.dy], Offset(r * 1.1, 0)));
+      case 1: // anello
+        c.drawCircle(Offset.zero, r * 0.8, luce(col, 0.4, w: 0.025, blur: 0.015));
+        c.drawCircle(Offset.zero, r * 0.8, luce(chiaro, 0.85, w: 0.004));
+        if (ric > 0.4) c.drawCircle(Offset.zero, r * 0.55, luce(chiaro, 0.4, w: 0.0025));
+      default: // ventaglio di fili sottili
+        final n = 4 + (ric * 8).round();
+        for (var k = 0; k < n; k++) {
+          final a = (k - n / 2) * 0.09;
+          final e = Offset(math.cos(a), math.sin(a)) * r * 1.6;
+          c.drawLine(Offset.zero, e, luce(chiaro, 0.6, w: 0.0028));
+        }
+        c.drawLine(Offset.zero, Offset(r * 1.6, 0), luce(col, 0.3, w: 0.02, blur: 0.012));
+    }
+    c.restore();
+    scint.add(v.p);
+  }
+  // scintille: piccoli punti bianchi con un alone
+  final quante = (scint.length * (0.3 + ric)).round();
+  for (var i = 0; i < quante && i < scint.length; i++) {
+    final q = scint[(i * 7) % scint.length];
+    c.drawCircle(q, 0.018, Paint()
+      ..blendMode = BlendMode.plus
+      ..color = const Color(0x40FFFFFF)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.012));
+    c.drawCircle(q, 0.005, Paint()
+      ..blendMode = BlendMode.plus
+      ..color = const Color(0xE6FFFFFF));
+  }
+}
+
+// --- stile «Arcobaleno»: forme piene bordate da nastri di colori dello spettro
+
+void _cellaArcobaleno(Canvas c, ScenaCaleido s) {
+  c.drawCircle(Offset.zero, 1.3, Paint()..color = _fondoScuro(s));
+  final ric = s.ricchezza.clamp(0.0, 1.0);
+  const bande = 7;
+  const banda = 0.011;
+  for (final v in s.vetri) {
+    final col = s.colore(v.colorIdx);
+    c.save();
+    c.translate(v.p.dx, v.p.dy);
+    c.rotate(v.a);
+    c.scale(1.5);
+    final path = _formaVetro(v);
+    // dal bordo esterno (viola) a quello interno (rosso), ogni banda un po' lucida
+    for (var i = 0; i < bande; i++) {
+      final h = 285.0 - i * 285 / (bande - 1);
+      final w = banda * 2 * (bande - i) / 1.5;
+      c.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = w
+            ..color = HSVColor.fromAHSV(1, h, 0.95, 0.95).toColor());
+      c.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = w * 0.35
+            ..color = HSVColor.fromAHSV(0.35, h, 0.6, 1).toColor());
+    }
+    // dentro: il colore della tavolozza, più scuro verso il centro, con una trama fine
+    final b = path.getBounds();
+    c.drawPath(
+        path,
+        Paint()
+          ..shader = RadialGradient(colors: [_scurisci(col, 0.45), col, _schiarisci(col, 0.15)], stops: const [0, 0.75, 1])
+              .createShader(b));
+    if (ric > 0.05) {
+      c.save();
+      c.clipPath(path);
+      final pts = <double>[];
+      final n = (40 * ric).round() + 6;
+      for (var k = 0; k < n; k++) {
+        pts
+          ..add(b.left + _h01(v.colorIdx + k, 3) * b.width)
+          ..add(b.top + _h01(v.colorIdx + k, 4) * b.height);
+      }
+      c.drawRawPoints(
+          PointMode.points,
+          Float32List.fromList(pts),
+          Paint()
+            ..strokeWidth = 0.012
+            ..strokeCap = StrokeCap.round
+            ..color = HSVColor.fromAHSV(0.8, (_h01(v.colorIdx, 5) * 360), 0.9, 1).toColor());
+      c.restore();
+    }
+    c.restore();
   }
 }
 
@@ -530,7 +686,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
       c.transform(Float64List.fromList([m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, 1, 0, m[4], m[5], 0, 1]));
       c.clipPath(tri);
       c.drawImageRect(img, src, box, ip);
-      if (!contorni && depth > 0) {
+      if (!contorni && depth > 0 && s.stile == StileCaleido.vetri) {
         c.drawPath(tri, Paint()..color = Color.fromRGBO(0, 0, 0, math.min(0.35, 0.03 * depth)));
       }
       c.restore();
@@ -554,7 +710,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
       c.clipPath(wedge);
       c.drawImageRect(img, src, box, ip);
       final ordine = math.min(k, n - k);
-      if (!contorni && ordine > 0) {
+      if (!contorni && ordine > 0 && s.stile == StileCaleido.vetri) {
         c.drawPath(wedge, Paint()..color = Color.fromRGBO(0, 0, 0, math.min(0.3, 0.035 * ordine)));
       }
       c.restore();
@@ -562,7 +718,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
       giunture.add((Offset.zero, Offset(math.cos(a), math.sin(a))));
     }
   }
-  if (!contorni) {
+  if (!contorni && s.stile == StileCaleido.vetri) {
     // giunture degli specchi, appena visibili
     final g = Paint()
       ..strokeWidth = 0.004

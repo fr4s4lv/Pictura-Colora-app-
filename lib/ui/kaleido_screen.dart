@@ -787,7 +787,17 @@ class _Comandi extends StatelessWidget {
           ActionChip(avatar: const Icon(Icons.photo_outlined, size: 18), label: const Text('Da una foto'), onPressed: st._daFoto),
           ActionChip(avatar: const Icon(Icons.museum_outlined, size: 18), label: const Text('Da un\'opera'), onPressed: st._daOpera),
         ]),
-        titolo('Vetri e fondo'),
+        titolo('Stile'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final f in StileCaleido.values)
+            ChoiceChip(label: Text(f.label), selected: s.stile == f, showCheckmark: false, onSelected: (_) => set(() => s.stile = f)),
+        ]),
+        if (s.stile != StileCaleido.vetri)
+          Row(children: [
+            Text('Ricchezza', style: Studio.body),
+            Expanded(child: Slider(value: s.ricchezza, onChanged: (v) => set(() => s.ricchezza = v))),
+          ]),
+        titolo(s.stile == StileCaleido.vetri ? 'Vetri e fondo' : 'Forme e fondo'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final f in FormaVetri.values)
             ChoiceChip(
