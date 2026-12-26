@@ -1036,8 +1036,10 @@ class EditorController extends ChangeNotifier {
           gap: st.gapClose,
           tolerance: st.fillTolerance,
           grow: st.fillGrow,
-          byColor: byColor);
+          byColor: byColor,
+          soloLivello: byColor && st.fillSoloLivello);
       if (r == null || _disposed) return;
+      if (byColor && !st.fillSoloLivello) doc.registraZona(r);
       final FillStyle style;
       if (b == null) {
         style = stile0;

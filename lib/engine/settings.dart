@@ -35,6 +35,9 @@ class AppSettings extends ChangeNotifier {
   /// Tolleranza del secchiello sui disegni senza linee (0–255).
   int fillTolerance = 40;
 
+  /// Secchiello «per colore» che guarda solo il livello attivo.
+  bool fillSoloLivello = false;
+
   /// In modalità guidata un tocco veloce colora tutta la zona.
   bool tapToFill = true;
 
@@ -118,6 +121,7 @@ class AppSettings extends ChangeNotifier {
         s.lineThreshold = (j['lineThreshold'] as num?)?.toInt() ?? 170;
         s.gapClose = (j['gapClose'] as num?)?.toInt() ?? 1;
         s.fillTolerance = (j['fillTolerance'] as num?)?.toInt() ?? 40;
+        s.fillSoloLivello = (j['fillSoloLivello'] as bool?) ?? false;
         s.tapToFill = (j['tapToFill'] as bool?) ?? true;
         s.maxSide = (j['maxSide'] as num?)?.toInt() ?? 2048;
         s.twoFingerUndo = (j['twoFingerUndo'] as bool?) ?? true;
@@ -195,6 +199,7 @@ class AppSettings extends ChangeNotifier {
         'lineThreshold': lineThreshold,
         'gapClose': gapClose,
         'fillTolerance': fillTolerance,
+        'fillSoloLivello': fillSoloLivello,
         'tapToFill': tapToFill,
         'maxSide': maxSide,
         'twoFingerUndo': twoFingerUndo,

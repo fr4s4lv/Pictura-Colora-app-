@@ -61,7 +61,8 @@ class PaintLayer {
 class _Snap {
   final List<PaintLayer> layers;
   final int active;
-  _Snap(this.layers, this.active);
+  final List<ZonaRiempita> zone;
+  _Snap(this.layers, this.active, this.zone);
 }
 
 /// Un disegno aperto: carta, livello colore, disegno al tratto importato.
@@ -219,11 +220,30 @@ class CanvasDocument {
     return _chain;
   }
 
-  _Snap _snapshot() => _Snap([for (final l in layers) l.copy()], active);
+  _Snap _snapshot() => _Snap([for (final l in layers) l.copy()], active, zone);
 
   void _restore(_Snap s) {
     layers = [for (final l in s.layers) l.copy()];
     active = s.active.clamp(0, layers.length - 1);
+    zone = s.zone;
+  }
+
+  /// Zone riempite col secchiello «per colore» (con l'annullamento tornano com'erano).
+  List<ZonaRiempita> zone = const [];
+
+  /// Ultima zona calcolata per colore: diventa una zona riempita quando il riempimento si fa.
+  ZonaRiempita? _ultimaZona;
+  Region? _ultimaRegione;
+
+  /// Da chiamare subito prima di eseguire un riempimento con [r].
+  void registraZona(Region r) {
+    final z = _ultimaZona;
+    if (z == null || !identical(r, _ultimaRegione)) return;
+    final nuove = [...zone, z];
+    while (nuove.length > 40) {
+      nuove.removeAt(0);
+    }
+    zone = nuove;
   }
 
   /// Salva lo stato attuale per l'annullamento (le immagini sono condivise, non copiate).
@@ -473,6 +493,19 @@ class CanvasDocument {
     return bytes;
   }
 
+  /// Pixel del solo livello attivo su fondo bianco (secchiello «solo il livello attivo»).
+  Future<Uint8List> activeLayerBytes() async {
+    await idle();
+    final layer = layers[active].image;
+    final img = await renderImage(width, height, (c) {
+      c.drawRect(Rect.fromLTWH(0, 0, width * 1.0, height * 1.0), Paint()..color = const Color(0xFFFFFFFF));
+      c.drawImage(layer, Offset.zero, Paint());
+    });
+    final bytes = await rawRgba(img);
+    img.dispose();
+    return bytes;
+  }
+
   Future<Color?> colorAt(Offset p) async {
     final x = p.dx.floor(), y = p.dy.floor();
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
@@ -512,7 +545,12 @@ class CanvasDocument {
   /// Zona del disegno nel punto [p]. Con un disegno al tratto usa le linee;
   /// altrimenti cerca l'area di colore simile (secchiello classico).
   Future<Region?> regionAt(Offset p,
-      {required int threshold, required int gap, required int tolerance, int grow = 2, bool byColor = false}) async {
+      {required int threshold,
+      required int gap,
+      required int tolerance,
+      int grow = 2,
+      bool byColor = false,
+      bool soloLivello = false}) async {
     final x = p.dx.floor(), y = p.dy.floor();
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
     if (!byColor) {
@@ -540,11 +578,19 @@ class CanvasDocument {
       }
       return region;
     }
-    final bytes = await compositeBytes();
-    final FloodResult? res = await compute(floodByColor, FloodJob(bytes, width, height, x, y, tolerance));
+    final bytes = soloLivello ? await activeLayerBytes() : await compositeBytes();
+    final FloodResult? res =
+        await compute(floodByColor, FloodJob(bytes, width, height, x, y, tolerance, soloLivello ? const [] : zone));
     if (res == null) return null;
     final img = await imageFromRgba(res.rgba, res.w, res.h);
-    return Region(img, Rect.fromLTWH(res.x0.toDouble(), res.y0.toDouble(), res.w.toDouble(), res.h.toDouble()));
+    final region = Region(img, Rect.fromLTWH(res.x0.toDouble(), res.y0.toDouble(), res.w.toDouble(), res.h.toDouble()));
+    final m = Uint8List(res.w * res.h);
+    for (var i = 0; i < m.length; i++) {
+      m[i] = res.rgba[i * 4 + 3];
+    }
+    _ultimaZona = ZonaRiempita(res.x0, res.y0, res.w, res.h, m);
+    _ultimaRegione = region;
+    return region;
   }
 
   void disposeAll() {

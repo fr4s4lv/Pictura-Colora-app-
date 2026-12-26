@@ -1027,6 +1027,27 @@ class FillPopover extends StatelessWidget {
                   ),
                 ]),
                 const SizedBox(height: 6),
+                if (byColor) ...[
+                  Wrap(spacing: 5, runSpacing: 5, children: [
+                    _SmallChip(
+                      label: 'Guardando tutto il disegno',
+                      selected: !st.fillSoloLivello,
+                      onTap: () {
+                        st.fillSoloLivello = false;
+                        ctrl.saveSettings();
+                      },
+                    ),
+                    _SmallChip(
+                      label: 'Solo il livello attivo',
+                      selected: st.fillSoloLivello,
+                      onTap: () {
+                        st.fillSoloLivello = true;
+                        ctrl.saveSettings();
+                      },
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                ],
                 if (!byColor) ...[
                   MiniSlider(
                     label: 'Rilevamento linee',
