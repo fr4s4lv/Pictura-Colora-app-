@@ -1538,9 +1538,30 @@ Future<PatternDef?> motivoDaFoto(BuildContext context) async {
     }
 }
 
-class PatternPicker extends StatelessWidget {
+class PatternPicker extends StatefulWidget {
   final EditorController ctrl;
   const PatternPicker({super.key, required this.ctrl});
+
+  @override
+  State<PatternPicker> createState() => _PatternPickerState();
+}
+
+class _PatternPickerState extends State<PatternPicker> {
+  EditorController get ctrl => widget.ctrl;
+
+  /// Riquadro del motivo scelto: quando il pannello si apre lo si porta in vista.
+  final _scelto = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _scelto.currentContext;
+      if (c != null && mounted) {
+        Scrollable.ensureVisible(c, alignment: 0.3, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
 
   Future<void> _fromPhoto(BuildContext context) async {
     final d = await motivoDaFoto(context);
@@ -1550,11 +1571,13 @@ class PatternPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lib = PatternLibrary.instance;
+    final st = ctrl.app.settings;
     final spec = ctrl.patternSpec;
     final sel = lib.def(spec.id);
     Widget swatch(PatternDef d) {
       final on = d.id == spec.id;
       return Tooltip(
+        key: on ? _scelto : null,
         message: d.name,
         child: GestureDetector(
           onTap: () => ctrl.setPattern(id: d.id),
@@ -1618,15 +1641,37 @@ class PatternPicker extends StatelessWidget {
           Wrap(spacing: 5, runSpacing: 5, children: [
             _SmallChip(label: 'Adattati al colore', selected: !orig, onTap: () => ctrl.setPatternOriginale(false)),
             _SmallChip(label: 'Colori originali', selected: orig, onTap: () => ctrl.setPatternOriginale(true)),
+            _SmallChip(
+                label: 'Raggruppa',
+                selected: st.motiviRaggruppati,
+                onTap: () => setState(() {
+                      st.motiviRaggruppati = !st.motiviRaggruppati;
+                      st.save();
+                    })),
           ]),
         ],
-        for (final fam in families) ...[
+        if (st.motiviRaggruppati)
+          for (final fam in families) ...[
+            const SizedBox(height: 6),
+            Text(fam.label.toUpperCase(), style: Studio.label),
+            const SizedBox(height: 5),
+            Wrap(spacing: 5, runSpacing: 5, children: [
+              for (final d in lib.all.where((d) => d.family == fam)) swatch(d),
+            ]),
+          ]
+        else ...[
           const SizedBox(height: 6),
-          Text(fam.label.toUpperCase(), style: Studio.label),
+          Text('TUTTI I MOTIVI', style: Studio.label),
           const SizedBox(height: 5),
           Wrap(spacing: 5, runSpacing: 5, children: [
-            for (final d in lib.all.where((d) => d.family == fam)) swatch(d),
+            for (final d in lib.all.where((d) => d.family != PatternFamily.personali)) swatch(d),
           ]),
+          if (lib.custom.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(PatternFamily.personali.label.toUpperCase(), style: Studio.label),
+            const SizedBox(height: 5),
+            Wrap(spacing: 5, runSpacing: 5, children: [for (final d in lib.custom) swatch(d)]),
+          ],
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
