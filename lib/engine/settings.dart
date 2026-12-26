@@ -102,6 +102,9 @@ class AppSettings extends ChangeNotifier {
   /// Motivi con i colori originali (true) o con il colore scelto (false).
   bool motiviOriginali = true;
 
+  /// Galleria dei motivi divisa per famiglie (altrimenti tutti insieme, tranne quelli da foto).
+  bool motiviRaggruppati = true;
+
   /// Suggerimenti già mostrati (per esempio il gesto di ogni macchina).
   Set<String> suggerimentiVisti = {};
 
@@ -152,6 +155,7 @@ class AppSettings extends ChangeNotifier {
         s.localitaTrovata = j['localitaTrovata'] as String?;
         s.localitaGiorno = j['localitaGiorno'] as String?;
         s.motiviOriginali = (j['motiviOriginali'] as bool?) ?? true;
+        s.motiviRaggruppati = (j['motiviRaggruppati'] as bool?) ?? true;
         final sv = j['suggerimentiVisti'];
         if (sv is List) s.suggerimentiVisti = {for (final x in sv) x.toString()};
         final sw = j['spiroWheels'], sr = j['spiroRings'];
@@ -228,6 +232,7 @@ class AppSettings extends ChangeNotifier {
         if (localitaGiorno != null) 'localitaGiorno': localitaGiorno,
         'suggerimentiVisti': suggerimentiVisti.toList(),
         'motiviOriginali': motiviOriginali,
+        'motiviRaggruppati': motiviRaggruppati,
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
         'machinePresets': machinePresets,

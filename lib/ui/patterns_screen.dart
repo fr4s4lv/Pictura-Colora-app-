@@ -82,6 +82,20 @@ class _PatternsScreenState extends State<PatternsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Sezioni della galleria: una per famiglia, oppure tutti insieme (null) e poi i motivi da foto.
+  List<(PatternFamily?, List<PatternDef>)> _gruppi(PatternLibrary lib) {
+    if (widget.app.settings.motiviRaggruppati) {
+      return [
+        for (final f in PatternFamily.values)
+          if (lib.all.any((d) => d.family == f)) (f, lib.all.where((d) => d.family == f).toList()),
+      ];
+    }
+    return [
+      (null, lib.all.where((d) => d.family != PatternFamily.personali).toList()),
+      if (lib.custom.isNotEmpty) (PatternFamily.personali, lib.custom.toList()),
+    ];
+  }
+
   Future<void> _aggiungi() async {
     final d = await motivoDaFoto(context);
     if (d == null || !mounted) return;
@@ -181,6 +195,14 @@ class _PatternsScreenState extends State<PatternsScreen> {
                       widget.app.settings.save();
                     }),
                   ),
+                FilterChip(
+                  label: const Text('Raggruppa'),
+                  selected: widget.app.settings.motiviRaggruppati,
+                  onSelected: (v) => setState(() {
+                    widget.app.settings.motiviRaggruppati = v;
+                    widget.app.settings.save();
+                  }),
+                ),
                 if (!widget.app.settings.motiviOriginali) Text('COLORE', style: Studio.label),
                 if (!widget.app.settings.motiviOriginali)
                 for (final c in _quick)
@@ -200,12 +222,13 @@ class _PatternsScreenState extends State<PatternsScreen> {
               ]),
             ),
           ),
-          for (final fam in PatternFamily.values.where((f) => lib.all.any((d) => d.family == f))) ...[
+          for (final (fam, elenco) in _gruppi(lib)) ...[
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(fam.label, style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(fam?.label ?? 'Tutti i motivi',
+                      style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
                   if (fam == PatternFamily.personali)
                     Text('Tenere premuto un motivo per rinominarlo, spostarlo o eliminarlo.',
                         style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
@@ -223,7 +246,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (ctx, i) {
-                    final d = lib.all.where((x) => x.family == fam).elementAt(i);
+                    final d = elenco[i];
                     final on = d.id == active;
                     return GestureDetector(
                       onTap: () => _open(d),
@@ -251,7 +274,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                       ]),
                     );
                   },
-                  childCount: lib.all.where((x) => x.family == fam).length,
+                  childCount: elenco.length,
                 ),
               ),
             ),
