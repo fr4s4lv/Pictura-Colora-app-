@@ -91,7 +91,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 10, 28, 4),
               child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                for (final (orig, nome) in [(true, 'Colori originali'), (false, 'Col colore scelto')])
+                for (final (orig, nome) in [(true, 'Colori originali'), (false, 'Adattati al colore')])
                   ChoiceChip(
                     label: Text(nome),
                     selected: widget.app.settings.motiviOriginali == orig,

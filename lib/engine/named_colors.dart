@@ -4523,7 +4523,7 @@ const List<NamedColor> kOldHolland = [
 
 const List<ColorCatalog> kCatalogs = [
   ColorCatalog('RAL Classic', 'Colori standard RAL con nome ufficiale italiano', kRal),
-  ColorCatalog('Nomi italiani', '818 nomi tradizionali, ordinati per colore e tonalità: pigmenti storici (Cennini), nomi d\'uso, letterari e di mestiere (tinte indicative)', kItalian),
+  ColorCatalog('Colori tradizionali italiani', '818 nomi tradizionali, ordinati per colore e tonalità: pigmenti storici (Cennini), nomi d\'uso, letterari e di mestiere (tinte indicative)', kItalian),
   ColorCatalog('Colori per artisti', 'Nomi tradizionali dei pigmenti, con la sigla del Colour Index quando c\'è (tinte indicative)', kArtist),
   ColorCatalog('Maimeri', 'Colori a olio Classico e Terre grezze d\'Italia, con i nomi italiani della marca e i pigmenti (tinte indicative)', kMaimeri),
   ColorCatalog('Old Holland', 'I colori a olio Classic, la gamma più ampia: nome tradotto, originale nel codice (tinte indicative)', kOldHolland),

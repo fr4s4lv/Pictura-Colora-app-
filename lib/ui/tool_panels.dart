@@ -1551,22 +1551,34 @@ class PatternPicker extends StatelessWidget {
         message: d.name,
         child: GestureDetector(
           onTap: () => ctrl.setPattern(id: d.id),
-          onLongPress: d.colored
+          onLongPress: d.file != null
               ? () async {
-                  final ok = await showDialog<bool>(
+                  final scelta = await showDialog<String>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      title: const Text('Eliminare il motivo?'),
-                      content: Text('«${d.name}» verrà tolto dai motivi da foto.'),
+                      title: Text(d.name),
+                      content: const Text('Motivo creato da una foto.'),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
-                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Elimina')),
+                        TextButton(onPressed: () => Navigator.pop(c, 'rinomina'), child: const Text('Rinomina')),
+                        TextButton(onPressed: () => Navigator.pop(c, 'elimina'), child: const Text('Elimina')),
+                        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annulla')),
                       ],
                     ),
                   );
-                  if (ok == true) {
-                    await lib.remove(d.id);
-                    ctrl.setPattern(id: 'pois');
+                  if (!context.mounted) return;
+                  if (scelta == 'rinomina') {
+                    final n = await askText(context, title: 'Rinomina il motivo', initial: d.name);
+                    if (n != null && n.trim().isNotEmpty) {
+                      await lib.rename(d.id, n);
+                      ctrl.setPattern(id: d.id);
+                    }
+                  } else if (scelta == 'elimina') {
+                    final ok = await confirm(context, 'Eliminare il motivo?', '«${d.name}» verrà tolto dai motivi da foto.',
+                        ok: 'Elimina');
+                    if (ok) {
+                      await lib.remove(d.id);
+                      ctrl.setPattern(id: 'pois');
+                    }
                   }
                 }
               : null,
@@ -1597,7 +1609,7 @@ class PatternPicker extends StatelessWidget {
           Text('MOSTRA I MOTIVI', style: Studio.label),
           const SizedBox(height: 5),
           Wrap(spacing: 5, runSpacing: 5, children: [
-            _SmallChip(label: 'Col mio colore', selected: !orig, onTap: () => ctrl.setPatternOriginale(false)),
+            _SmallChip(label: 'Adattati al colore', selected: !orig, onTap: () => ctrl.setPatternOriginale(false)),
             _SmallChip(label: 'Colori originali', selected: orig, onTap: () => ctrl.setPatternOriginale(true)),
           ]),
         ],

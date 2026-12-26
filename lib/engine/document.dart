@@ -319,6 +319,17 @@ class CanvasDocument {
     return '$base $n';
   }
 
+  /// Riporta il disegno com'era all'inizio: un solo livello vuoto, senza zone riempite.
+  /// Il disegno al tratto e la carta restano. Si può annullare.
+  Future<void> ripristina() => _layerOp(() async {
+        final img = await renderImage(width, height, (_) {});
+        layers = [PaintLayer(id: _newLayerId(), name: animazione ? 'Fotogramma 1' : 'Livello 1', image: img)];
+        active = 0;
+        zone = const [];
+        _ultimaZona = null;
+        _ultimaRegione = null;
+      });
+
   Future<void> addLayer() => _layerOp(() async {
         if (layers.length >= limiteLivelli) return;
         final img = await renderImage(width, height, (_) {});

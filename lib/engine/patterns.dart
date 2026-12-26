@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -786,11 +787,18 @@ class PatternLibrary {
       if (await _dir!.exists()) {
         final files = _dir!.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList()
           ..sort((a, b) => a.path.compareTo(b.path));
+        try {
+          final nf = File('${_dir!.path}/nomi.json');
+          if (await nf.exists()) {
+            final j = jsonDecode(await nf.readAsString());
+            if (j is Map) _nomi.addAll({for (final e in j.entries) e.key.toString(): e.value.toString()});
+          }
+        } catch (_) {}
         for (final f in files) {
           try {
             final img = await decodeImageBytes(await f.readAsBytes());
             final id = 'foto_${f.uri.pathSegments.last.replaceAll('.png', '')}';
-            custom.add(PatternDef(id, 'Motivo ${custom.length + 1}', PatternFamily.personali, null,
+            custom.add(PatternDef(id, _nomi[id] ?? 'Motivo ${custom.length + 1}', PatternFamily.personali, null,
                 size: img.width >= 600 ? 600 : 300, file: f.path));
             _tiles[id] = img;
           } catch (_) {}
@@ -841,6 +849,19 @@ class PatternLibrary {
     custom.add(d);
     _tiles[d.id] = img;
     return d;
+  }
+
+  /// Nomi dati ai motivi da foto (id → nome), salvati in motivi/nomi.json.
+  final Map<String, String> _nomi = {};
+
+  Future<void> rename(String id, String nome) async {
+    final i = custom.indexWhere((e) => e.id == id);
+    if (i < 0 || nome.trim().isEmpty) return;
+    final d = custom[i];
+    custom[i] = PatternDef(d.id, nome.trim(), d.family, null, size: d.size, file: d.file);
+    _nomi[id] = nome.trim();
+    final dir = _dir;
+    if (dir != null) await File('${dir.path}/nomi.json').writeAsString(jsonEncode(_nomi), flush: true);
   }
 
   Future<void> remove(String id) async {

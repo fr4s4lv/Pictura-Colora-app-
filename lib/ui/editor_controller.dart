@@ -1435,6 +1435,15 @@ class EditorController extends ChangeNotifier {
     _afterCommit();
   }
 
+  /// Toglie tutto il colore da tutti i livelli (foglio bianco nel disegno libero).
+  Future<void> ripristina() async {
+    stopSpiroAnim();
+    current = null;
+    await doc.ripristina();
+    _afterCommit();
+    repaint.ping();
+  }
+
   Future<void> redo() async {
     await doc.redo();
     _afterCommit();

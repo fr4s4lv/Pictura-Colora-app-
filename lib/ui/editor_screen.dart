@@ -370,10 +370,28 @@ class _EditorScreenState extends State<EditorScreen> {
         }
         break;
       case 'clear':
-        if (await confirm(context, 'Cancellare il colore?',
-            'Viene rimosso tutto il colore steso. Carta e disegno restano; l\'operazione si può annullare.',
+        if (await confirm(context, 'Cancellare il colore del livello?',
+            'Viene rimosso il colore steso sul livello attivo; gli altri livelli, la carta e il disegno restano. L\'operazione si può annullare.',
             ok: 'Cancella')) {
           ctrl.clearAll();
+        }
+        break;
+      case 'reset':
+        final daColorare = doc.lines != null;
+        if (await confirm(
+            context,
+            daColorare ? 'Ripristinare il disegno?' : 'Ripristinare il foglio bianco?',
+            daColorare
+                ? 'Viene tolto tutto il colore da tutti i livelli: resta solo il disegno da colorare, come all\'inizio.'
+                : 'Viene cancellato tutto ciò che è stato disegnato, su tutti i livelli: resta il foglio bianco.',
+            ok: 'Ripristina')) {
+          await ctrl.ripristina();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text(daColorare ? 'Disegno ripristinato.' : 'Foglio ripristinato.'),
+            action: SnackBarAction(label: 'Annulla', onPressed: () => ctrl.undo()),
+          ));
         }
         break;
       case 'settings':
@@ -428,7 +446,9 @@ class _EditorScreenState extends State<EditorScreen> {
                 doc.linesVisible ? 'Nascondi il disegno' : 'Mostra il disegno'),
           ],
           _item('rename', Icons.drive_file_rename_outline_rounded, 'Rinomina'),
-          _item('clear', Icons.delete_sweep_rounded, 'Cancella il colore'),
+          _item('clear', Icons.delete_sweep_rounded, 'Cancella il colore del livello attivo'),
+          _item('reset', Icons.restart_alt_rounded,
+              doc.lines != null ? 'Ripristina il disegno com\'era all\'inizio' : 'Ripristina il foglio bianco'),
           const PopupMenuDivider(),
           _item('settings', Icons.tune_rounded, 'Impostazioni'),
         ],
