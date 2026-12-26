@@ -522,7 +522,7 @@ void _cellaArcobaleno(Canvas c, ScenaCaleido s) {
   c.drawCircle(Offset.zero, 1.3, Paint()..color = _fondoScuro(s));
   final ric = s.ricchezza.clamp(0.0, 1.0);
   const bande = 7;
-  const banda = 0.011;
+  const banda = 0.017;
   for (final v in s.vetri) {
     final col = s.colore(v.colorIdx);
     c.save();
@@ -554,7 +554,7 @@ void _cellaArcobaleno(Canvas c, ScenaCaleido s) {
     c.drawPath(
         path,
         Paint()
-          ..shader = RadialGradient(colors: [_scurisci(col, 0.45), col, _schiarisci(col, 0.15)], stops: const [0, 0.75, 1])
+          ..shader = RadialGradient(colors: [_scurisci(col, 0.6), _scurisci(col, 0.2), col], stops: const [0, 0.7, 1])
               .createShader(b));
     if (ric > 0.05) {
       c.save();
