@@ -803,7 +803,36 @@ class PatternLibrary {
             _tiles[id] = img;
           } catch (_) {}
         }
+        try {
+          final of = File('${_dir!.path}/ordine.json');
+          if (await of.exists()) {
+            final ord = (jsonDecode(await of.readAsString()) as List).map((e) => e.toString()).toList();
+            int pos(PatternDef d) {
+              final i = ord.indexOf(d.id);
+              return i < 0 ? ord.length : i;
+            }
+
+            final orig = [...custom];
+            custom.sort((a, b) {
+              final c = pos(a).compareTo(pos(b));
+              return c != 0 ? c : orig.indexOf(a).compareTo(orig.indexOf(b));
+            });
+          }
+        } catch (_) {}
       }
+    }
+  }
+
+  /// Sposta un motivo da foto di [dir] posti (-1 = prima, +1 = dopo) e salva l'ordine.
+  Future<void> sposta(String id, int dir) async {
+    final i = custom.indexWhere((e) => e.id == id);
+    final j = i + dir;
+    if (i < 0 || j < 0 || j >= custom.length) return;
+    final d = custom.removeAt(i);
+    custom.insert(j, d);
+    final cartella = _dir;
+    if (cartella != null) {
+      await File('${cartella.path}/ordine.json').writeAsString(jsonEncode([for (final e in custom) e.id]), flush: true);
     }
   }
 

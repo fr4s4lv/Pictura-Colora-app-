@@ -25,6 +25,63 @@ class _PatternsScreenState extends State<PatternsScreen> {
     Color(0xFF6D4C41), Color(0xFF9E9E8E), Color(0xFF212121), Color(0xFFF2E6C9),
   ];
 
+  /// Rinomina, sposta o elimina un motivo creato da una foto.
+  Future<void> _gestisci(PatternDef d) async {
+    final lib = PatternLibrary.instance;
+    final i = lib.custom.indexWhere((e) => e.id == d.id);
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Studio.panelSolid,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+            child: Text(d.name, style: TextStyle(color: Studio.text, fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+          ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline_rounded),
+              title: const Text('Rinomina'),
+              onTap: () => Navigator.pop(c, 'rinomina')),
+          if (i > 0)
+            ListTile(
+                leading: const Icon(Icons.arrow_back_rounded),
+                title: const Text('Sposta prima'),
+                onTap: () => Navigator.pop(c, 'prima')),
+          if (i >= 0 && i < lib.custom.length - 1)
+            ListTile(
+                leading: const Icon(Icons.arrow_forward_rounded),
+                title: const Text('Sposta dopo'),
+                onTap: () => Navigator.pop(c, 'dopo')),
+          ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Elimina'),
+              onTap: () => Navigator.pop(c, 'elimina')),
+        ]),
+      ),
+    );
+    if (!mounted || scelta == null) return;
+    switch (scelta) {
+      case 'rinomina':
+        final n = await askText(context, title: 'Rinomina il motivo', initial: d.name);
+        if (n != null && n.trim().isNotEmpty) await lib.rename(d.id, n);
+      case 'prima':
+        await lib.sposta(d.id, -1);
+      case 'dopo':
+        await lib.sposta(d.id, 1);
+      case 'elimina':
+        if (!await confirm(context, 'Eliminare il motivo?', '«${d.name}» verrà tolto dai motivi da foto.', ok: 'Elimina')) {
+          return;
+        }
+        await lib.remove(d.id);
+        final st = widget.app.settings;
+        if (st.patternId == d.id) {
+          st.patternId = 'pois';
+          st.save();
+        }
+    }
+    if (mounted) setState(() {});
+  }
+
   void _open(PatternDef d) {
     showDialog<void>(
       context: context,
@@ -40,6 +97,15 @@ class _PatternsScreenState extends State<PatternsScreen> {
           ),
         ),
         actions: [
+          if (d.file != null)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _gestisci(d);
+              },
+              icon: const Icon(Icons.more_horiz_rounded),
+              label: const Text('Rinomina, sposta, elimina'),
+            ),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Chiudi')),
           FilledButton.icon(
             onPressed: () {
@@ -125,7 +191,12 @@ class _PatternsScreenState extends State<PatternsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
-                child: Text(fam.label, style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(fam.label, style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
+                  if (fam == PatternFamily.personali)
+                    Text('Tenere premuto un motivo per rinominarlo, spostarlo o eliminarlo.',
+                        style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+                ]),
               ),
             ),
             SliverPadding(
@@ -143,6 +214,8 @@ class _PatternsScreenState extends State<PatternsScreen> {
                     final on = d.id == active;
                     return GestureDetector(
                       onTap: () => _open(d),
+                      onLongPress: d.file != null ? () => _gestisci(d) : null,
+                      onSecondaryTap: d.file != null ? () => _gestisci(d) : null,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Expanded(
                           child: Container(
