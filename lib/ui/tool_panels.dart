@@ -1505,17 +1505,14 @@ class SpiroBar extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Scelta del motivo (secchiello e pennelli)
 
-class PatternPicker extends StatelessWidget {
-  final EditorController ctrl;
-  const PatternPicker({super.key, required this.ctrl});
-
-  Future<void> _fromPhoto(BuildContext context) async {
+/// Sceglie una foto e ne fa un motivo nuovo (null se si rinuncia o non si apre).
+Future<PatternDef?> motivoDaFoto(BuildContext context) async {
     final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (res == null || res.files.isEmpty) return;
+    if (res == null || res.files.isEmpty) return null;
     final f = res.files.first;
     var bytes = f.bytes;
     if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
-    if (bytes == null || !context.mounted) return;
+    if (bytes == null || !context.mounted) return null;
     final mirror = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -1529,15 +1526,25 @@ class PatternPicker extends StatelessWidget {
         ],
       ),
     );
-    if (mirror == null) return;
+    if (mirror == null) return null;
     try {
       final img = await decodeImageBytes(bytes);
       final d = await PatternLibrary.instance.addFromImage(img, mirror: mirror);
       img.dispose();
-      if (d != null) ctrl.setPattern(id: d.id, scale: 1, angle: 0);
+      return d;
     } catch (_) {
       if (context.mounted) showMessage(context, 'Impossibile aprire l\'immagine.');
+      return null;
     }
+}
+
+class PatternPicker extends StatelessWidget {
+  final EditorController ctrl;
+  const PatternPicker({super.key, required this.ctrl});
+
+  Future<void> _fromPhoto(BuildContext context) async {
+    final d = await motivoDaFoto(context);
+    if (d != null) ctrl.setPattern(id: d.id, scale: 1, angle: 0);
   }
 
   @override

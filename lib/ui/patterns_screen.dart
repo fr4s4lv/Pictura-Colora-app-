@@ -82,6 +82,14 @@ class _PatternsScreenState extends State<PatternsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _aggiungi() async {
+    final d = await motivoDaFoto(context);
+    if (d == null || !mounted) return;
+    final n = await askText(context, title: 'Nome del nuovo motivo', initial: d.name);
+    if (n != null && n.trim().isNotEmpty && n.trim() != d.name) await PatternLibrary.instance.rename(d.id, n);
+    if (mounted) setState(() {});
+  }
+
   void _open(PatternDef d) {
     showDialog<void>(
       context: context,
@@ -149,6 +157,11 @@ class _PatternsScreenState extends State<PatternsScreen> {
                     Text('${lib.all.length} fantasie per secchiello e pennelli',
                         style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
                   ]),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: _aggiungi,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: const Text('Aggiungi da una foto'),
                 ),
               ]),
             ),
