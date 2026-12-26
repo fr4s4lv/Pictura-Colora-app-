@@ -258,7 +258,8 @@ FloodResult? floodByColor(FloodJob j) {
       // dentro una zona già riempita (magari con una sfumatura) si va avanti finché il colore
       // cambia a poco a poco; ci si ferma solo a un salto netto, come una linea disegnata sopra
       final q = da * 4;
-      return (px[p] - px[q]).abs() + (px[p + 1] - px[q + 1]).abs() + (px[p + 2] - px[q + 2]).abs() <= 90;
+      return (px[p] - px[q]).abs() + (px[p + 1] - px[q + 1]).abs() + (px[p + 2] - px[q + 2]).abs() <= 90 &&
+          (px[p] - sr).abs() + (px[p + 1] - sg).abs() + (px[p + 2] - sb).abs() <= tol3 * 5 ~/ 2;
     }
     return (px[p] - sr).abs() + (px[p + 1] - sg).abs() + (px[p + 2] - sb).abs() <= tol3;
   }
