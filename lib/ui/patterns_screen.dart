@@ -87,20 +87,26 @@ class _PatternsScreenState extends State<PatternsScreen> {
     if (widget.app.settings.motiviRaggruppati) {
       return [
         for (final f in PatternFamily.values)
-          if (lib.all.any((d) => d.family == f)) (f, lib.all.where((d) => d.family == f).toList()),
+          if (f == PatternFamily.personali || lib.all.any((d) => d.family == f))
+            (f, lib.all.where((d) => d.family == f).toList()),
       ];
     }
     return [
       (null, lib.all.where((d) => d.family != PatternFamily.personali).toList()),
-      if (lib.custom.isNotEmpty) (PatternFamily.personali, lib.custom.toList()),
+      (PatternFamily.personali, lib.custom.toList()),
     ];
   }
 
   Future<void> _aggiungi() async {
-    final d = await motivoDaFoto(context);
-    if (d == null || !mounted) return;
-    final n = await askText(context, title: 'Nome del nuovo motivo', initial: d.name);
-    if (n != null && n.trim().isNotEmpty && n.trim() != d.name) await PatternLibrary.instance.rename(d.id, n);
+    final fatti = await motiviDaFoto(context);
+    if (fatti.isEmpty || !mounted) return;
+    if (fatti.length == 1) {
+      final d = fatti.first;
+      final n = await askText(context, title: 'Nome del nuovo motivo', initial: d.name);
+      if (n != null && n.trim().isNotEmpty && n.trim() != d.name) await PatternLibrary.instance.rename(d.id, n);
+    } else {
+      showMessage(context, '${fatti.length} motivi aggiunti. Tenere premuto un motivo per dargli un nome.');
+    }
     if (mounted) setState(() {});
   }
 
@@ -246,6 +252,13 @@ class _PatternsScreenState extends State<PatternsScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (ctx, i) {
+                    if (i == elenco.length) {
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(child: RiquadroAggiungi(onTap: _aggiungi)),
+                        const SizedBox(height: 6),
+                        Text('Aggiungi', style: TextStyle(color: Studio.textDim, fontSize: 12)),
+                      ]);
+                    }
                     final d = elenco[i];
                     final on = d.id == active;
                     return GestureDetector(
@@ -274,7 +287,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                       ]),
                     );
                   },
-                  childCount: elenco.length,
+                  childCount: elenco.length + (fam == PatternFamily.personali ? 1 : 0),
                 ),
               ),
             ),

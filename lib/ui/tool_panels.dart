@@ -1505,37 +1505,77 @@ class SpiroBar extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Scelta del motivo (secchiello e pennelli)
 
-/// Sceglie una foto e ne fa un motivo nuovo (null se si rinuncia o non si apre).
-Future<PatternDef?> motivoDaFoto(BuildContext context) async {
-    final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (res == null || res.files.isEmpty) return null;
-    final f = res.files.first;
-    var bytes = f.bytes;
-    if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
-    if (bytes == null || !context.mounted) return null;
-    final mirror = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Come usare la foto?'),
-        content: const Text(
-            'Se l\'immagine è già una fantasia che si ripete (carta da parati, stoffa, tessuto scaricato come motivo), '
-            'conviene usarla così com\'è. Se è una foto qualsiasi, l\'app la rende ripetibile ribaltandola a specchio.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Rendila ripetibile')),
-          FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Usala così')),
-        ],
-      ),
-    );
-    if (mirror == null) return null;
+/// Sceglie una o più foto e ne fa motivi nuovi (lista vuota se si rinuncia).
+Future<List<PatternDef>> motiviDaFoto(BuildContext context) async {
+  final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true, allowMultiple: true);
+  if (res == null || res.files.isEmpty || !context.mounted) return const [];
+  final tante = res.files.length > 1;
+  final mirror = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tante ? 'Come usare le ${res.files.length} foto?' : 'Come usare la foto?'),
+      content: const Text(
+          'Se l\'immagine è già una fantasia che si ripete (carta da parati, stoffa, tessuto scaricato come motivo), '
+          'conviene usarla così com\'è. Se è una foto qualsiasi, l\'app la rende ripetibile ribaltandola a specchio.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tante ? 'Rendile ripetibili' : 'Rendila ripetibile')),
+        FilledButton(onPressed: () => Navigator.pop(c, false), child: Text(tante ? 'Usale così' : 'Usala così')),
+      ],
+    ),
+  );
+  if (mirror == null) return const [];
+  final fatti = <PatternDef>[];
+  var errori = 0;
+  for (final f in res.files) {
     try {
+      var bytes = f.bytes;
+      if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
+      if (bytes == null) {
+        errori++;
+        continue;
+      }
       final img = await decodeImageBytes(bytes);
       final d = await PatternLibrary.instance.addFromImage(img, mirror: mirror);
       img.dispose();
-      return d;
+      if (d != null) fatti.add(d);
+      // nomi di file diversi anche aggiungendo più foto nello stesso istante
+      await Future<void>.delayed(const Duration(milliseconds: 2));
     } catch (_) {
-      if (context.mounted) showMessage(context, 'Impossibile aprire l\'immagine.');
-      return null;
+      errori++;
     }
+  }
+  if (errori > 0 && context.mounted) {
+    showMessage(context, errori == 1 ? 'Un\'immagine non si è potuta aprire.' : '$errori immagini non si sono potute aprire.');
+  }
+  return fatti;
+}
+
+/// Riquadro vuoto con il «+» per aggiungere motivi da foto.
+class RiquadroAggiungi extends StatelessWidget {
+  final VoidCallback onTap;
+  final double raggio;
+  final double icona;
+  const RiquadroAggiungi({super.key, required this.onTap, this.raggio = 14, this.icona = 30});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Aggiungere motivi da foto',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(raggio),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(raggio),
+            border: Border.all(color: Studio.line, width: 1.5),
+            color: Studio.ink(0x0A),
+          ),
+          alignment: Alignment.center,
+          child: Icon(Icons.add_rounded, size: icona, color: Studio.textDim),
+        ),
+      ),
+    );
+  }
 }
 
 class PatternPicker extends StatefulWidget {
@@ -1564,8 +1604,9 @@ class _PatternPickerState extends State<PatternPicker> {
   }
 
   Future<void> _fromPhoto(BuildContext context) async {
-    final d = await motivoDaFoto(context);
-    if (d != null) ctrl.setPattern(id: d.id, scale: 1, angle: 0);
+    final fatti = await motiviDaFoto(context);
+    if (fatti.isNotEmpty) ctrl.setPattern(id: fatti.last.id, scale: 1, angle: 0);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -1628,7 +1669,8 @@ class _PatternPickerState extends State<PatternPicker> {
       );
     }
 
-    final families = PatternFamily.values.where((f) => f != PatternFamily.personali || lib.custom.isNotEmpty);
+    final families = PatternFamily.values;
+    final piu = SizedBox(width: 46, height: 46, child: RiquadroAggiungi(onTap: () => _fromPhoto(context), raggio: 9, icona: 24));
     final orig = lib.originale(spec.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1657,6 +1699,7 @@ class _PatternPickerState extends State<PatternPicker> {
             const SizedBox(height: 5),
             Wrap(spacing: 5, runSpacing: 5, children: [
               for (final d in lib.all.where((d) => d.family == fam)) swatch(d),
+              if (fam == PatternFamily.personali) piu,
             ]),
           ]
         else ...[
@@ -1666,18 +1709,16 @@ class _PatternPickerState extends State<PatternPicker> {
           Wrap(spacing: 5, runSpacing: 5, children: [
             for (final d in lib.all.where((d) => d.family != PatternFamily.personali)) swatch(d),
           ]),
-          if (lib.custom.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(PatternFamily.personali.label.toUpperCase(), style: Studio.label),
-            const SizedBox(height: 5),
-            Wrap(spacing: 5, runSpacing: 5, children: [for (final d in lib.custom) swatch(d)]),
-          ],
+          const SizedBox(height: 6),
+          Text(PatternFamily.personali.label.toUpperCase(), style: Studio.label),
+          const SizedBox(height: 5),
+          Wrap(spacing: 5, runSpacing: 5, children: [for (final d in lib.custom) swatch(d), piu]),
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => _fromPhoto(context),
           icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-          label: const Text('Motivo da una foto…'),
+          label: const Text('Motivi da foto…'),
         ),
         const SizedBox(height: 8),
         MiniSlider(
