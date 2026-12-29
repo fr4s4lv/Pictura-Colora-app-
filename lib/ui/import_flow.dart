@@ -30,8 +30,9 @@ bool _isPdf(Uint8List b) => b.length > 4 && b[0] == 0x25 && b[1] == 0x50 && b[2]
 /// Sceglie un'immagine o un PDF dal dispositivo.
 Future<CanvasDocument?> importFromFile(BuildContext context, AppServices app, {bool photos = false}) async {
   final res = await FilePicker.platform.pickFiles(
-    type: photos ? FileType.image : FileType.custom,
-    allowedExtensions: photos ? null : [..._imageExt, 'pdf'],
+    // su Android il selettore nasconde i formati che non conosce (PSD, TGA…): si mostrano tutti i file
+    type: photos ? FileType.image : (Platform.isAndroid ? FileType.any : FileType.custom),
+    allowedExtensions: photos || Platform.isAndroid ? null : [..._imageExt, 'pdf'],
     withData: true,
   );
   if (res == null || res.files.isEmpty) return null;

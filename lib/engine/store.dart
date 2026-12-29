@@ -131,6 +131,7 @@ String nomeDispositivo() {
   if (Platform.isMacOS) return 'Mac';
   if (Platform.isWindows) return 'PC';
   if (Platform.isIOS) return 'iPad o iPhone';
+  if (Platform.isAndroid) return 'Android';
   return 'questo dispositivo';
 }
 

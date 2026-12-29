@@ -1,6 +1,6 @@
 # Pictura – v1
 
-App per colorare e disegnare su **iPhone, iPad, Mac e Windows**, scritta in Flutter (un solo codice, compilato in modo nativo su ogni piattaforma).
+App per colorare e disegnare su **iPhone, iPad, Mac, Windows e Android**, scritta in Flutter (un solo codice, compilato in modo nativo su ogni piattaforma).
 
 ## Cosa fa
 
@@ -43,6 +43,12 @@ La versione portatile contiene il file `portable`: in quel caso disegni e impost
 ## iPhone, iPad e Mac senza Xcode
 
 Il flusso `.github/workflows/apple.yml` compila su un Mac di GitHub `Pictura.ipa` (per LiveContainer) e `Pictura-Mac.zip` (app per Mac, anche Intel). Si scaricano dalla scheda *Actions* → ultima esecuzione → *Artifacts*. L'app per Mac non è firmata: la prima volta clic destro → Apri (oppure Impostazioni di Sistema → Privacy e sicurezza → Apri comunque).
+
+## Android
+
+Il flusso `.github/workflows/android.yml` compila `Pictura.apk` (scheda *Actions* → ultima esecuzione → *Artifacts*). Si apre sul telefono o tablet consentendo l'installazione da quella fonte. Il progetto Android viene creato al momento e completato da `prepara_android.py` (nome, permessi, firma).
+
+L'APK è firmato con la chiave di prova `android_extra/pictura-prova.jks`, sempre la stessa, così gli aggiornamenti si installano sopra la versione precedente. Per una chiave propria: segreti del repository `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (cambiandola, la versione già installata va prima disinstallata).
 
 ## Struttura
 

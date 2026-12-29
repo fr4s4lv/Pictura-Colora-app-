@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pictura_nativo/pictura_nativo.dart';
 
 import '../app_services.dart';
@@ -70,9 +71,11 @@ Future<void> mostraCartellaDisegni(BuildContext context, AppServices app) {
                 ],
                 const SizedBox(height: 16),
                 Text(
-                  'Per vedere gli stessi disegni su Mac, Windows, iPad e iPhone, scegliere la stessa cartella '
+                  'Per vedere gli stessi disegni su Mac, Windows, iPad, iPhone e Android, scegliere la stessa cartella '
                   'su tutti: in iCloud Drive (consigliato), OneDrive, Google Drive, Dropbox o MEGA. '
                   'Sul computer deve essere installato il programma del servizio, che tiene la cartella sincronizzata. '
+                  '${Platform.isAndroid ? 'Su Android serve un\'app che copi quella cartella nella memoria del dispositivo '
+                      '(per esempio MEGA, Autosync o FolderSync): poi si sceglie qui la cartella copiata. ' : ''}'
                   'Dentro la cartella scelta si crea «Pictura».',
                   style: Studio.body.copyWith(color: Studio.textDim, fontSize: 13),
                 ),
@@ -138,7 +141,10 @@ Future<void> _scegli(BuildContext context, AppServices app) async {
   try {
     scelta = await c.scegli();
   } catch (e) {
-    if (context.mounted) showMessage(context, 'Non è stato possibile scegliere la cartella: $e');
+    if (context.mounted) {
+      final motivo = e is PlatformException ? (e.message ?? e.code) : '$e';
+      showMessage(context, 'Non è stato possibile scegliere la cartella: $motivo');
+    }
     return;
   }
   if (!context.mounted) return;

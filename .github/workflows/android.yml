@@ -1,0 +1,54 @@
+name: Pictura per Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['windows_installer/**', 'prepara_windows.bat', 'prepara_mac.sh', 'make_ipa.sh', '.github/workflows/windows.yml', '.github/workflows/apple.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # chiave di firma propria, se è stata messa nei segreti del repository; altrimenti quella di prova
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Crea il progetto Android
+        run: |
+          flutter create --platforms=android --org it.colora --project-name colora .
+          flutter pub get
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pictura.jks"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/pictura.jks"
+          fi
+          python3 prepara_android.py
+
+      - name: Icone
+        run: dart run flutter_launcher_icons -f icone_android.yaml
+
+      - name: Compila l'APK
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }} 
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/Pictura.apk
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pictura-Android
+          path: dist/Pictura.apk

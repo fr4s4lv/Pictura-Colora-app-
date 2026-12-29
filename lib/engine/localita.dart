@@ -6,7 +6,7 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:pictura_nativo/pictura_nativo.dart';
 
 /// Nome della località in cui si trova il dispositivo, per il saluto della home.
-/// Su iPhone, iPad e Mac lo trova il sistema; su Windows la posizione viene dal
+/// Su iPhone, iPad, Mac e Android lo trova il sistema; su Windows la posizione viene dal
 /// sistema e il nome da OpenStreetMap. Restituisce null se non è disponibile.
 Future<String?> trovaLocalita() async {
   try {
