@@ -25,7 +25,7 @@ adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb logcat -c
 (timeout 600 "$(which adb)" logcat > prova/tutto.txt &)
-adb shell am start -W -n $P/.MainActivity > prova/avvio.txt 2>&1
+adb shell am start -W -n $P/.MainActivity $EXTRA > prova/avvio.txt 2>&1
 sleep 40; foto 1-home
 tocca "Nuovo foglio" | tee -a prova/tocchi.txt; sleep 6; foto 2-nuovo
 tocca "Crea" | tee -a prova/tocchi.txt; sleep 15; foto 3-foglio

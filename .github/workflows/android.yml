@@ -3,7 +3,7 @@ name: Pictura per Android
 on:
   push:
     branches: [main, android]
-    paths-ignore: ['windows_installer/**', 'prepara_windows.bat', 'prepara_mac.sh', 'make_ipa.sh', '.github/workflows/windows.yml', '.github/workflows/apple.yml']
+    paths-ignore: ['.github/workflows/prova.yml', '.github/prova_android.sh', 'windows_installer/**', 'prepara_windows.bat', 'prepara_mac.sh', 'make_ipa.sh', '.github/workflows/windows.yml', '.github/workflows/apple.yml']
   workflow_dispatch:
 
 permissions:
