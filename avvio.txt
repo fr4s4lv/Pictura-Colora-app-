@@ -1,0 +1,7 @@
+Starting: Intent { cmp=it.colora.colora/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: it.colora.colora/.MainActivity
+TotalTime: 4238
+WaitTime: 4327
+Complete
