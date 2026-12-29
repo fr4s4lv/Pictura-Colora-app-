@@ -1,0 +1,1 @@
+Starting: Intent { cmp=it.colora.colora/.MainActivity }
