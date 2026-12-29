@@ -34,16 +34,15 @@ jobs:
       - name: Crea il progetto Android
         run: |
           flutter create --platforms=android --org it.colora --project-name colora .
+          flutter pub get
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pictura.jks"
             export ANDROID_KEYSTORE="$RUNNER_TEMP/pictura.jks"
           fi
           python3 prepara_android.py
 
-      - name: Pacchetti e icone
-        run: |
-          flutter pub get
-          dart run flutter_launcher_icons -f icone_android.yaml
+      - name: Icone
+        run: dart run flutter_launcher_icons -f icone_android.yaml
 
       - name: Compila l'APK
         run: |

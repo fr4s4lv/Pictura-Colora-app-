@@ -10,6 +10,7 @@ Uso: python3 prepara_android.py   (dalla cartella del progetto, dopo flutter cre
 import json
 import os
 import re
+from urllib.parse import unquote, urlparse
 
 RADICE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(RADICE, 'android', 'app')
@@ -90,7 +91,27 @@ subprojects {
     open(f, 'w', encoding='utf-8').write(t)
 
 
+
+def trascinamento():
+    """I pacchetti del trascinamento usano un comando tolto da Gradle 9: si passa a quello nuovo."""
+    with open(os.path.join(RADICE, '.dart_tool', 'package_config.json'), encoding='utf-8') as f:
+        pacchetti = {p['name']: p['rootUri'] for p in json.load(f)['packages']}
+    for nome in ('irondash_engine_context', 'super_native_extensions'):
+        f = os.path.join(unquote(urlparse(pacchetti[nome]).path), 'cargokit', 'gradle', 'plugin.gradle')
+        t = open(f, encoding='utf-8').read()
+        if 'ExecOperations' in t or 'project.exec' not in t:
+            continue
+        t, n = re.subn(r'(abstract )?class CargoKitBuildTask extends DefaultTask \{',
+                       'abstract class CargoKitBuildTask extends DefaultTask {\n\n    @javax.inject.Inject\n'
+                       '    abstract org.gradle.process.ExecOperations getEsecuzione()', t, count=1)
+        if not n:
+            raise SystemExit('cargokit diverso dal previsto: ' + f)
+        open(f, 'w', encoding='utf-8').write(t.replace('project.exec {', 'esecuzione.exec {'))
+        print('adattato', nome)
+
+
 manifesto()
 gradle()
 radice()
+trascinamento()
 print('progetto Android di Pictura pronto')
