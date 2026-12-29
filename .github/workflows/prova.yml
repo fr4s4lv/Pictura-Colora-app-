@@ -5,38 +5,38 @@ on:
     paths: ['.github/workflows/prova.yml', '.github/prova_android.sh']
 permissions:
   contents: write
-  actions: read
 jobs:
   prova:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nome: b, api: 35, gpu: swiftshader_indirect, extra: '' }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: Pictura-Android, path: dist, run-id: 52497309652, github-token: '${{ github.token }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
       - run: |
+          flutter create --platforms=android --org it.colora --project-name colora .
+          flutter pub get
+          python3 prepara_android.py
+          sed -i 's|</application>|<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" /></application>|' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --target-platform android-x64
+          mkdir -p dist && cp build/app/outputs/flutter-apk/app-release.apk dist/Pictura.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         timeout-minutes: 14
-        env: { EXTRA: '${{ matrix.extra }}' }
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_tablet
           cores: 4
           ram-size: 6144M
           disk-size: 6G
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash .github/prova_android.sh
       - if: always()
         run: |
-          mkdir -p /tmp/e && cp prova/* /tmp/e/; cd /tmp/e && git init -q -b prova-${{ matrix.nome }} && git add -A
+          mkdir -p /tmp/e && cp prova/* /tmp/e/; cd /tmp/e && git init -q -b prova-b && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm prova
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" prova-${{ matrix.nome }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" prova-b
