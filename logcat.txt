@@ -1,0 +1,58 @@
+12-29 10:28:13.305  2938  3112 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:13.305  2938  3112 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:15.226  3208  3272 W dex2oat32: Compilation of android.view.WindowInsets io.flutter.plugin.editing.ImeSyncDeferringInsetsCallback.access$502(io.flutter.plugin.editing.ImeSyncDeferringInsetsCallback, android.view.WindowInsets) took 148.271ms
+12-29 10:28:15.550  2938  3112 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:15.550  2938  3112 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:15.657   448   448 V installd: DexInv: --- END '/data/app/~~aqKfH9SDunjTIspznxvmag==/it.colora.colora-GOw0LCRkkEYSA-s80ycM6A==/base.apk' (success) ---
+12-29 10:28:15.659   521   582 V BackupManagerService: [UserID:0] restoreAtInstall pkg=it.colora.colora token=1 restoreSet=0
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.Linux.open(Native Method)
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:15.730   776  3555 E BackupHelper: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-29 10:28:15.731  3500  3539 I GAv4    :   adb shell setprop log.tag.GAv4 DEBUG
+12-29 10:28:15.920  1889  1889 I MediaProvider: Invalidating LocalCallingIdentity cache for package it.colora.colora. Reason: package android.intent.action.PACKAGE_ADDED
+12-29 10:28:15.921  1737  1737 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:it.colora.colora flg=0x4000010 (has extras) }
+12-29 10:28:15.922   735   735 D AvrcpMediaPlayerList: Name of package changed: it.colora.colora
+12-29 10:28:15.930  1889  2269 I MediaProvider: Invalidating LocalCallingIdentity cache for package it.colora.colora. Reason: op android:read_external_storage
+12-29 10:28:16.504  1233  3229 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:it.colora.colora flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-29 10:28:16.505  1233  3635 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:it.colora.colora flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-29 10:28:16.747   521  1808 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=it.colora.colora/.MainActivity} from uid 2000
+12-29 10:28:16.869   521   567 I ActivityManager: Start proc 3666:it.colora.colora/u0a167 for pre-top-activity {it.colora.colora/it.colora.colora.MainActivity}
+12-29 10:28:16.871  3666  3666 W t.colora.color: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 10:28:17.118   521  2007 V WindowManager: Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{22d8a96 u0 Splash Screen it.colora.colora}, surfaceController Surface(name=Splash Screen it.colora.colora)/@0x7047424
+12-29 10:28:17.317  3666  3666 I t.colora.color: The ClassLoaderContext is a special shared library.
+12-29 10:28:17.664  3666  3666 W t.colora.color: Accessing hidden method Landroid/view/SurfaceControl$Builder;->setHidden(Z)Landroid/view/SurfaceControl$Builder; (blacklist, linking, denied)
+12-29 10:28:17.709  1461  3634 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:it.colora.colora flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-29 10:28:17.744  3666  3666 W t.colora.colora: type=1400 audit(0.0:25): avc: denied { read } for name="max_map_count" dev="proc" ino=46394 scontext=u:r:untrusted_app:s0:c167,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=it.colora.colora
+12-29 10:28:17.882  1461  3634 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://k9-vzCdd1fwDns6tUhjJCietlED56LDEWvS4xvMycl279CiaZ31mk_tiuh3DGCzJlTKW-O6Z0OEHbbdaSSqhbA==@it.colora.colora/ was not found. Marking affiliation data as stale...
+12-29 10:28:18.017  3666  3711 E flutter : [ERROR:flutter/impeller/toolkit/egl/egl.cc(56)] EGL Error: Success (12288) in ../../../flutter/impeller/toolkit/egl/display.cc:161
+12-29 10:28:18.017  3666  3711 E flutter : [ERROR:flutter/impeller/toolkit/egl/egl.cc(56)] EGL Error: Success (12288) in ../../../flutter/impeller/toolkit/egl/display.cc:161
+12-29 10:28:18.232  3666  3711 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-29 10:28:19.119   521   560 W WindowManager: Force clearing orientation change: Window{7c0195a u0 it.colora.colora/it.colora.colora.MainActivity}
+12-29 10:28:21.590   521   565 D ArtManagerInternalImpl: /data/misc/iorapd/it.colora.colora/4/it.colora.colora.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 10:28:21.590   521   565 I ActivityTaskManager: Displayed it.colora.colora/.MainActivity: +3s671ms
+12-29 10:28:21.590   521   565 I ActivityTaskManager: Fully drawn it.colora.colora/.MainActivity: +3s671ms
+12-29 10:28:21.771   442   442 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-29 10:28:23.766  3666  3923 D ProfileInstaller: Installing profile for it.colora.colora
+12-29 10:28:24.499  2938  2958 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:24.499  2938  2958 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:24.955  2938  3533 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:24.955  2938  3533 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:26.058  2938  3112 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:26.058  2938  3112 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.Linux.open(Native Method)
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:27.429  3351  3812 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-29 10:28:27.744  2938  3027 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-29 10:28:27.744  2938  3027 E libc    : Access denied finding property "service.adb.tls.port"
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.Linux.open(Native Method)
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-29 10:28:28.829  3351  3479 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:478)
