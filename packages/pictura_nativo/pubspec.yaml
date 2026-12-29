@@ -1,5 +1,5 @@
 name: pictura_nativo
-description: Funzioni native di Pictura su iPhone, iPad e Mac (cartelle, segnalibri, Finder, iCloud, immagini).
+description: Funzioni native di Pictura su iPhone, iPad, Mac e Android (cartelle, segnalibri, Finder, iCloud, immagini).
 version: 1.0.0
 publish_to: none
 
@@ -14,6 +14,9 @@ dependencies:
 flutter:
   plugin:
     platforms:
+      android:
+        package: it.colora.pictura_nativo
+        pluginClass: PicturaNativoPlugin
       ios:
         pluginClass: PicturaNativoPlugin
       macos:

@@ -10,11 +10,11 @@ class CartellaScelta {
   const CartellaScelta(this.percorso, this.nome, this.segnalibro);
 }
 
-/// Funzioni native su iPhone, iPad e Mac.
+/// Funzioni native su iPhone, iPad, Mac e Android.
 class PicturaNativo {
   static const _c = MethodChannel('pictura_nativo');
 
-  static bool get disponibile => Platform.isIOS || Platform.isMacOS;
+  static bool get disponibile => Platform.isIOS || Platform.isMacOS || Platform.isAndroid;
 
   /// Nome della località attuale (chiede il permesso la prima volta); null se non disponibile.
   static Future<String?> localita() async {

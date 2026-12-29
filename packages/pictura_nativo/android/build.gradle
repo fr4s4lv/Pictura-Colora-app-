@@ -1,0 +1,18 @@
+group = 'it.colora.pictura_nativo'
+version = '1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'it.colora.pictura_nativo'
+    compileSdk = 35
+
+    defaultConfig {
+        minSdk = 21
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}

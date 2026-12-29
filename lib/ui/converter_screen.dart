@@ -57,8 +57,8 @@ class _ConverterScreenState extends State<ConverterScreen> {
 
   Future<void> _aggiungi() async {
     final res = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: kEstensioniLeggibili,
+      type: Platform.isAndroid ? FileType.any : FileType.custom,
+      allowedExtensions: Platform.isAndroid ? null : kEstensioniLeggibili,
       allowMultiple: true,
       withData: true,
     );
