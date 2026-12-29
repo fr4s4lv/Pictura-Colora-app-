@@ -1,0 +1,35 @@
+12-29 11:01:11.280  4178  4178 I flutter : [IMPORTANT:flutter/shell/common/shell.cc(521)] [Action Required]: Impeller opt-out deprecated.
+12-29 11:01:11.280  4178  4178 I flutter :     The application opted out of Impeller by either using the
+12-29 11:01:11.280  4178  4178 I flutter :     `--no-enable-impeller` flag or the
+12-29 11:01:11.280  4178  4178 I flutter :     `io.flutter.embedding.android.EnableImpeller` `AndroidManifest.xml` entry.
+12-29 11:01:11.280  4178  4178 I flutter :     These options are going to go away in an upcoming Flutter release. Remove
+12-29 11:01:11.280  4178  4178 I flutter :     the explicit opt-out. If you need to opt-out, please report a bug describing
+12-29 11:01:11.280  4178  4178 I flutter :     the issue.
+12-29 11:01:11.280  4178  4178 I flutter : 
+12-29 11:01:11.280  4178  4178 I flutter :     https://github.com/flutter/flutter/issues/new?template=02_bug.yml
+12-29 11:01:11.280  4178  4178 I flutter : 
+12-29 11:01:24.138  4178  4178 I flutter : [IMPORTANT:flutter/shell/common/shell.cc(521)] [Action Required]: Impeller opt-out deprecated.
+12-29 11:01:24.138  4178  4178 I flutter :     The application opted out of Impeller by either using the
+12-29 11:01:24.138  4178  4178 I flutter :     `--no-enable-impeller` flag or the
+12-29 11:01:24.138  4178  4178 I flutter :     `io.flutter.embedding.android.EnableImpeller` `AndroidManifest.xml` entry.
+12-29 11:01:24.138  4178  4178 I flutter :     These options are going to go away in an upcoming Flutter release. Remove
+12-29 11:01:24.138  4178  4178 I flutter :     the explicit opt-out. If you need to opt-out, please report a bug describing
+12-29 11:01:24.138  4178  4178 I flutter :     the issue.
+12-29 11:01:24.138  4178  4178 I flutter : 
+12-29 11:01:24.138  4178  4178 I flutter :     https://github.com/flutter/flutter/issues/new?template=02_bug.yml
+12-29 11:01:24.138  4178  4178 I flutter : 
+12-29 11:01:53.643  5418  5418 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 11:01:53.652  5418  5418 I AndroidRuntime: Using default boot image
+12-29 11:01:53.658  5418  5418 I AndroidRuntime: Leaving lock profiling enabled
+12-29 11:01:53.943  5418  5418 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 11:01:55.126  5418  5418 D AndroidRuntime: Shutting down VM
+12-29 11:02:02.707  5758  5758 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 11:02:02.712  5758  5758 I AndroidRuntime: Using default boot image
+12-29 11:02:02.712  5758  5758 I AndroidRuntime: Leaving lock profiling enabled
+12-29 11:02:02.822  5758  5758 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 11:02:03.887  5758  5758 D AndroidRuntime: Shutting down VM
+12-29 11:02:11.478  5869  5869 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 11:02:11.485  5869  5869 I AndroidRuntime: Using default boot image
+12-29 11:02:11.485  5869  5869 I AndroidRuntime: Leaving lock profiling enabled
+12-29 11:02:11.679  5869  5869 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 11:02:12.900  5869  5869 D AndroidRuntime: Shutting down VM
